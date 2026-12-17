@@ -1,0 +1,43 @@
+# Keystead
+
+Keystead is a self-hosted, multi-tenant enterprise password manager for teams.
+It is built with PHP and Symfony and runs on a Linux VM or in Docker.
+
+> **Status: early development (Phase 0).** Keystead is not ready for production
+> use. Do not store real credentials in it yet.
+
+## Goals
+
+- At least the feature set of [TeamPass](https://teampass.net/features.html),
+  plus enterprise features such as SCIM, just-in-time access, four-eyes
+  approval and break-glass access.
+- Login against on-premises Active Directory and generic LDAP, with group
+  mapping and scheduled synchronisation, per tenant.
+- Server-side envelope encryption with libsodium: one key per item, key
+  shares per user and group, a root key that never lives in the database.
+- Signed releases and a verified in-app updater with automatic rollback.
+- Security target: OWASP ASVS 5.0 Level 2 overall, Level 3 for
+  authentication, cryptography and the update mechanism.
+
+## Non-goals
+
+- No hosted cloud service, no AI features, no native mobile apps.
+- No custom cryptography: libsodium (`ext-sodium`) and WebCrypto only.
+- No protection against a malicious root administrator of the server itself.
+  See [ADR 0002](docs/adr/0002-server-side-envelope-encryption.md).
+
+## Requirements (planned)
+
+- PHP 8.4 or newer with `sodium`, `ldap`, `intl`, `pdo_mysql` or `pdo_pgsql`
+- MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+
+- Linux with Nginx or Apache and PHP-FPM, or Docker with Compose
+
+## Documentation
+
+- [Architecture decision records](docs/adr/)
+- [Security policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+
+## License
+
+Keystead is licensed under the [GNU Affero General Public License v3.0](LICENSE).

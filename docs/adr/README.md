@@ -1,0 +1,19 @@
+# Architecture Decision Records
+
+Each record describes one decision, its context and its consequences.
+Records are numbered and never rewritten; a changed decision gets a new record
+that supersedes the old one.
+
+| No. | Title | Status |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-server-side-envelope-encryption.md) | Server-side envelope encryption with an external root key | Accepted |
+| [0003](0003-server-rendered-frontend.md) | Server-rendered frontend with Twig, Stimulus and Turbo | Accepted |
+| [0004](0004-public-repository-agpl.md) | Public repository under AGPL-3.0 | Accepted |
+| [0005](0005-multi-tenancy-from-v1.md) | Multi-tenancy from the first version | Accepted |
+| [0006](0006-vm-first-deployment-and-updater.md) | VM-first deployment with privilege-separated updater | Accepted |
+| [0007](0007-release-signing-in-protected-environment.md) | Release signing in a protected GitHub environment | Accepted |
+| [0008](0008-login-format-and-tenant-resolution.md) | `DOMAIN\user` login format and tenant resolution | Accepted |
+| [0009](0009-admin-visibility-of-secrets.md) | Configurable admin visibility of secrets | Accepted |
+| [0010](0010-searchable-metadata.md) | Searchable item metadata stored unencrypted | Accepted |
+| [0011](0011-platform-baseline.md) | Platform baseline: PHP, Symfony and databases | Accepted |

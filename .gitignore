@@ -1,0 +1,36 @@
+# Symfony
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/public/assets/
+/var/
+/vendor/
+
+# PHPUnit / tools
+/.phpunit.cache/
+/coverage/
+/.php-cs-fixer.cache
+/infection.log
+/.deptrac.cache
+
+# Node / assets
+/node_modules/
+/assets/vendor/
+
+# Build output
+/build/
+/dist/
+
+# Keys and secrets: never commit these
+*.key
+*.pem
+*.minisign
+!docs/**/*.pem
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

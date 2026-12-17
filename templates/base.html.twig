@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
+        <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
+        <style nonce="{{ csp_nonce() }}">
+            body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem; line-height: 1.5; }
+            main { max-width: 40rem; margin: 0 auto; }
+        </style>
+        {% block head %}{% endblock %}
+    </head>
+    <body>
+        <main>
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

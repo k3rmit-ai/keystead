@@ -1,0 +1,5 @@
+app:
+  name: Keystead
+  tagline: Your self-hosted password manager for teams.
+home:
+  development_notice: Keystead is under development. Do not store real credentials yet.

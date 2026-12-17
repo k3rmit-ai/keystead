@@ -1,0 +1,18 @@
+# Development environment. Production compose files live in deploy/docker/.
+services:
+  php:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - ./:/app
+
+  nginx:
+    image: nginx:1.29-alpine
+    depends_on:
+      - php
+    ports:
+      - "127.0.0.1:${KEYSTEAD_HTTP_PORT:-8180}:80"
+    volumes:
+      - ./public:/app/public:ro
+      - ./deploy/nginx/keystead.conf:/etc/nginx/conf.d/default.conf:ro

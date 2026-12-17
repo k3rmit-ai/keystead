@@ -1,23 +1,28 @@
-# Symfony
+###> symfony/framework-bundle ###
 /.env.local
 /.env.local.php
 /.env.*.local
 /config/secrets/prod/prod.decrypt.private.php
 /public/bundles/
-/public/assets/
 /var/
 /vendor/
+###< symfony/framework-bundle ###
 
-# PHPUnit / tools
+###> phpunit/phpunit ###
+/phpunit.xml
 /.phpunit.cache/
+###< phpunit/phpunit ###
+
+# Assets
+/public/assets/
+/assets/vendor/
+/node_modules/
+
+# Tool caches and reports
 /coverage/
 /.php-cs-fixer.cache
-/infection.log
 /.deptrac.cache
-
-# Node / assets
-/node_modules/
-/assets/vendor/
+/infection.log
 
 # Build output
 /build/
@@ -28,6 +33,7 @@
 *.pem
 *.minisign
 !docs/**/*.pem
+!tests/Fixtures/**/*.pem
 
 # OS / editors
 .DS_Store

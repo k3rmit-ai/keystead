@@ -18,6 +18,10 @@ final class ReleaseCommandsTest extends KernelTestCase
 {
     public function testHealthReportsOk(): void
     {
+        $share = \dirname(__DIR__, 3).'/var/share';
+        if (!is_dir($share)) {
+            mkdir($share, 0o755, true);
+        }
         $tester = new CommandTester(new Application(self::bootKernel())->find('keystead:release:health'));
 
         self::assertSame(Command::SUCCESS, $tester->execute([]));

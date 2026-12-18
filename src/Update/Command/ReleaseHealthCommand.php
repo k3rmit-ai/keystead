@@ -13,13 +13,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Called by the updater on the *new* release before the switch. Reaching
  * this point means the kernel and container boot; the checks below cover
- * runtime requirements. Database connectivity is added in Phase 1.
+ * runtime requirements. var/share must exist: in an installation it is the
+ * link to <base>/shared/var/share created by the updater. Database
+ * connectivity is added in Phase 1.
  */
 #[AsCommand(name: 'keystead:release:health', description: 'Check that this release can run')]
 final class ReleaseHealthCommand extends Command
 {
     public function __construct(
-        #[Autowire('%kernel.share_dir%')]
+        #[Autowire('%kernel.project_dir%/var/share')]
         private readonly string $shareDir,
     ) {
         parent::__construct();

@@ -1,0 +1,6 @@
+{
+  "min_upgrade_from": null,
+  "extensions_any_of": [["pdo_mysql", "pdo_pgsql"]],
+  "migrations": false,
+  "notes": ""
+}

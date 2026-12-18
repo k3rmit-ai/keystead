@@ -22,6 +22,7 @@
         "symfony/yaml": "7.4.*"
     },
     "require-dev": {
+        "cyclonedx/cyclonedx-php-composer": "^7.0",
         "deptrac/deptrac": "^4.7",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/extension-installer": "^1.4",
@@ -37,7 +38,8 @@
         "allow-plugins": {
             "symfony/flex": true,
             "symfony/runtime": true,
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "cyclonedx/cyclonedx-php-composer": true
         },
         "audit": {
             "abandoned": "fail"

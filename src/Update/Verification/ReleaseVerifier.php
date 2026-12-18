@@ -29,6 +29,19 @@ final readonly class ReleaseVerifier
 
     public function verify(string $directory, Version $installed): VerifiedRelease
     {
+        $manifest = $this->verifyMetadata($directory, $installed);
+        $packagePath = $directory.'/'.$manifest->package->name;
+        $this->verifyPackage($manifest, $packagePath);
+
+        return new VerifiedRelease($manifest, $packagePath);
+    }
+
+    /**
+     * Verifies everything except the package itself, so the package is only
+     * downloaded once the signed metadata is known to be valid.
+     */
+    public function verifyMetadata(string $directory, Version $installed): ReleaseManifest
+    {
         $sums = self::readMetadata($directory, self::CHECKSUMS, VerificationError::MalformedChecksums);
         $signatureFile = self::readMetadata($directory, self::SIGNATURE, VerificationError::MalformedSignature);
 
@@ -43,14 +56,8 @@ final readonly class ReleaseVerifier
             throw VerificationFailed::because(VerificationError::VersionMismatch, \sprintf('Manifest version %s does not match signed version %s.', $manifest->version->toString(), $signedVersion->toString()));
         }
 
-        $package = $manifest->package;
-        if (!hash_equals($checksums->hashFor($package->name), $package->sha256)) {
+        if (!hash_equals($checksums->hashFor($manifest->package->name), $manifest->package->sha256)) {
             throw VerificationFailed::because(VerificationError::ChecksumMismatch, 'Package checksum in manifest differs from SHA256SUMS.');
-        }
-        $packagePath = $directory.'/'.$package->name;
-        FileHash::assertSha256($packagePath, $package->sha256);
-        if (null === $package->size || filesize($packagePath) !== $package->size) {
-            throw VerificationFailed::because(VerificationError::ChecksumMismatch, 'Package size differs from manifest.');
         }
 
         if (!$manifest->version->isNewerThan($installed)) {
@@ -61,7 +68,16 @@ final readonly class ReleaseVerifier
             throw VerificationFailed::because(VerificationError::UpgradePathUnsupported, \sprintf('Release %s requires at least version %s; installed is %s.', $manifest->version->toString(), $manifest->minUpgradeFrom->toString(), $installed->toString()));
         }
 
-        return new VerifiedRelease($manifest, $packagePath);
+        return $manifest;
+    }
+
+    public function verifyPackage(ReleaseManifest $manifest, string $packagePath): void
+    {
+        $package = $manifest->package;
+        FileHash::assertSha256($packagePath, $package->sha256);
+        if (null === $package->size || filesize($packagePath) !== $package->size) {
+            throw VerificationFailed::because(VerificationError::ChecksumMismatch, 'Package size differs from manifest.');
+        }
     }
 
     private static function versionFromTrustedComment(string $comment): Version

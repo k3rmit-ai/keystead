@@ -50,6 +50,21 @@ final class ReleaseVerifierTest extends TestCase
         self::assertSame($this->dir.'/keystead-0.3.0.tar.gz', $release->packagePath);
     }
 
+    public function testMetadataCanBeVerifiedBeforeThePackageIsDownloaded(): void
+    {
+        $this->release('0.3.0');
+        $package = $this->dir.'/keystead-0.3.0.tar.gz';
+        $bytes = (string) file_get_contents($package);
+        unlink($package);
+
+        $manifest = $this->verifier()->verifyMetadata($this->dir, Version::fromString('0.2.0'));
+        self::assertSame('0.3.0', $manifest->version->toString());
+
+        $this->assertFails(VerificationError::MissingFile, fn () => $this->verifier()->verifyPackage($manifest, $package));
+        file_put_contents($package, $bytes);
+        $this->verifier()->verifyPackage($manifest, $package);
+    }
+
     public function testRejectsReleaseSignedByUntrustedKey(): void
     {
         $this->release('0.3.0');

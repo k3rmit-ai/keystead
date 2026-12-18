@@ -45,18 +45,28 @@ the maintainer account.
 The secret key was generated in a throwaway container and piped directly
 into the environment secret; it never touched a disk or a terminal.
 
-## Creating the backup key (offline, once)
+## Backup key
 
-Do this on a trusted machine, ideally offline, and store the secret key on
-encrypted removable media kept separately from everyday devices:
+The backup key (ID `92CE7D065B7E21FA`) was created on 2026-12-18 with
+minisign 0.12 in a container without network access. Its secret key is
+encrypted with a password (scrypt) that only the maintainer knows.
+
+By the maintainer's decision it is kept on the maintainer's workstation
+(`Documents\KeyStead`, not cloud-synced, readable only by the maintainer's
+account) rather than on offline media. It is therefore protected by the
+password and by the security of that workstation. The maintainer keeps an
+additional copy of the encrypted key file outside that machine.
+
+To create a new backup key (for example after using it):
 
 ```sh
 minisign -G -p keystead-backup.pub -s keystead-backup.key -c "keystead backup release key"
 ```
 
-Choose a strong password when asked. Publish only `keystead-backup.pub`
-(add it to `docs/security/release-keys.md`; it will be embedded in the
-updater). Never upload `keystead-backup.key` anywhere.
+With minisign 2.0 or later, add `-E`: without it minisign creates an
+SLH-DSA key, which libsodium (and therefore the Keystead updater) cannot
+verify. The public key must start with `RW` and be 56 characters long.
+Publish only the `.pub` file; never upload the `.key` file anywhere.
 
 ## If the active key is compromised
 

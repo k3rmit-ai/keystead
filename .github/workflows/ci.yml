@@ -31,7 +31,7 @@ jobs:
           php-version: '8.4'
           extensions: ${{ env.PHP_EXTENSIONS }}
           coverage: none
-          tools: none
+          tools: composer:2.11.4
 
       - name: Validate composer.json
         run: composer validate --strict
@@ -73,7 +73,7 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: ${{ env.PHP_EXTENSIONS }}
           coverage: pcov
-          tools: none
+          tools: composer:2.11.4
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -139,7 +139,7 @@ jobs:
           php-version: '8.4'
           extensions: intl, sodium
           coverage: none
-          tools: none
+          tools: composer:2.11.4
 
       - name: Lint shell scripts
         run: shellcheck tools/release/*.sh

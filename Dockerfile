@@ -32,5 +32,5 @@ RUN set -eux; \
     apt-get purge -y --auto-remove $PHPIZE_DEPS; \
     rm -rf /var/lib/apt/lists/* /tmp/pear
 
-COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2.11.4 /usr/bin/composer /usr/local/bin/composer
 COPY docker/php/conf.d/keystead-dev.ini "$PHP_INI_DIR/conf.d/zz-keystead-dev.ini"

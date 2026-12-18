@@ -50,7 +50,7 @@ jobs:
           php-version: '8.4'
           extensions: intl, sodium
           coverage: none
-          tools: none
+          tools: composer:2.11.4
 
       - name: Install dependencies (incl. SBOM plugin)
         run: composer install --no-interaction --no-progress --prefer-dist

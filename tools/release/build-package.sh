@@ -32,11 +32,11 @@ rm -rf "$out"
 mkdir -p "$stage"
 
 # 1. SBOM of runtime dependencies (needs the dev plugin, so before --no-dev).
-composer CycloneDX:make-sbom --no-interaction --omit=dev --spec-version=1.6 \
+composer CycloneDX:make-sbom --no-interaction --omit=dev --spec-version=1.6 --output-reproducible \
   --output-format=JSON --mc-version="$version" --output-file="$out/$name.sbom.json"
 
 # 2. Source as committed (export-ignore in .gitattributes strips dev files).
-git archive --format=tar HEAD | tar -x -C "$stage"
+git -c tar.umask=0022 archive --format=tar HEAD | tar -x -C "$stage"
 
 # 3. Runtime dependencies only, optimized autoloader.
 (

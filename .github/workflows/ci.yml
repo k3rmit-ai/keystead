@@ -123,3 +123,36 @@ jobs:
           docker build --target base --tag keystead:ci .
           docker run --rm keystead:ci php -m | grep -qiE '^sodium$'
           docker run --rm keystead:ci php -r 'exit(ini_get("expose_php") ? 1 : 0);'
+
+  package:
+    name: Release package builds
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: intl, sodium
+          coverage: none
+          tools: none
+
+      - name: Lint shell scripts
+        run: shellcheck tools/release/*.sh
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Build test package
+        run: tools/release/build-package.sh 0.0.0-rc.0
+
+      - name: Check checksums and manifest
+        working-directory: build
+        run: |
+          sha256sum --check --strict SHA256SUMS
+          test "$(jq -r .version release-manifest.json)" = "0.0.0-rc.0"
+          ! tar -tzf keystead-0.0.0-rc.0.tar.gz | grep -E '/(tests|tools|\.github)/|/vendor/(phpunit|phpstan)/'

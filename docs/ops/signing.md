@@ -1,0 +1,72 @@
+# Release signing
+
+This document describes how Keystead releases are signed and what to do
+when a key must be replaced. Background: ADR 0007.
+
+## Overview
+
+1. Merging the release-please PR creates the tag `vX.Y.Z` and a **draft**
+   release.
+2. The `build` job builds the package, SBOM, `release-manifest.json` and
+   `SHA256SUMS` and attaches them to the draft.
+3. The `sign` job runs in the GitHub environment `release-signing`. It waits
+   for manual approval by the maintainer and only runs for tags `v*`.
+   It has no repository permissions and does not check out code. It
+   re-verifies the checksums and signs `SHA256SUMS` with the trusted comment
+   `keystead vX.Y.Z SHA256SUMS`.
+4. The `publish` job attaches `SHA256SUMS.minisig` and publishes the release.
+5. The `verify` job downloads the published release and verifies signature,
+   trusted comment, checksums and manifest version with the public key in
+   `keys/keystead-release.pub`.
+
+Drafts are invisible to the GitHub "latest release" API, so the in-app
+updater never sees an unsigned release.
+
+## Approving a release
+
+1. Open the workflow run of the merged release PR (Actions → Release).
+2. Check that the `build` job used the expected commit and version.
+3. Click **Review deployments**, select `release-signing`, **Approve**.
+
+Never approve a signing run you did not expect.
+
+## Secrets
+
+| Where | Name | Content |
+|---|---|---|
+| Environment `release-signing` | `MINISIGN_SECRET_KEY` | minisign secret key of the active key |
+| Repository | `RELEASE_PLEASE_TOKEN` | fine-grained token: this repository only, Contents and Pull requests read/write |
+
+The active secret key has no password: a password stored next to it in the
+same secret store would add no protection. Protection comes from the
+environment's approval rule, the tag restriction and hardware-backed 2FA on
+the maintainer account.
+
+The secret key was generated in a throwaway container and piped directly
+into the environment secret; it never touched a disk or a terminal.
+
+## Creating the backup key (offline, once)
+
+Do this on a trusted machine, ideally offline, and store the secret key on
+encrypted removable media kept separately from everyday devices:
+
+```sh
+minisign -G -p keystead-backup.pub -s keystead-backup.key -c "keystead backup release key"
+```
+
+Choose a strong password when asked. Publish only `keystead-backup.pub`
+(add it to `docs/security/release-keys.md`; it will be embedded in the
+updater). Never upload `keystead-backup.key` anywhere.
+
+## If the active key is compromised
+
+1. Delete `MINISIGN_SECRET_KEY` from the environment immediately.
+2. Publish a security advisory naming the key ID and the affected period.
+3. Sign one release with the **backup key** (locally) that removes the
+   compromised key from the embedded trust list and adds a new active key.
+4. Generate a new active key as described above and store it in the
+   environment.
+5. Generate a new backup key offline.
+
+Installations that cannot update for any reason must verify and install the
+fixed release manually.

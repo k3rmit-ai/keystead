@@ -82,7 +82,7 @@ jobs:
         run: vendor/bin/phpunit --coverage-clover var/coverage.xml --log-junit var/junit.xml
 
       - name: Enforce coverage minimum
-        run: php tools/ci/coverage-check.php var/coverage.xml "$COVERAGE_MINIMUM"
+        run: php tools/ci/coverage-check.php "$COVERAGE_MINIMUM"
 
   assets:
     name: Code quality (JS/TS)

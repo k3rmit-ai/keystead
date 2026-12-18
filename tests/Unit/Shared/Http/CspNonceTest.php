@@ -20,7 +20,7 @@ final class CspNonceTest extends TestCase
 
     public function testNonceHasAtLeast128BitsOfEntropy(): void
     {
-        $value = (new CspNonce())->get();
+        $value = new CspNonce()->get();
 
         self::assertMatchesRegularExpression('/^[A-Za-z0-9+\/]+={0,2}$/', $value);
         self::assertGreaterThanOrEqual(16, \strlen((string) base64_decode($value, true)));

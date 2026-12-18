@@ -1,0 +1,20 @@
+parameters:
+    level: max
+    paths:
+        - bin/
+        - config/
+        - public/
+        - src/
+        - tests/
+        - tools/
+    excludePaths:
+        - config/reference.php
+    tmpDir: var/cache/phpstan
+    checkUninitializedProperties: true
+    checkImplicitMixed: true
+    checkBenevolentUnionTypes: true
+    reportPossiblyNonexistentGeneralArrayOffset: true
+    reportPossiblyNonexistentConstantArrayOffset: true
+    reportAnyTypeWideningInVarTag: true
+    symfony:
+        containerXmlPath: var/cache/test/Keystead_KernelTestDebugContainer.xml

@@ -50,7 +50,7 @@ git -c tar.umask=0022 archive --format=tar HEAD | tar -x -C "$stage"
 unpacked_bytes="$(du -sb "$stage" | cut -f1)"
 
 # 4. Reproducible archive.
-tar --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
+tar --format=posix --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
   --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
   -C "$out/stage" -cf - "$name" | gzip -n -9 > "$out/$name.tar.gz"
 

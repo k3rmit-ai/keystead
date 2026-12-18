@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "name": "keystead",
+  "version": "0.1.0-alpha.2",
+  "channel": "alpha",
+  "commit": "55ebde38f3f20b30cf640d9bb6fc14b233fbd86d",
+  "released_at": "2026-12-18T21:43:41Z",
+  "requirements": {
+    "php": {
+      "min": "8.4.0"
+    },
+    "extensions": [
+      "ctype",
+      "iconv",
+      "intl",
+      "sodium"
+    ],
+    "extensions_any_of": [
+      [
+        "pdo_mysql",
+        "pdo_pgsql"
+      ]
+    ],
+    "disk_bytes": 33549627
+  },
+  "upgrade": {
+    "min_from": null,
+    "migrations": false,
+    "notes": ""
+  },
+  "artifacts": {
+    "package": {
+      "name": "keystead-0.1.0-alpha.2.tar.gz",
+      "sha256": "5ad3dc460f84df75563b951dc61eded89d293d9d6e3746e3f582af9428c585d7",
+      "size": 2053808,
+      "unpacked_size": 11183209
+    },
+    "sbom": {
+      "name": "keystead-0.1.0-alpha.2.sbom.json",
+      "sha256": "1ea0f9ddc34e04e76153b81b4efad7f5e2adbc72a5002092ea730c35eaa80b2a",
+      "format": "CycloneDX 1.6 JSON"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# Module boundaries (see docs/adr and the architecture section of the plan).
+# A module may only depend on the modules listed for it. Vendor code is not
+# restricted here.
+deptrac:
+  paths:
+    - ./src
+  cache_file: var/cache/.deptrac.cache
+  layers:
+    - { name: Kernel,    collectors: [{ type: classLike, value: '^Keystead\\Kernel$' }] }
+    - { name: Shared,    collectors: [{ type: classLike, value: '^Keystead\\Shared\\.*' }] }
+    - { name: Crypto,    collectors: [{ type: classLike, value: '^Keystead\\Crypto\\.*' }] }
+    - { name: Tenancy,   collectors: [{ type: classLike, value: '^Keystead\\Tenancy\\.*' }] }
+    - { name: Audit,     collectors: [{ type: classLike, value: '^Keystead\\Audit\\.*' }] }
+    - { name: Identity,  collectors: [{ type: classLike, value: '^Keystead\\Identity\\.*' }] }
+    - { name: Access,    collectors: [{ type: classLike, value: '^Keystead\\Access\\.*' }] }
+    - { name: Directory, collectors: [{ type: classLike, value: '^Keystead\\Directory\\.*' }] }
+    - { name: Vault,     collectors: [{ type: classLike, value: '^Keystead\\Vault\\.*' }] }
+    - { name: Import,    collectors: [{ type: classLike, value: '^Keystead\\Import\\.*' }] }
+    - { name: Update,    collectors: [{ type: classLike, value: '^Keystead\\Update\\.*' }] }
+    - { name: Admin,     collectors: [{ type: classLike, value: '^Keystead\\Admin\\.*' }] }
+  ruleset:
+    Kernel:    []
+    Shared:    []
+    Crypto:    [Shared]
+    Tenancy:   [Shared, Crypto]
+    Audit:     [Shared, Tenancy]
+    Identity:  [Shared, Tenancy, Crypto, Audit]
+    Access:    [Shared, Tenancy, Identity, Audit]
+    Directory: [Shared, Tenancy, Identity, Crypto, Audit]
+    Vault:     [Shared, Tenancy, Identity, Access, Crypto, Audit]
+    Import:    [Shared, Tenancy, Access, Vault, Audit]
+    Update:    [Shared, Identity, Audit]
+    Admin:     [Shared, Tenancy, Identity, Access, Directory, Vault, Crypto, Audit, Import, Update]

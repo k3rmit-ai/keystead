@@ -22,8 +22,7 @@
     ".": {
       "prerelease": true,
       "versioning": "prerelease",
-      "prerelease-type": "alpha",
-      "release-as": "0.1.0-alpha.1"
+      "prerelease-type": "alpha"
     }
   }
 }

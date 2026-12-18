@@ -5,8 +5,8 @@ when a key must be replaced. Background: ADR 0007.
 
 ## Overview
 
-1. Merging the release-please PR creates the tag `vX.Y.Z` and a **draft**
-   release.
+1. Merging the release-please PR (workflow `release.yml`) creates the tag
+   `vX.Y.Z` and a **draft** release. The tag push starts `publish-release.yml`.
 2. The `build` job builds the package, SBOM, `release-manifest.json` and
    `SHA256SUMS` and attaches them to the draft.
 3. The `sign` job runs in the GitHub environment `release-signing`. It waits
@@ -24,7 +24,7 @@ updater never sees an unsigned release.
 
 ## Approving a release
 
-1. Open the workflow run of the merged release PR (Actions → Release).
+1. Open the run of **Publish release** for the new tag (Actions).
 2. Check that the `build` job used the expected commit and version.
 3. Click **Review deployments**, select `release-signing`, **Approve**.
 

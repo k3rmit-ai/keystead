@@ -6,7 +6,7 @@ Every release ships `SHA256SUMS` and `SHA256SUMS.minisig`.
 
 ## Active key
 
-- Key ID: `C857A26B0A01DC01`
+- Key ID: `C857A26B0A01DC01` <!-- gitleaks:allow (public key fingerprint) -->
 - Created: 2026-12-18
 - File in this repository: [`keys/keystead-release.pub`](../../keys/keystead-release.pub)
 
@@ -17,8 +17,17 @@ RWQB3AEKa6JXyK+csfpNHUwwFZ8yBRVlE0XjVSp1V8nCucumb/9ID7+X
 
 ## Backup key
 
-Not yet generated. It will be created offline by the maintainer and only
-its public key will be published here and embedded in the application.
+- Key ID: `92CE7D065B7E21FA` <!-- gitleaks:allow (public key fingerprint) -->
+- Created: 2026-12-18
+- File in this repository: [`keys/keystead-backup.pub`](../../keys/keystead-backup.pub)
+- Purpose: only for signing a recovery release if the active key is
+  compromised (see [docs/ops/signing.md](../ops/signing.md)). It is never
+  stored on GitHub.
+
+```
+untrusted comment: minisign public key 92CE7D065B7E21FA
+RWT6IX5bBn3OkuGwCpfSKVYJv1QLk9qsu8TdgPmk/w+MYi+4C4MuSsSK
+```
 
 ## Verifying a release manually
 

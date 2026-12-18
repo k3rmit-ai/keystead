@@ -7,6 +7,14 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    env(KEYSTEAD_BASE_DIR): ''
+    env(KEYSTEAD_UPDATE_REPOSITORY): 'k3rmit-ai/keystead'
+    env(KEYSTEAD_UPDATE_TOKEN): ''
+    env(KEYSTEAD_UPDATE_CHANNEL): 'stable'
+    env(KEYSTEAD_UPDATE_MODE): 'notify'
+    env(KEYSTEAD_UPDATE_WINDOW): ''
+    env(KEYSTEAD_HEALTH_URL): ''
+    env(KEYSTEAD_DEPLOYMENT): 'vm'
 
 services:
     # default configuration for services in *this* file
@@ -18,6 +26,35 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     Keystead\:
         resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            # The updater is built by UpdaterFactory; only these parts are services.
+            - '../src/Update/'
+
+    Keystead\Update\Command\:
+        resource: '../src/Update/Command/'
+
+    Keystead\Update\Maintenance\MaintenanceSubscriber: ~
+
+    Keystead\Update\Maintenance\MaintenanceMode:
+        arguments:
+            # Same path the updater uses: var/share is linked to <base>/shared/var/share.
+            $flagFile: '%kernel.project_dir%/var/share/maintenance.flag'
+
+    Keystead\Update\UpdaterFactory:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $baseDir: '%env(KEYSTEAD_BASE_DIR)%'
+            $repository: '%env(KEYSTEAD_UPDATE_REPOSITORY)%'
+            $token: '%env(KEYSTEAD_UPDATE_TOKEN)%'
+            $healthUrl: '%env(KEYSTEAD_HEALTH_URL)%'
+
+    Keystead\Update\Command\UpdateCommand:
+        arguments:
+            $channel: '%env(KEYSTEAD_UPDATE_CHANNEL)%'
+            $mode: '%env(KEYSTEAD_UPDATE_MODE)%'
+            $window: '%env(KEYSTEAD_UPDATE_WINDOW)%'
+            $deployment: '%env(KEYSTEAD_DEPLOYMENT)%'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

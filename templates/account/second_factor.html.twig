@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'second_factor.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'second_factor.title'|trans }}</h1>
+    {% if enabled %}
+        <p role="status">{{ 'second_factor.enabled'|trans }}</p>
+        <p>{{ 'second_factor.remaining'|trans({count: remaining}) }}</p>
+    {% else %}
+        <p>{{ 'second_factor.intro'|trans }}</p>
+        <figure class="qr">{{ qr_svg|raw }}</figure>
+        <p>{{ 'second_factor.manual'|trans }} <code class="secret">{{ secret }}</code></p>
+        {% if error %}
+            <p role="alert" class="error">{{ error|trans }}</p>
+        {% endif %}
+        <form method="post">
+            <p>
+                <label for="code">{{ 'second_factor.code'|trans }}</label>
+                <input id="code" name="_code" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7">
+            </p>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('second_factor_setup') }}">
+            <button type="submit">{{ 'second_factor.submit'|trans }}</button>
+        </form>
+    {% endif %}
+    {% include 'account/_logout.html.twig' %}
+{% endblock %}

@@ -25,6 +25,7 @@ final class TenantOwnershipTest extends KernelTestCase
     /** Entities without a tenant. Each entry needs a reason. */
     private const array GLOBAL_ENTITIES = [
         Tenant::class, // the tenants themselves
+        \Keystead\Identity\Account\PlatformAdmin::class, // platform administrators belong to no tenant
     ];
 
     /** Tables without tenant_id. Each entry needs a reason. */
@@ -34,6 +35,7 @@ final class TenantOwnershipTest extends KernelTestCase
         'doctrine_migration_versions', // schema version
         'platform_audit_events',       // the platform's own audit chain
         'audit_chain_heads',           // one row per chain; tenant rows cascade with the tenant
+        'platform_admins',             // platform administrators belong to no tenant
     ];
 
     public function testEveryEntityIsTenantOwnedOrListedAsGlobal(): void
@@ -42,6 +44,9 @@ final class TenantOwnershipTest extends KernelTestCase
         self::assertNotEmpty($all);
 
         foreach ($all as $metadata) {
+            if ($metadata->isMappedSuperclass) {
+                continue;
+            }
             $class = $metadata->getName();
             if (\in_array($class, self::GLOBAL_ENTITIES, true)) {
                 self::assertFalse($metadata->getReflectionClass()->implementsInterface(TenantOwned::class), $class.' is listed as global but is TenantOwned');

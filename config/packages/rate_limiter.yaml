@@ -1,0 +1,27 @@
+# Sign-in throttling (Keystead\Identity\Security\TwoStepLoginAuthenticator).
+# Stored in the application cache (shared/var/share); on several web
+# servers configure a shared cache. The account lockout in the database
+# works across servers regardless.
+framework:
+    rate_limiter:
+        keystead_login:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'
+        keystead_login_address:
+            policy: sliding_window
+            limit: 50
+            interval: '15 minutes'
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # Survives the kernel reboot between test requests.
+                cache.rate_limiter:
+                    adapter: cache.adapter.filesystem
+        rate_limiter:
+            keystead_login_address:
+                policy: sliding_window
+                limit: 100000
+                interval: '15 minutes'

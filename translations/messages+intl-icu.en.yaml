@@ -2,4 +2,43 @@ app:
   name: Keystead
   tagline: Your self-hosted password manager for teams.
 home:
+  sign_in: Sign in
   development_notice: Keystead is under development. Do not store real credentials yet.
+login:
+  title: Sign in
+  platform_title: Platform administration
+  username_tenant: User name (DOMAIN\user)
+  username_placeholder: DOMAIN\user
+  username_platform: User name
+  password: Password
+  submit: Sign in
+  back: Back to sign-in
+  code_title: Verification code
+  code_label: Code from your authenticator app, or a recovery code
+  code_help: Open your authenticator app and enter the 6-digit code. If you lost the device, enter one of your recovery codes.
+  code_submit: Verify
+  second_factor_required: Enter your verification code.
+  error:
+    invalid: Sign-in failed. Check your details and try again.
+    throttled: Too many attempts. Wait a minute and try again.
+    expired: Your sign-in has expired. Please start again.
+second_factor:
+  title: Two-step verification
+  intro: Scan this code with an authenticator app (for example Aegis, FreeOTP, Google or Microsoft Authenticator), then enter the 6-digit code it shows.
+  manual: "Or enter this key by hand:"
+  code: Code from the app
+  submit: Turn on
+  enabled: Two-step verification is on.
+  remaining: "{count, plural, one {# recovery code left.} other {# recovery codes left.}}"
+  error:
+    code: That code is not right. Check the time on your device and try again.
+    expired: The form has expired. Please try again.
+recovery:
+  title: Your recovery codes
+  intro: Store these codes somewhere safe, for example in a printed copy. Each code works once if you lose your authenticator. They are shown only now.
+  done: I have stored them
+account:
+  signed_in_as: "Signed in as {name}"
+  logout: Sign out
+platform:
+  title: Platform administration

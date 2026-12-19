@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'platform.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'platform.title'|trans }}</h1>
+    <p>{{ 'home.development_notice'|trans }}</p>
+    {% include 'account/_logout.html.twig' %}
+{% endblock %}

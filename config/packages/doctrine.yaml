@@ -33,6 +33,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Tenancy/Domain'
                 prefix: 'Keystead\Tenancy\Domain'
+            Identity:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity/Account'
+                prefix: 'Keystead\Identity\Account'
             TenancyKeys:
                 type: attribute
                 is_bundle: false

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Keystead\Tenancy\Key;
 
 use Keystead\Crypto\DecryptionFailed;
+use Keystead\Crypto\RootKey\RootKeyDependent;
 use Keystead\Crypto\RootKey\RootKeyProvider;
 use Keystead\Crypto\RootKey\RootKeyUnavailable;
 use Keystead\Shared\Health\ReleaseCheck;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\TenantRepository;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Every tenant has exactly one active key, and every stored tenant key can
@@ -25,6 +27,9 @@ final readonly class KeyHealthCheck implements ReleaseCheck
         private TenantRepository $tenants,
         private TenantContext $context,
         private TenantKeys $keys,
+        /** @var iterable<RootKeyDependent> */
+        #[AutowireIterator(RootKeyDependent::TAG)]
+        private iterable $dependents = [],
     ) {
     }
 
@@ -36,12 +41,19 @@ final readonly class KeyHealthCheck implements ReleaseCheck
         }
 
         try {
-            $this->rootKeys->ring();
+            $ring = $this->rootKeys->ring();
         } catch (RootKeyUnavailable $e) {
             return [$e->getMessage()];
         }
 
         $problems = [];
+        foreach ($this->dependents as $dependent) {
+            foreach ($dependent->rootKeyIdsInUse() as $id) {
+                if (null === $ring->find($id)) {
+                    $problems[] = \sprintf('Platform secrets are protected by root key %s, which is not in %s.', $id, $this->rootKeys->path());
+                }
+            }
+        }
         foreach ($tenants as [$id, $prefix]) {
             $this->context->runAs($id, function () use ($prefix, &$problems): void {
                 $keys = $this->keys->all();

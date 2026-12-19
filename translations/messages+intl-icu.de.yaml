@@ -2,4 +2,43 @@ app:
   name: Keystead
   tagline: Ihr selbst gehosteter Passwortmanager für Teams.
 home:
+  sign_in: Anmelden
   development_notice: Keystead befindet sich in Entwicklung. Speichern Sie noch keine echten Zugangsdaten.
+login:
+  title: Anmelden
+  platform_title: Plattform-Administration
+  username_tenant: Benutzername (DOMÄNE\benutzer)
+  username_placeholder: DOMÄNE\benutzer
+  username_platform: Benutzername
+  password: Passwort
+  submit: Anmelden
+  back: Zurück zur Anmeldung
+  code_title: Bestätigungscode
+  code_label: Code aus Ihrer Authenticator-App oder ein Wiederherstellungscode
+  code_help: Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code ein. Haben Sie das Gerät verloren, geben Sie einen Ihrer Wiederherstellungscodes ein.
+  code_submit: Bestätigen
+  second_factor_required: Geben Sie Ihren Bestätigungscode ein.
+  error:
+    invalid: Die Anmeldung ist fehlgeschlagen. Prüfen Sie Ihre Angaben und versuchen Sie es erneut.
+    throttled: Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.
+    expired: Ihre Anmeldung ist abgelaufen. Bitte beginnen Sie erneut.
+second_factor:
+  title: Bestätigung in zwei Schritten
+  intro: Scannen Sie diesen Code mit einer Authenticator-App (zum Beispiel Aegis, FreeOTP, Google oder Microsoft Authenticator) und geben Sie dann den angezeigten 6-stelligen Code ein.
+  manual: "Oder geben Sie diesen Schlüssel von Hand ein:"
+  code: Code aus der App
+  submit: Einschalten
+  enabled: Die Bestätigung in zwei Schritten ist eingeschaltet.
+  remaining: "{count, plural, one {Noch # Wiederherstellungscode.} other {Noch # Wiederherstellungscodes.}}"
+  error:
+    code: Dieser Code stimmt nicht. Prüfen Sie die Uhrzeit Ihres Geräts und versuchen Sie es erneut.
+    expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
+recovery:
+  title: Ihre Wiederherstellungscodes
+  intro: Bewahren Sie diese Codes sicher auf, zum Beispiel ausgedruckt. Jeder Code funktioniert einmal, falls Sie Ihren Authenticator verlieren. Sie werden nur jetzt angezeigt.
+  done: Ich habe sie gespeichert
+account:
+  signed_in_as: "Angemeldet als {name}"
+  logout: Abmelden
+platform:
+  title: Plattform-Administration

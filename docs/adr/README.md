@@ -21,3 +21,4 @@ that supersedes the old one.
 | [0013](0013-tenant-isolation-in-the-orm.md) | Tenant isolation in the ORM and in background jobs | Accepted |
 | [0014](0014-key-management.md) | Key management: root key file, tenant keys and ciphertext format | Accepted |
 | [0015](0015-audit-hash-chains.md) | Audit hash chains per tenant and for the platform | Accepted |
+| [0016](0016-local-sign-in.md) | Local sign-in with TOTP, lockout and separate platform sign-in | Accepted |

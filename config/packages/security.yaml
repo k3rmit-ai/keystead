@@ -1,0 +1,42 @@
+# Two separate sign-ins (ADR 0016): tenant users at /login as DOMAIN\user,
+# platform administrators at /platform/login. The firewalls have separate
+# sessions contexts, so one never grants access to the other.
+security:
+    providers:
+        tenant_accounts:
+            id: Keystead\Identity\Security\TenantAccountProvider
+        platform_accounts:
+            id: Keystead\Identity\Security\PlatformAccountProvider
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        platform:
+            pattern: ^/platform(/|$)
+            lazy: true
+            provider: platform_accounts
+            custom_authenticators:
+                - Keystead\Identity\Security\PlatformLoginAuthenticator
+            entry_point: Keystead\Identity\Security\PlatformLoginAuthenticator
+            logout:
+                path: platform_logout
+                target: platform_login
+                enable_csrf: true
+        main:
+            lazy: true
+            provider: tenant_accounts
+            custom_authenticators:
+                - Keystead\Identity\Security\TenantLoginAuthenticator
+            entry_point: Keystead\Identity\Security\TenantLoginAuthenticator
+            logout:
+                path: logout
+                target: login
+                enable_csrf: true
+
+    # Only the first matching rule applies.
+    access_control:
+        - { path: ^/platform/login, roles: PUBLIC_ACCESS }
+        - { path: ^/platform, roles: ROLE_PLATFORM_ADMIN }
+        - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/account, roles: ROLE_TENANT_USER }

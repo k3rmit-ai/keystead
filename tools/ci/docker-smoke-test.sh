@@ -83,6 +83,9 @@ grep -q 'active key version 2' <<<"$rotation" || fail "key rotation: $rotation"
   || fail "key status"
 "${run[@]}" --rm "$image" php bin/console keystead:release:health --no-interaction >/dev/null \
   || fail "release health with tenant keys"
+user_password="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+"${run[@]}" --rm -i "$image" php bin/console keystead:account:create 'SMOKE\smoke-user' --password-stdin --no-interaction \
+  <<<"$user_password" >/dev/null || fail "account create"
 
 echo "- app starts and answers"
 "${run[@]}" -d --name "$name" -p "127.0.0.1:$port:8080" "$image" >/dev/null
@@ -93,6 +96,17 @@ done
 [[ "$(curl -fsS -m 5 "$base_url/health")" == '{"status":"ok"}' ]] || fail "/health"
 page="$(curl -fsS -m 5 -H 'Accept-Language: de' "$base_url/")"
 grep -q 'Ihr selbst gehosteter Passwortmanager' <<<"$page" || fail "German start page"
+
+echo "- a tenant user signs in (sessions and rate limiter write to /data)"
+jar="$key_dir/cookies"
+login_page="$(curl -fsS -m 5 -c "$jar" -b "$jar" "$base_url/login")" || fail "login page"
+token="$(sed -n 's/.*name="_csrf_token" value="\([^"]*\)".*/\1/p' <<<"$login_page" | head -n 1)"
+[[ -n "$token" ]] || fail "login page has no CSRF token"
+result="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" \
+  --data-urlencode '_username=SMOKE\smoke-user' --data-urlencode "_password=$user_password" \
+  --data-urlencode "_csrf_token=$token" "$base_url/login")"
+[[ "$result" == "302 $base_url/" ]] || fail "sign-in: $result"
+grep -q 'smoke-user' <<<"$(curl -fsS -m 5 -b "$jar" "$base_url/")" || fail "signed-in start page"
 [[ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$base_url/index.php.bak")" == 404 ]] \
   || fail "other PHP files must return 404"
 stylesheet="$(grep -oE '/assets/styles/app-[A-Za-z0-9_-]+\.css' <<<"$page" | head -n 1)"

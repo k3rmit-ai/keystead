@@ -346,9 +346,13 @@ final class TenantKeysTest extends KernelTestCase
         $this->writeRootFile(RootKeyFile::line(SymmetricKey::generate())."\n");
         $this->keys->reset();
 
-        $problems = self::getContainer()->get(KeyHealthCheck::class)->problems();
-        self::assertCount(1, $problems);
-        self::assertStringContainsString('not in', $problems[0]);
+        // Only this tenant's problem matters (the test database may hold others).
+        $mine = array_values(array_filter(
+            self::getContainer()->get(KeyHealthCheck::class)->problems(),
+            static fn (string $problem): bool => str_contains($problem, $tenant->prefix()->value),
+        ));
+        self::assertCount(1, $mine);
+        self::assertStringContainsString('not in', $mine[0]);
 
         $this->expectException(RootKeyUnavailable::class);
         $this->context->runAs($tenant->id(), fn (): string => $this->keys->encrypt('x', AssociatedData::of('test-secret')));

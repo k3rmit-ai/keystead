@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Identity\Group;
+
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Audit\ActorProvider;
+use Keystead\Audit\AuditTrail;
+use Keystead\Identity\Account\Account;
+use Keystead\Identity\Account\TenantUser;
+use Keystead\Identity\Principal\PrincipalKeys;
+use Keystead\Identity\Principal\PrincipalType;
+use Keystead\Tenancy\Context\TenantContext;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Groups of the current tenant: create, delete, change members. Every
+ * change is audited in the tenant's chain, in the same transaction.
+ */
+final readonly class Groups
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private TenantContext $context,
+        private PrincipalKeys $principalKeys,
+        private AuditTrail $trail,
+        private ActorProvider $actors,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @throws GroupExists
+     * @throws \InvalidArgumentException for an invalid name or description
+     */
+    public function create(string $name, string $description = '', GroupSource $source = GroupSource::Local): Group
+    {
+        $group = new Group($this->context->current(), $name, $description, $source, $this->clock->now());
+        if (null !== $this->find($group->name())) {
+            throw new GroupExists();
+        }
+        try {
+            $this->entityManager->wrapInTransaction(function () use ($group): void {
+                $this->entityManager->persist($group);
+                $this->entityManager->flush();
+                $this->principalKeys->ensure(PrincipalType::Group, $group->id());
+                $this->trail->recordTenantEvent('group.created', $this->actors->current(), ['name' => $group->name(), 'source' => $group->source()->value], 'group', $group->id());
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            throw new GroupExists($e);
+        }
+
+        return $group;
+    }
+
+    public function find(string $name): ?Group
+    {
+        return $this->entityManager->getRepository(Group::class)->findOneBy(['nameCanonical' => Account::canonical(trim($name))]);
+    }
+
+    public function get(string $id): ?Group
+    {
+        return $this->entityManager->find(Group::class, $id);
+    }
+
+    /**
+     * @return list<Group> sorted by name
+     */
+    public function all(): array
+    {
+        return $this->entityManager->getRepository(Group::class)->findBy([], ['nameCanonical' => 'ASC']);
+    }
+
+    /**
+     * @return bool false when the user already was a member
+     */
+    public function addMember(Group $group, TenantUser $user): bool
+    {
+        if ($this->isMember($group, $user)) {
+            return false;
+        }
+        try {
+            $this->entityManager->wrapInTransaction(function () use ($group, $user): void {
+                $this->entityManager->persist(new GroupMembership($group, $user, $this->clock->now()));
+                $this->entityManager->flush();
+                $this->trail->recordTenantEvent('group.member_added', $this->actors->current(), ['group' => $group->name(), 'username' => $user->username()], 'group', $group->id());
+            });
+        } catch (UniqueConstraintViolationException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return bool false when the user was no member
+     */
+    public function removeMember(Group $group, TenantUser $user): bool
+    {
+        $membership = $this->membership($group, $user);
+        if (null === $membership) {
+            return false;
+        }
+        $this->entityManager->wrapInTransaction(function () use ($group, $user, $membership): void {
+            $this->entityManager->remove($membership);
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('group.member_removed', $this->actors->current(), ['group' => $group->name(), 'username' => $user->username()], 'group', $group->id());
+        });
+
+        return true;
+    }
+
+    public function isMember(Group $group, TenantUser $user): bool
+    {
+        return null !== $this->membership($group, $user);
+    }
+
+    /**
+     * @return list<TenantUser> sorted by user name
+     */
+    public function members(Group $group): array
+    {
+        $memberships = $this->entityManager->getRepository(GroupMembership::class)->findBy(['group' => $group]);
+        $users = array_map(static fn (GroupMembership $m): TenantUser => $m->user(), $memberships);
+        usort($users, static fn (TenantUser $a, TenantUser $b): int => strcmp(Account::canonical($a->username()), Account::canonical($b->username())));
+
+        return $users;
+    }
+
+    /**
+     * @return list<Group> the groups the user belongs to
+     */
+    public function groupsOf(TenantUser $user): array
+    {
+        $memberships = $this->entityManager->getRepository(GroupMembership::class)->findBy(['user' => $user]);
+
+        return array_map(static fn (GroupMembership $m): Group => $m->group(), $memberships);
+    }
+
+    /**
+     * Deletes the group, its memberships (foreign key) and its key pair.
+     */
+    public function delete(Group $group): void
+    {
+        $id = $group->id();
+        $name = $group->name();
+        $this->entityManager->wrapInTransaction(function () use ($group, $id, $name): void {
+            foreach ($this->entityManager->getRepository(GroupMembership::class)->findBy(['group' => $group]) as $membership) {
+                $this->entityManager->remove($membership);
+            }
+            $this->principalKeys->remove(PrincipalType::Group, $id);
+            $this->entityManager->remove($group);
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('group.deleted', $this->actors->current(), ['name' => $name], 'group', $id);
+        });
+    }
+
+    private function membership(Group $group, TenantUser $user): ?GroupMembership
+    {
+        return $this->entityManager->getRepository(GroupMembership::class)->findOneBy(['group' => $group, 'user' => $user]);
+    }
+}

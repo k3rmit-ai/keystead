@@ -3,8 +3,10 @@
 Keystead is a self-hosted, multi-tenant enterprise password manager for teams.
 It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 
-> **Status: early development (Phase 0).** Keystead is not ready for production
-> use. Do not store real credentials in it yet.
+> **Status: early development.** Phase 0 (foundation: signed releases, verified
+> in-app updater with automatic rollback, VM and Docker deployment) is in place;
+> the password manager itself follows in Phase 1. Keystead is not ready for
+> production use. Do not store real credentials in it yet.
 
 ## Goals
 

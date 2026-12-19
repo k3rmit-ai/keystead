@@ -1,0 +1,14 @@
+# Runs keystead:update --auto every hour. Whether it only reports or also
+# installs patch releases is controlled by KEYSTEAD_UPDATE_MODE and
+# KEYSTEAD_UPDATE_WINDOW in shared/config/.env.local.
+[Unit]
+Description=Hourly Keystead update check
+Documentation=https://github.com/k3rmit-ai/keystead/blob/main/docs/ops/install-vm.md
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

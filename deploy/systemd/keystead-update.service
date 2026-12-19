@@ -1,0 +1,40 @@
+# Keystead scheduled update (see docs/ops/install-vm.md).
+# Placeholders are replaced by deploy/bin/install.sh:
+#   @BASE@ @DEPLOY_USER@ @GROUP@ @PHP@
+[Unit]
+Description=Keystead update check and installation
+Documentation=https://github.com/k3rmit-ai/keystead/blob/main/docs/ops/install-vm.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@DEPLOY_USER@
+Group=@GROUP@
+# Group-writable files in shared/var, so web and deploy user can both write.
+UMask=0002
+WorkingDirectory=@BASE@/current
+ExecStart=@PHP@ @BASE@/current/bin/console keystead:update --auto --no-interaction
+TimeoutStartSec=1h
+
+# Hardening: the updater only writes below @BASE@.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=@BASE@
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

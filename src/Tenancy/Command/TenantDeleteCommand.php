@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Keystead\Tenancy\Command;
 
+use Keystead\Tenancy\TenantLifecycle;
 use Keystead\Tenancy\TenantRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -18,6 +19,7 @@ final class TenantDeleteCommand extends Command
 {
     public function __construct(
         private readonly TenantRepository $tenants,
+        private readonly TenantLifecycle $lifecycle,
         private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
@@ -57,7 +59,7 @@ final class TenantDeleteCommand extends Command
 
         $id = $tenant->id();
         $prefix = $tenant->prefix();
-        $this->tenants->remove($tenant);
+        $this->lifecycle->delete($tenant);
 
         $this->logger->warning('Tenant deleted', ['tenant' => $id->value, 'prefix' => $prefix->value]);
         $output->writeln(\sprintf('Deleted tenant %s (id %s).', $prefix, $id));

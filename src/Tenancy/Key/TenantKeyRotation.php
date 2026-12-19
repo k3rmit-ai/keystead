@@ -8,7 +8,10 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\TenantId;
+use Keystead\Tenancy\Event\TenantKeyCreated;
+use Keystead\Tenancy\Event\TenantKeyDeleted;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -39,6 +42,7 @@ final readonly class TenantKeyRotation
         private TenantContext $context,
         private TenantKeys $keys,
         private ClockInterface $clock,
+        private EventDispatcherInterface $events,
         #[AutowireIterator(TenantKeyDependent::TAG)]
         private iterable $dependents,
         #[Autowire('%keystead.key_rotation_grace_seconds%')]
@@ -64,7 +68,9 @@ final readonly class TenantKeyRotation
                     }
                     $active->retire($this->clock->now());
                     $this->entityManager->flush();
-                    $this->keys->createVersion($tenant, $latest + 1);
+                    $new = $this->keys->createVersion($tenant, $latest + 1);
+                    $this->entityManager->flush();
+                    $this->events->dispatch(new TenantKeyCreated($tenant, $new->version(), $active->version()));
                 });
             }
 
@@ -79,7 +85,8 @@ final readonly class TenantKeyRotation
                 }
                 // Stragglers written with the old key during the grace period.
                 $reencrypted += $this->reencryptAll($old->version());
-                $this->entityManager->wrapInTransaction(function () use ($old): void {
+                $done = $reencrypted;
+                $this->entityManager->wrapInTransaction(function () use ($old, $tenant, $done): void {
                     $this->entityManager->lock($old, LockMode::PESSIMISTIC_WRITE);
                     foreach ($this->dependents as $dependent) {
                         if ($dependent->countUsing($old->version()) > 0) {
@@ -87,6 +94,8 @@ final readonly class TenantKeyRotation
                         }
                     }
                     $this->entityManager->remove($old);
+                    $this->entityManager->flush();
+                    $this->events->dispatch(new TenantKeyDeleted($tenant, $old->version(), $done));
                 });
                 $this->keys->forget($old);
                 $deleted[] = $old->version();

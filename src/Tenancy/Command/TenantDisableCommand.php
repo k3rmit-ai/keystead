@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Keystead\Tenancy\Command;
 
+use Keystead\Tenancy\TenantLifecycle;
 use Keystead\Tenancy\TenantRepository;
-use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -18,7 +18,7 @@ final class TenantDisableCommand extends Command
 {
     public function __construct(
         private readonly TenantRepository $tenants,
-        private readonly ClockInterface $clock,
+        private readonly TenantLifecycle $lifecycle,
         private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
@@ -35,14 +35,11 @@ final class TenantDisableCommand extends Command
         if (null === $tenant) {
             return Command::FAILURE;
         }
-        if (!$tenant->isActive()) {
+        if (!$this->lifecycle->disable($tenant)) {
             $output->writeln(\sprintf('Tenant %s is already disabled.', $tenant->prefix()));
 
             return Command::SUCCESS;
         }
-
-        $tenant->disable($this->clock->now());
-        $this->tenants->save();
 
         $this->logger->notice('Tenant disabled', ['tenant' => $tenant->id()->value, 'prefix' => $tenant->prefix()->value]);
         $output->writeln(\sprintf('Disabled tenant %s.', $tenant->prefix()));

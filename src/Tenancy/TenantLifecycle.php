@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Tenancy;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Tenancy\Domain\Tenant;
+use Keystead\Tenancy\Event\TenantDeleted;
+use Keystead\Tenancy\Event\TenantDisabled;
+use Keystead\Tenancy\Event\TenantEnabled;
+use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
+
+/**
+ * Disables, enables and deletes tenants. Each change and its event (and so
+ * its audit record) are committed together.
+ */
+final readonly class TenantLifecycle
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private EventDispatcherInterface $events,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @return bool false when the tenant already was disabled
+     */
+    public function disable(Tenant $tenant): bool
+    {
+        if (!$tenant->isActive()) {
+            return false;
+        }
+        $this->entityManager->wrapInTransaction(function () use ($tenant): void {
+            $tenant->disable($this->clock->now());
+            $this->entityManager->flush();
+            $this->events->dispatch(new TenantDisabled($tenant->id(), $tenant->prefix()));
+        });
+
+        return true;
+    }
+
+    /**
+     * @return bool false when the tenant already was active
+     */
+    public function enable(Tenant $tenant): bool
+    {
+        if ($tenant->isActive()) {
+            return false;
+        }
+        $this->entityManager->wrapInTransaction(function () use ($tenant): void {
+            $tenant->enable();
+            $this->entityManager->flush();
+            $this->events->dispatch(new TenantEnabled($tenant->id(), $tenant->prefix()));
+        });
+
+        return true;
+    }
+
+    /**
+     * Deletes a disabled tenant with all of its rows and keys.
+     */
+    public function delete(Tenant $tenant): void
+    {
+        if ($tenant->isActive()) {
+            throw new \LogicException('Only disabled tenants can be deleted.');
+        }
+        $id = $tenant->id();
+        $prefix = $tenant->prefix();
+        $this->entityManager->wrapInTransaction(function () use ($tenant, $id, $prefix): void {
+            $this->entityManager->remove($tenant);
+            $this->entityManager->flush();
+            $this->events->dispatch(new TenantDeleted($id, $prefix));
+        });
+    }
+}

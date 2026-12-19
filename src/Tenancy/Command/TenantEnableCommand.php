@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Keystead\Tenancy\Command;
 
+use Keystead\Tenancy\TenantLifecycle;
 use Keystead\Tenancy\TenantRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -17,6 +18,7 @@ final class TenantEnableCommand extends Command
 {
     public function __construct(
         private readonly TenantRepository $tenants,
+        private readonly TenantLifecycle $lifecycle,
         private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
@@ -33,14 +35,11 @@ final class TenantEnableCommand extends Command
         if (null === $tenant) {
             return Command::FAILURE;
         }
-        if ($tenant->isActive()) {
+        if (!$this->lifecycle->enable($tenant)) {
             $output->writeln(\sprintf('Tenant %s is already active.', $tenant->prefix()));
 
             return Command::SUCCESS;
         }
-
-        $tenant->enable();
-        $this->tenants->save();
 
         $this->logger->notice('Tenant enabled', ['tenant' => $tenant->id()->value, 'prefix' => $tenant->prefix()->value]);
         $output->writeln(\sprintf('Enabled tenant %s.', $tenant->prefix()));

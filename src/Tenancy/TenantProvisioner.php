@@ -11,11 +11,14 @@ use Keystead\Tenancy\Domain\AdminVisibility;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\Domain\TenantId;
 use Keystead\Tenancy\Domain\TenantPrefix;
+use Keystead\Tenancy\Event\TenantCreated;
 use Keystead\Tenancy\Key\TenantKeys;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Creates a tenant together with its first key, in one transaction.
+ * Creates a tenant together with its first key, in one transaction, and
+ * announces it (TenantCreated) inside that transaction.
  */
 final readonly class TenantProvisioner
 {
@@ -25,6 +28,7 @@ final readonly class TenantProvisioner
         private TenantKeys $keys,
         private RootKeyProvider $rootKeys,
         private ClockInterface $clock,
+        private EventDispatcherInterface $events,
     ) {
     }
 
@@ -42,9 +46,11 @@ final readonly class TenantProvisioner
         $this->entityManager->wrapInTransaction(function () use ($tenant, $id): void {
             $this->entityManager->persist($tenant);
             $this->entityManager->flush();
-            $this->context->runAs($id, function () use ($id): void {
-                $this->keys->createFirst($id);
+            $this->context->runAs($id, function () use ($id, $tenant): void {
+                $key = $this->keys->createFirst($id);
                 $this->entityManager->flush();
+                // Inside the tenant's context: listeners may write to the tenant.
+                $this->events->dispatch(new TenantCreated($id, $tenant->prefix(), $tenant->adminVisibility(), $key->version()));
             });
         });
 

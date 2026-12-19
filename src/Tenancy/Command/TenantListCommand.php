@@ -7,6 +7,7 @@ namespace Keystead\Tenancy\Command;
 use Keystead\Tenancy\TenantRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -33,7 +34,7 @@ final class TenantListCommand extends Command
         foreach ($tenants as $tenant) {
             $table->addRow([
                 $tenant->prefix()->value,
-                $tenant->name(),
+                OutputFormatter::escape($tenant->name()),
                 $tenant->status()->value,
                 $tenant->adminVisibility()->value,
                 $tenant->createdAt()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i'),

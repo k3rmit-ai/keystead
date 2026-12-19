@@ -9,7 +9,7 @@ namespace Keystead\Tests\Fixtures\Tenancy;
  */
 final readonly class TenantProbe
 {
-    public function __construct(public string $label, public bool $fail = false)
+    public function __construct(public string $label, public bool $fail = false, public ?string $spawn = null)
     {
     }
 }

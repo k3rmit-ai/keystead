@@ -123,8 +123,11 @@ final class TenantContext implements ResetInterface
         $this->current = $tenant;
 
         foreach ($this->doctrine->getManagers() as $manager) {
-            if (!$manager instanceof EntityManagerInterface || !$manager->getFilters()->has(TenantFilter::NAME)) {
+            if (!$manager instanceof EntityManagerInterface) {
                 continue;
+            }
+            if (!$manager->getFilters()->has(TenantFilter::NAME)) {
+                throw new \LogicException('Every entity manager must configure the tenant filter.');
             }
             if ($changed) {
                 $manager->clear();

@@ -13,7 +13,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'keystead:tenant:delete', description: 'Delete a disabled tenant and all of its data')]
+#[AsCommand(name: 'keystead:tenant:delete', description: 'Delete a disabled tenant')]
 final class TenantDeleteCommand extends Command
 {
     public function __construct(
@@ -29,7 +29,8 @@ final class TenantDeleteCommand extends Command
             ->addArgument('prefix', InputArgument::REQUIRED, 'Login prefix of the tenant')
             ->addOption('confirm', null, InputOption::VALUE_REQUIRED, 'Repeat the prefix to confirm')
             ->setHelp(<<<'HELP'
-                Deletes a tenant permanently. The tenant must be disabled first
+                Deletes a tenant permanently. Rows of the tenant in other tables are
+                removed by their foreign keys (ON DELETE CASCADE). The tenant must be disabled first
                 (<info>keystead:tenant:disable</info>), and the prefix must be repeated:
 
                   <info>keystead:tenant:delete ACME --confirm=ACME</info>

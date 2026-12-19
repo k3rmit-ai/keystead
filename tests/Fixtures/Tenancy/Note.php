@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Keystead\Tests\Fixtures\Tenancy;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Keystead\Tenancy\Domain\TenantId;
@@ -19,6 +21,7 @@ use Keystead\Tenancy\Domain\TenantOwned;
 class Note implements TenantOwned
 {
     public const string TABLE = 'tenancy_fixture_notes';
+    public const string RELATED_TABLE = 'tenancy_fixture_note_related';
 
     #[ORM\Id]
     #[ORM\Column(type: Types::GUID)]
@@ -30,11 +33,21 @@ class Note implements TenantOwned
     #[ORM\Column(length: 100)]
     public string $title;
 
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?Note $parent = null;
+
+    /** @var Collection<int, Note> */
+    #[ORM\ManyToMany(targetEntity: self::class)]
+    #[ORM\JoinTable(name: self::RELATED_TABLE)]
+    public Collection $related;
+
     public function __construct(string $id, TenantId $tenantId, string $title)
     {
         $this->id = $id;
         $this->tenantId = $tenantId->value;
         $this->title = $title;
+        $this->related = new ArrayCollection();
     }
 
     public function tenantId(): TenantId

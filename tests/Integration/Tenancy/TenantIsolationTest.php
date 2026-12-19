@@ -50,10 +50,10 @@ final class TenantIsolationTest extends KernelTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->context = self::getContainer()->get(TenantContext::class);
 
-        $tool = new SchemaTool($this->em);
-        $metadata = [$this->em->getClassMetadata(Note::class)];
-        $tool->dropSchema($metadata);
-        $tool->createSchema($metadata);
+        $this->dropFixtureTables();
+        new SchemaTool($this->em)->createSchema([$this->em->getClassMetadata(Note::class)]);
+        // As every tenant-owned table must have (see TenantOwnershipTest).
+        $this->em->getConnection()->executeStatement('ALTER TABLE '.Note::TABLE.' ADD CONSTRAINT fk_tenancy_fixture_notes_tenant FOREIGN KEY (tenant_id) REFERENCES tenants (id) ON DELETE CASCADE');
 
         $repository = self::getContainer()->get(TenantRepository::class);
         foreach (range(1, 3) as $i) {
@@ -77,7 +77,7 @@ final class TenantIsolationTest extends KernelTestCase
     {
         $this->context->clear();
         $this->em->clear();
-        new SchemaTool($this->em)->dropSchema([$this->em->getClassMetadata(Note::class)]);
+        $this->dropFixtureTables();
         foreach ($this->tenants as $tenant) {
             $this->em->getConnection()->delete('tenants', ['id' => $tenant->id()->value]);
         }
@@ -93,6 +93,25 @@ final class TenantIsolationTest extends KernelTestCase
         self::assertIsNumeric($count);
 
         return (int) $count;
+    }
+
+    /**
+     * Explicit and in dependency order: SchemaTool::dropSchema() ignores
+     * errors and could leave a table behind for later tests.
+     */
+    private function dropFixtureTables(): void
+    {
+        foreach ([Note::RELATED_TABLE, Note::TABLE] as $table) {
+            $this->em->getConnection()->executeStatement('DROP TABLE IF EXISTS '.$table);
+        }
+    }
+
+    private function noteOf(Tenant $tenant): string
+    {
+        $id = array_search($tenant->id()->value, $this->owner, true);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     private function tenant(int $index): Tenant
@@ -227,11 +246,87 @@ final class TenantIsolationTest extends KernelTestCase
         });
     }
 
+    /**
+     * An entity managed for the wrong tenant (here registered by hand, as a
+     * stale identity map would) must not be updated.
+     */
+    public function testUpdateOfAForeignManagedEntityIsRefused(): void
+    {
+        [$a, $b] = [$this->tenant(0), $this->tenant(1)];
+        $noteId = $this->noteOf($a);
+        $this->context->enter($b->id());
+
+        $note = new Note($noteId, $a->id(), 'note 1');
+        $this->em->getUnitOfWork()->registerManaged($note, ['id' => $noteId], ['id' => $noteId, 'tenantId' => $a->id()->value, 'title' => 'note 1', 'parent' => null]);
+        $note->title = 'changed in the wrong tenant';
+
+        $this->expectException(TenantContextViolation::class);
+        $this->em->flush();
+    }
+
+    public function testReferenceToAForeignEntityIsRefused(): void
+    {
+        [$a, $b] = [$this->tenant(0), $this->tenant(1)];
+        $this->context->enter($b->id());
+        $own = $this->em->getRepository(Note::class)->findOneBy([]);
+        self::assertInstanceOf(Note::class, $own);
+
+        $own->parent = $this->em->getReference(Note::class, $this->noteOf($a));
+
+        $this->expectException(TenantContextViolation::class);
+        $this->em->flush();
+    }
+
+    public function testNewEntityReferencingAForeignEntityIsRefused(): void
+    {
+        [$a, $b] = [$this->tenant(0), $this->tenant(1)];
+        $this->context->enter($b->id());
+        $note = new Note(Uuid::v7()->toRfc4122(), $b->id(), 'child');
+        $note->parent = $this->em->getReference(Note::class, $this->noteOf($a));
+        $this->em->persist($note);
+
+        $this->expectException(TenantContextViolation::class);
+        $this->em->flush();
+    }
+
+    public function testAddingAForeignEntityToACollectionIsRefused(): void
+    {
+        [$a, $b] = [$this->tenant(0), $this->tenant(1)];
+        $this->context->enter($b->id());
+        $own = $this->em->getRepository(Note::class)->findOneBy([]);
+        self::assertInstanceOf(Note::class, $own);
+
+        $foreign = $this->em->getReference(Note::class, $this->noteOf($a));
+        self::assertInstanceOf(Note::class, $foreign);
+        $own->related->add($foreign);
+
+        $this->expectException(TenantContextViolation::class);
+        $this->em->flush();
+    }
+
+    public function testReferencesInsideTheOwnTenantSucceed(): void
+    {
+        $b = $this->tenant(1);
+        $this->context->enter($b->id());
+        $notes = $this->em->getRepository(Note::class)->findBy([], ['title' => 'ASC'], 2);
+        $first = $notes[0] ?? self::fail('fixture note missing');
+        $second = $notes[1] ?? self::fail('fixture note missing');
+
+        $first->parent = $second;
+        $first->related->add($second);
+        $this->em->flush();
+        $this->em->clear();
+
+        $reloaded = $this->em->find(Note::class, $first->id);
+        self::assertSame($second->id, $reloaded?->parent?->id);
+        self::assertCount(1, $reloaded->related);
+    }
+
     public function testRemoveOfAForeignEntityIsRefused(): void
     {
         [$a, $b] = [$this->tenant(0), $this->tenant(1)];
         $this->context->enter($b->id());
-        $foreign = $this->em->getReference(Note::class, array_search($a->id()->value, $this->owner, true));
+        $foreign = $this->em->getReference(Note::class, $this->noteOf($a));
         self::assertInstanceOf(Note::class, $foreign);
 
         try {
@@ -296,6 +391,19 @@ final class TenantIsolationTest extends KernelTestCase
 
             self::assertCount(4, $this->em->getRepository(Note::class)->findAll());
         });
+    }
+
+    public function testDeletingATenantDeletesItsRows(): void
+    {
+        [$a, $b] = [$this->tenant(0), $this->tenant(1)];
+        $repository = self::getContainer()->get(TenantRepository::class);
+        $tenant = $repository->find($a->id());
+        self::assertNotNull($tenant);
+
+        $repository->remove($tenant);
+
+        self::assertSame(0, $this->countRows('tenant_id = ?', [$a->id()->value]));
+        self::assertSame(5, $this->countRows('tenant_id = ?', [$b->id()->value]));
     }
 
     public function testTenantLookupsWorkWithoutTenantContext(): void

@@ -15,6 +15,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -85,7 +86,7 @@ final class TenantCreateCommand extends Command
         }
 
         $this->logger->notice('Tenant created', ['tenant' => $tenant->id()->value, 'prefix' => $prefix->value, 'admin_visibility' => $visibility->value]);
-        $output->writeln(\sprintf('Created tenant %s (%s), id %s, admin visibility: %s.', $prefix, $tenant->name(), $tenant->id(), $visibility->value));
+        $output->writeln(\sprintf('Created tenant %s (%s), id %s, admin visibility: %s.', $prefix, OutputFormatter::escape($tenant->name()), $tenant->id(), $visibility->value));
 
         return Command::SUCCESS;
     }

@@ -20,6 +20,20 @@ final readonly class TenantRepository
         return $this->entityManager->find(Tenant::class, $id->value);
     }
 
+    /**
+     * Like find(), but re-reads the row so a long-running process sees
+     * changes made elsewhere (for example a tenant disabled on the CLI).
+     */
+    public function findFresh(TenantId $id): ?Tenant
+    {
+        $tenant = $this->find($id);
+        if (null !== $tenant) {
+            $this->entityManager->refresh($tenant);
+        }
+
+        return $tenant;
+    }
+
     public function findByPrefix(TenantPrefix $prefix): ?Tenant
     {
         return $this->entityManager->getRepository(Tenant::class)->findOneBy(['prefix' => $prefix->value]);

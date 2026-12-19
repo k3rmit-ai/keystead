@@ -65,14 +65,14 @@ final class WorkerTenantContextTest extends KernelTestCase
         $context->runAs($a->id(), static fn () => $bus->dispatch(new TenantProbe('a-fails', fail: true)));
         $bus->dispatch(new TenantProbe('after-failure'));
         $context->runAs($c->id(), static fn () => $bus->dispatch(new TenantProbe('c-disabled')));
-        $context->runAs($b->id(), static fn () => $bus->dispatch(new TenantProbe('b2')));
+        $context->runAs($b->id(), static fn () => $bus->dispatch(new TenantProbe('b2', spawn: 'b2-child')));
 
         foreach ($transport->getSent() as $envelope) {
             $message = $envelope->getMessage();
             self::assertInstanceOf(TenantProbe::class, $message);
             $expected = match ($message->label) {
                 'a1', 'a-fails' => $a->id()->value,
-                'b1', 'b2' => $b->id()->value,
+                'b1', 'b2', 'b2-child' => $b->id()->value,
                 'c-disabled' => $c->id()->value,
                 default => null,
             };
@@ -107,6 +107,7 @@ final class WorkerTenantContextTest extends KernelTestCase
             'a-fails' => $a->id()->value,
             'after-failure' => null,
             'b2' => $b->id()->value,
+            'b2-child' => $b->id()->value,
         ], $handler->seen);
         self::assertSame(['a-fails', 'c-disabled'], $failures);
         self::assertFalse($context->has(), 'the worker ends without a tenant');

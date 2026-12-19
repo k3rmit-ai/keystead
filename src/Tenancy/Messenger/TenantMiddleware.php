@@ -62,7 +62,7 @@ final readonly class TenantMiddleware implements MiddlewareInterface
         } catch (\InvalidArgumentException $e) {
             throw new UnrecoverableMessageHandlingException('Message carries an invalid tenant id.', 0, $e);
         }
-        $tenant = $this->tenants->find($tenantId);
+        $tenant = $this->tenants->findFresh($tenantId);
         if (null === $tenant || !$tenant->isActive()) {
             throw new UnrecoverableMessageHandlingException(\sprintf('Tenant %s does not exist or is disabled.', $tenantId->value));
         }

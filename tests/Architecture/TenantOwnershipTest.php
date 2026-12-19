@@ -43,6 +43,10 @@ final class TenantOwnershipTest extends KernelTestCase
             $class = $metadata->getName();
             if (\in_array($class, self::GLOBAL_ENTITIES, true)) {
                 self::assertFalse($metadata->getReflectionClass()->implementsInterface(TenantOwned::class), $class.' is listed as global but is TenantOwned');
+                foreach ($metadata->getAssociationNames() as $association) {
+                    $target = $metadata->getAssociationTargetClass($association);
+                    self::assertFalse(is_subclass_of($target, TenantOwned::class), \sprintf('Global entity %s must not reference tenant-owned %s', $class, $target));
+                }
                 continue;
             }
 
@@ -53,6 +57,11 @@ final class TenantOwnershipTest extends KernelTestCase
             self::assertSame(Types::GUID, $field->type, $class);
             self::assertFalse((bool) $field->nullable, $class.'::tenantId must not be nullable');
             self::assertTrue($metadata->isInheritanceTypeNone(), $class.': tenant-owned entities must not use inheritance');
+            self::assertNull($metadata->cache, $class.': tenant-owned entities must not use the second-level cache (its keys ignore the tenant)');
+
+            foreach ($metadata->fieldMappings as $name => $mapping) {
+                self::assertFalse((bool) $mapping->unique, \sprintf('%s::%s: use a unique constraint that includes tenant_id instead of unique: true', $class, $name));
+            }
 
             foreach ($metadata->table['uniqueConstraints'] ?? [] as $name => $constraint) {
                 self::assertContains('tenant_id', $constraint['columns'] ?? [], \sprintf('%s: unique constraint %s must include tenant_id', $class, $name));
@@ -75,6 +84,7 @@ final class TenantOwnershipTest extends KernelTestCase
 
             self::assertTrue($table->hasColumn('tenant_id'), \sprintf('Table %s needs tenant_id or an entry in GLOBAL_TABLES', $name));
             self::assertTrue($table->getColumn('tenant_id')->getNotnull(), \sprintf('%s.tenant_id must be NOT NULL', $name));
+            self::assertTrue(self::hasCascadingTenantForeignKey($table), \sprintf('%s.tenant_id needs a foreign key to tenants(id) with ON DELETE CASCADE, so deleting a tenant deletes its rows', $name));
             foreach ($table->getIndexes() as $index) {
                 if (!$index->isUnique() || $index->isPrimary()) {
                     continue;
@@ -106,6 +116,50 @@ final class TenantOwnershipTest extends KernelTestCase
         }));
 
         self::assertSame([], $relevant, 'Mapping and migrations differ; add a migration.');
+    }
+
+    /**
+     * Code outside the Tenancy module must not switch the tenant filter off
+     * or use query paths the filter cannot see.
+     */
+    public function testFilterBypassesAreConfinedToTheTenancyModule(): void
+    {
+        $forbidden = [
+            '/->getFilters\(\)/' => 'changes ORM filters',
+            '/->createNativeQuery\(/' => 'runs native SQL the tenant filter does not see',
+            '/->enableResultCache\(\s*[^)]*,/' => 'sets a custom result cache key that ignores the tenant',
+            '/->setResultCacheId\(/' => 'sets a custom result cache key that ignores the tenant',
+            '/#\[ORM\\Cache\b/' => 'enables the second-level cache',
+        ];
+        $src = \dirname(__DIR__, 2).'/src';
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS));
+        $checked = 0;
+        foreach ($files as $file) {
+            self::assertInstanceOf(\SplFileInfo::class, $file);
+            if ('php' !== $file->getExtension() || str_starts_with($file->getPathname(), $src.\DIRECTORY_SEPARATOR.'Tenancy'.\DIRECTORY_SEPARATOR)) {
+                continue;
+            }
+            $code = (string) file_get_contents($file->getPathname());
+            foreach ($forbidden as $pattern => $reason) {
+                self::assertSame(0, preg_match($pattern, $code), \sprintf('%s %s; do this only in src/Tenancy (ADR 0013).', $file->getPathname(), $reason));
+            }
+            ++$checked;
+        }
+        self::assertGreaterThan(10, $checked);
+    }
+
+    private static function hasCascadingTenantForeignKey(\Doctrine\DBAL\Schema\Table $table): bool
+    {
+        foreach ($table->getForeignKeys() as $foreignKey) {
+            $local = array_map(strtolower(...), $foreignKey->getLocalColumns());
+            $foreign = array_map(strtolower(...), $foreignKey->getForeignColumns());
+            if (['tenant_id'] === $local && 'tenants' === strtolower($foreignKey->getForeignTableName()) && ['id'] === $foreign
+                && 'CASCADE' === strtoupper((string) $foreignKey->onDelete())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

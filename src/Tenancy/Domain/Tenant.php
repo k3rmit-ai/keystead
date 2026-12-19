@@ -113,8 +113,8 @@ class Tenant
     private static function validName(string $name): string
     {
         $name = trim($name);
-        if (!mb_check_encoding($name, 'UTF-8') || '' === $name || mb_strlen($name) > self::MAX_NAME_LENGTH || 0 !== preg_match('/\p{Cc}/u', $name)) {
-            throw new \InvalidArgumentException(\sprintf('A tenant name has 1 to %d characters and no control characters.', self::MAX_NAME_LENGTH));
+        if (!mb_check_encoding($name, 'UTF-8') || '' === $name || mb_strlen($name) > self::MAX_NAME_LENGTH || 0 !== preg_match('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', $name)) {
+            throw new \InvalidArgumentException(\sprintf('A tenant name has 1 to %d characters and no control or formatting characters.', self::MAX_NAME_LENGTH));
         }
 
         return $name;

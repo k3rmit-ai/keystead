@@ -8,6 +8,11 @@
 # SHA256SUMS.minisig from the same release. They are verified with minisign
 # against the Keystead release keys below before anything is installed.
 #
+# The database connection is read from the environment variable
+# KEYSTEAD_DATABASE_URL, or asked for interactively (it is never passed on
+# the command line, where other users could see it). Create the database
+# and its user first; see docs/ops/database.md.
+#
 # Options:
 #   --base DIR              installation directory (default /srv/keystead)
 #   --deploy-user NAME      owner of the code, runs updates (default keystead-deploy)
@@ -51,7 +56,7 @@ while [[ $# -gt 0 ]]; do
     --php) PHP_BIN="${2:?}"; shift 2 ;;
     --no-systemd) SYSTEMD=0; shift ;;
     --i-verified-manually) VERIFIED_MANUALLY=1; shift ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
 done
@@ -118,7 +123,34 @@ for ext in "${REQUIRED_EXTENSIONS[@]}"; do
 done
 grep -qiE '^(pdo_mysql|pdo_pgsql)$' <<<"$modules" || die "PHP extension pdo_mysql or pdo_pgsql is required"
 
-# --- 3. Users and directories -----------------------------------------------
+# --- 3. Database ------------------------------------------------------------
+ENV_LOCAL="$BASE/shared/config/.env.local"
+DATABASE_URL_VALUE="${KEYSTEAD_DATABASE_URL:-}"
+if [[ -f "$ENV_LOCAL" ]] && grep -q '^DATABASE_URL=.' "$ENV_LOCAL"; then
+  DATABASE_URL_VALUE="$(sed -n "s/^DATABASE_URL='\{0,1\}\([^']*\)'\{0,1\}$/\1/p" "$ENV_LOCAL" | tail -n 1)"
+elif [[ -z "$DATABASE_URL_VALUE" && -t 0 ]]; then
+  read -rsp "Database URL (e.g. mysql://keystead:PASSWORD@127.0.0.1:3306/keystead?charset=utf8mb4): " DATABASE_URL_VALUE
+  echo
+fi
+[[ -n "$DATABASE_URL_VALUE" ]] || die "set KEYSTEAD_DATABASE_URL (see docs/ops/database.md)"
+[[ "$DATABASE_URL_VALUE" != *"'"* && "$DATABASE_URL_VALUE" != *$'\n'* ]] || die "the database URL must not contain quotes or line breaks (URL-encode them)"
+case "$DATABASE_URL_VALUE" in
+  mysql://*|mariadb://*)
+    grep -qix pdo_mysql <<<"$modules" || die "PHP extension pdo_mysql is required for MySQL/MariaDB"
+    command -v mariadb-dump >/dev/null 2>&1 || command -v mysqldump >/dev/null 2>&1 \
+      || die "mariadb-dump or mysqldump is required for the pre-update backup (package mariadb-client)"
+    command -v mariadb >/dev/null 2>&1 || command -v mysql >/dev/null 2>&1 || die "the mariadb or mysql client is required"
+    ;;
+  postgresql://*|postgres://*|pgsql://*)
+    grep -qix pdo_pgsql <<<"$modules" || die "PHP extension pdo_pgsql is required for PostgreSQL"
+    if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
+      die "pg_dump and pg_restore are required for the pre-update backup (package postgresql-client)"
+    fi
+    ;;
+  *) die "unsupported database URL; use mysql:// or postgresql://" ;;
+esac
+
+# --- 4. Users and directories -----------------------------------------------
 info "Creating group $GROUP and users $DEPLOY_USER, $WEB_USER"
 nologin="$(command -v nologin || echo /usr/sbin/nologin)"
 getent group "$GROUP" >/dev/null || groupadd --system "$GROUP"
@@ -141,7 +173,6 @@ else
   echo "warning: setfacl not found; relying on umask 0002 for shared/var" >&2
 fi
 
-ENV_LOCAL="$BASE/shared/config/.env.local"
 if [[ ! -f "$ENV_LOCAL" ]]; then
   info "Writing $ENV_LOCAL"
   secret="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(32));')"
@@ -158,8 +189,11 @@ EOF
   chown "$DEPLOY_USER:$GROUP" "$ENV_LOCAL"
   chmod 0640 "$ENV_LOCAL"
 fi
+if ! grep -q '^DATABASE_URL=.' "$ENV_LOCAL"; then
+  printf "DATABASE_URL='%s'\n" "$DATABASE_URL_VALUE" >> "$ENV_LOCAL"
+fi
 
-# --- 4. Extract the release -------------------------------------------------
+# --- 5. Extract the release -------------------------------------------------
 info "Extracting $VERSION to $RELEASE"
 [[ -e "$RELEASE" ]] && die "$RELEASE already exists"
 staging="$(mktemp -d "$BASE/releases/.install-XXXXXX")"
@@ -183,7 +217,7 @@ ln -s "$BASE/shared/var/log" "$RELEASE/var/log"
 ln -s "$BASE/shared/var/share" "$RELEASE/var/share"
 chown -h "$DEPLOY_USER:$GROUP" "$RELEASE/.env.local" "$RELEASE/var/log" "$RELEASE/var/share"
 
-# --- 5. Prepare and activate ------------------------------------------------
+# --- 6. Prepare and activate ------------------------------------------------
 info "Preparing the release"
 as_deploy() { (umask 0002 && cd "$RELEASE" && runuser -u "$DEPLOY_USER" -- "$@"); }
 as_deploy "$PHP_BIN" "$RELEASE/bin/console" keystead:release:prepare --no-interaction
@@ -198,7 +232,7 @@ ln -s "$RELEASE" "$BASE/current.new"
 mv -T "$BASE/current.new" "$BASE/current"
 chown -h "$DEPLOY_USER:$GROUP" "$BASE/current"
 
-# --- 6. Update timer --------------------------------------------------------
+# --- 7. Update timer --------------------------------------------------------
 if [[ $SYSTEMD -eq 1 ]]; then
   if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
     info "Installing the keystead-update timer"

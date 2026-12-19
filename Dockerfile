@@ -15,6 +15,18 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*; \
     php -m | grep -qi '^sodium$'
 
+# Database clients for the updater's pre-migration backup. pg_dump must be at
+# least as new as the server, so the client comes from the PostgreSQL
+# project's repository (PGDG); its signing key ships with postgresql-common.
+ARG PG_CLIENT_MAJOR=19
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends mariadb-client postgresql-common; \
+    /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y; \
+    apt-get install -y --no-install-recommends "postgresql-client-${PG_CLIENT_MAJOR}"; \
+    rm -rf /var/lib/apt/lists/*; \
+    mariadb-dump --version; pg_dump --version
+
 COPY deploy/php/keystead.ini "$PHP_INI_DIR/conf.d/zz-keystead.ini"
 
 WORKDIR /app

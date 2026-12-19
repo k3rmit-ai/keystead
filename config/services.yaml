@@ -36,6 +36,9 @@ services:
 
     Keystead\Update\Maintenance\MaintenanceSubscriber: ~
 
+    Keystead\Update\Database\MigrationStatus:
+        arguments: ['@doctrine.migrations.dependency_factory']
+
     Keystead\Update\Maintenance\MaintenanceMode:
         arguments:
             # Same path the updater uses: var/share is linked to <base>/shared/var/share.
@@ -48,6 +51,7 @@ services:
             $repository: '%env(KEYSTEAD_UPDATE_REPOSITORY)%'
             $token: '%env(KEYSTEAD_UPDATE_TOKEN)%'
             $healthUrl: '%env(KEYSTEAD_HEALTH_URL)%'
+            $databaseUrl: '%env(DATABASE_URL)%'
 
     Keystead\Update\Command\UpdateCommand:
         arguments:

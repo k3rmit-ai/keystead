@@ -9,6 +9,10 @@
 # embedded release key is replaced by a throwaway test key. Production code
 # is never changed; the real trust anchor is covered by the unit and command
 # tests. Each variant is a directory with the four release files.
+#
+# The base release (9.0.0) carries one migration that creates the table
+# e2e_marker with one row; later variants add migrations that succeed or
+# fail, so the test can check that the database is restored.
 set -euo pipefail
 
 out="${1:?usage: build-test-releases.sh <output-dir>}"
@@ -31,13 +35,39 @@ test_key="$(tail -n 1 "$keys/test.pub")"
 sed -i "s|public const string ACTIVE = '[^']*';|public const string ACTIVE = '$test_key';|" src/Update/Verification/TrustedKeys.php
 grep -qF "$test_key" src/Update/Verification/TrustedKeys.php
 git commit -qam "e2e: trust the test key"
+
+migration() { # version body-statements...
+  local version="$1"
+  shift
+  {
+    printf '<?php\n\ndeclare(strict_types=1);\n\nnamespace Keystead\\Migrations;\n\n'
+    printf 'use Doctrine\\DBAL\\Schema\\Schema;\nuse Doctrine\\Migrations\\AbstractMigration;\n\n'
+    # shellcheck disable=SC2016 # $schema is PHP, not shell
+    printf 'final class Version%s extends AbstractMigration\n{\n    public function up(Schema $schema): void\n    {\n' "$version"
+    for statement in "$@"; do
+      printf "        \$this->addSql('%s');\n" "$statement"
+    done
+    printf '    }\n}\n'
+  } > "migrations/Version$version.php"
+}
+migration 20990101000001 'CREATE TABLE e2e_marker (note VARCHAR(20) NOT NULL)' "INSERT INTO e2e_marker (note) VALUES (\\'base\\')"
+git add migrations
+git commit -qm "e2e: base migration"
 base_commit="$(git rev-parse HEAD)"
 
 prepend_to_execute() { # file statement
   perl -0pi -e "s/(    protected function execute\\(InputInterface \\\$input, OutputInterface \\\$output\\): int\\n    \\{\\n)/\$1        $2\\n/" "$1"
 }
+add_good_migration() { migration 20990101000002 'CREATE TABLE e2e_good (id INT NOT NULL)'; git add migrations; }
+patch_good() { add_good_migration; }
+patch_migrate_fails() {
+  # MySQL/MariaDB commit the CREATE TABLE before the second statement fails.
+  migration 20990101000002 'CREATE TABLE e2e_partial (id INT NOT NULL)' 'INSERT INTO e2e_missing_table (id) VALUES (1)'
+  git add migrations
+}
 patch_prepare_fails() { prepend_to_execute src/Update/Command/ReleasePrepareCommand.php 'return Command::FAILURE;'; }
-patch_health_fails() { prepend_to_execute src/Update/Command/ReleaseHealthCommand.php 'return Command::FAILURE;'; }
+# Fails after the migration ran: the rollback must restore the database.
+patch_health_fails() { add_good_migration; prepend_to_execute src/Update/Command/ReleaseHealthCommand.php 'return Command::FAILURE;'; }
 patch_slow_prepare() { prepend_to_execute src/Update/Command/ReleasePrepareCommand.php 'sleep(300);'; }
 patch_http_fails() {
   sed -i "s/new JsonResponse(\['status' => 'ok'\])/new JsonResponse(['status' => 'broken'], 500)/" src/Shared/Http/HealthController.php
@@ -48,7 +78,7 @@ build() { # name version secret-key [patch-function]
   git checkout -q -B "e2e-$name" "$base_commit"
   if [[ -n "$patch" ]]; then
     "$patch"
-    if git diff --quiet; then
+    if git diff --quiet HEAD; then
       echo "patch $patch did not change anything" >&2
       exit 1
     fi
@@ -62,9 +92,10 @@ build() { # name version secret-key [patch-function]
 }
 
 build base 9.0.0 "$keys/test.sec"
-build good 9.0.1 "$keys/test.sec"
+build good 9.0.1 "$keys/test.sec" patch_good
 build untrusted 9.0.1 "$keys/other.sec"
 build prepare-fails 9.0.1 "$keys/test.sec" patch_prepare_fails
+build migrate-fails 9.0.1 "$keys/test.sec" patch_migrate_fails
 build health-fails 9.0.1 "$keys/test.sec" patch_health_fails
 build http-fails 9.0.1 "$keys/test.sec" patch_http_fails
 build slow-prepare 9.0.1 "$keys/test.sec" patch_slow_prepare

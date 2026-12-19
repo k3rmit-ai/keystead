@@ -51,6 +51,7 @@ final class HealthAndBackupTest extends TestCase
     {
         new NoHealthCheck()->check('tok');
         $backup = new NoDatabaseBackup();
+        self::assertSame([], $backup->preflight());
         self::assertNull($backup->create('/tmp'));
         $backup->restore('handle');
         $this->addToAssertionCount(1);

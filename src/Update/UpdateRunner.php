@@ -124,7 +124,7 @@ final readonly class UpdateRunner
         $this->verifier->verifyPackage($manifest, $packagePath);
         $this->logger->info('Release {version} verified.', ['version' => $version->toString()]);
 
-        $problems = $this->preflight->check($manifest, $this->layout);
+        $problems = [...$this->preflight->check($manifest, $this->layout), ...$this->backup->preflight()];
         if ([] !== $problems) {
             throw UpdateFailed::at('preflight', "Preflight failed:\n - ".implode("\n - ", $problems));
         }

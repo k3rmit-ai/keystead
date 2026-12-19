@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Keystead\Tests\Unit\Update\Command;
 
+use Doctrine\DBAL\Connection;
 use Keystead\Tests\Support\InstallFixture;
 use Keystead\Tests\Support\MinisignTestSigner;
 use Keystead\Tests\Support\ReleaseFixture;
@@ -157,6 +158,8 @@ final class UpdateCommandTest extends TestCase
             '',
             '',
             $http ?? new MockHttpClient(),
+            self::createStub(Connection::class),
+            '',
         );
 
         return new CommandTester(new UpdateCommand($factory, new NullLogger(), 'stable', 'notify', '', $deployment));

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Keystead\Update;
 
+use Doctrine\DBAL\Connection;
 use Keystead\Update\Archive\ArchiveInspector;
 use Keystead\Update\Archive\ArchiveLimits;
 use Keystead\Update\Archive\TarGzReader;
+use Keystead\Update\Backup\DatabaseBackup;
+use Keystead\Update\Backup\DumpDatabaseBackup;
 use Keystead\Update\Backup\NoDatabaseBackup;
+use Keystead\Update\Backup\ProcessToolRunner;
 use Keystead\Update\Health\HttpHealthCheck;
 use Keystead\Update\Health\NoHealthCheck;
 use Keystead\Update\Install\InstallLayout;
@@ -39,7 +43,19 @@ final readonly class UpdaterFactory
         private string $token,
         private string $healthUrl,
         private HttpClientInterface $httpClient,
+        private Connection $connection,
+        #[\SensitiveParameter]
+        private string $databaseUrl,
     ) {
+    }
+
+    /**
+     * Installations from before 0.2.0 have no database yet; their first
+     * update to a release with a database has nothing to back up.
+     */
+    public function backup(): DatabaseBackup
+    {
+        return '' === trim($this->databaseUrl) ? new NoDatabaseBackup() : new DumpDatabaseBackup($this->connection, new ProcessToolRunner());
     }
 
     public function layout(): ?InstallLayout
@@ -60,7 +76,7 @@ final readonly class UpdaterFactory
             new SymlinkSwitcher(),
             new Preflight(new NativeSystemProbe()),
             new PhpConsoleRunner(),
-            new NoDatabaseBackup(),
+            $this->backup(),
             new MaintenanceMode($layout->maintenanceFlag()),
             new ReleasePruner(),
             '' === $this->healthUrl ? new NoHealthCheck() : new HttpHealthCheck($this->httpClient, $this->healthUrl),

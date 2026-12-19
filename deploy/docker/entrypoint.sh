@@ -12,6 +12,11 @@ if [[ -z "${APP_SECRET:-}" ]]; then
   exit 1
 fi
 
+if [[ -z "${DATABASE_URL:-}" ]]; then
+  echo "error: DATABASE_URL must be set (see docs/ops/docker.md)" >&2
+  exit 1
+fi
+
 if [[ $# -gt 0 ]]; then
   exec "$@"
 fi

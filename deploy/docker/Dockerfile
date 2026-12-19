@@ -14,6 +14,7 @@ FROM ${PHP_IMAGE}
 
 ARG VERSION
 ARG REVISION=unknown
+ARG PG_CLIENT_MAJOR=19
 
 LABEL org.opencontainers.image.title="Keystead" \
       org.opencontainers.image.description="Self-hosted, multi-tenant enterprise password manager" \
@@ -31,6 +32,15 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends libicu76 libldap2 libpq5 libzip5; \
     rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled /etc/nginx/conf.d/* /usr/local/etc/php-fpm.d/*; \
     php -m | grep -qi '^sodium$'; \
+    # Database clients for the pre-migration backup of the migrate service.
+    # pg_dump must be at least as new as the server: PGDG client, whose
+    # signing key ships with postgresql-common.
+    apt-get update; \
+    apt-get install -y --no-install-recommends mariadb-client postgresql-common; \
+    /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y; \
+    apt-get install -y --no-install-recommends "postgresql-client-${PG_CLIENT_MAJOR}"; \
+    rm -rf /var/lib/apt/lists/*; \
+    mariadb-dump --version; pg_dump --version; \
     groupadd --system --gid 10001 keystead; \
     useradd --system --uid 10001 --gid 10001 --home-dir /app --no-create-home --shell /usr/sbin/nologin keystead
 

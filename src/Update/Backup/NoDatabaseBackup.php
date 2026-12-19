@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace Keystead\Update\Backup;
 
 /**
- * Phase 0 has no database. Phase 1 replaces this with an encrypted
- * mysqldump/pg_dump backup.
+ * Used when no database is configured (installations from before 0.2.0
+ * that are updating to their first release with a database).
  */
 final class NoDatabaseBackup implements DatabaseBackup
 {
+    public function preflight(): array
+    {
+        return [];
+    }
+
     public function create(string $targetDirectory): ?string
     {
         return null;

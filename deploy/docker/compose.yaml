@@ -1,14 +1,19 @@
 # Keystead with Docker Compose. See docs/ops/docker.md.
 #
-#   cp .env.example .env   # set KEYSTEAD_VERSION and APP_SECRET
+#   cp .env.example .env   # set KEYSTEAD_VERSION, APP_SECRET and the database passwords
 #   docker compose up -d
 #
 # Updating: change KEYSTEAD_VERSION in .env, then
 #   docker compose pull && docker compose up -d
+#
+# Using an existing database server instead of the bundled MariaDB: set
+# DATABASE_URL in .env and remove COMPOSE_PROFILES=bundled-db from it.
 
 x-keystead: &keystead
   image: ghcr.io/k3rmit-ai/keystead:${KEYSTEAD_VERSION:?set KEYSTEAD_VERSION in .env}
   env_file: .env
+  environment:
+    DATABASE_URL: ${DATABASE_URL:-mysql://keystead:${KEYSTEAD_DB_PASSWORD:-}@database:3306/keystead?charset=utf8mb4}
   read_only: true
   tmpfs:
     - /tmp
@@ -20,11 +25,17 @@ x-keystead: &keystead
     - no-new-privileges:true
 
 services:
-  # Runs before every start of the app: backup and database migrations
-  # (from Phase 1). The app only starts when this succeeded.
+  # Runs before every start of the app. Under a database lock it backs up
+  # the database to /data/backups if migrations are pending, migrates, and
+  # restores the backup if a migration fails. The app only starts when
+  # this succeeded.
   migrate:
     <<: *keystead
-    command: ["php", "bin/console", "keystead:release:prepare", "--no-warmup", "--no-interaction"]
+    command: ["php", "bin/console", "keystead:release:prepare", "--no-warmup", "--backup-dir=/data/backups", "--no-interaction"]
+    depends_on:
+      database:
+        condition: service_healthy
+        required: false
     restart: "no"
 
   app:
@@ -37,5 +48,25 @@ services:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
+  # Bundled MariaDB (profile bundled-db, enabled in .env.example). It
+  # refuses to start without KEYSTEAD_DB_PASSWORD.
+  database:
+    profiles: [bundled-db]
+    image: mariadb:12.3
+    environment:
+      MARIADB_DATABASE: keystead
+      MARIADB_USER: keystead
+      MARIADB_PASSWORD: ${KEYSTEAD_DB_PASSWORD:-}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - keystead-db:/var/lib/mysql
+    restart: unless-stopped
+
 volumes:
   keystead-data:
+  keystead-db:

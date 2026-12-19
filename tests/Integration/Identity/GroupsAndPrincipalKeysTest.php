@@ -135,9 +135,9 @@ final class GroupsAndPrincipalKeysTest extends KernelTestCase
         $context = AssociatedData::of('test-share', ['item' => 'i1']);
 
         $this->in($tenant, function () use ($alice, $bob, $context): void {
-            $box = SealedBox::seal($this->keys()->publicKey(PrincipalType::User, $alice->id()), 'item key', $context);
-            self::assertSame('item key', SealedBox::open($this->keys()->keyPair(PrincipalType::User, $alice->id()), $box, $context));
-            $this->keys()->ensure(PrincipalType::User, $bob->id());
+            $box = SealedBox::seal($this->keys()->publicKeyOf($this->user($alice)), 'item key', $context);
+            self::assertSame('item key', SealedBox::open($this->keys()->keyPairOf($this->user($alice)), $box, $context));
+            $this->keys()->ensureFor($this->user($bob));
         });
 
         // Swap the stored private keys: each is bound to its principal.
@@ -145,7 +145,79 @@ final class GroupsAndPrincipalKeysTest extends KernelTestCase
         $this->connection->update('principal_keys', ['encrypted_private_key' => $rows[$bob->id()] ?? ''], ['principal_id' => $alice->id()]);
 
         $this->expectException(DecryptionFailed::class);
-        $this->in($tenant, fn () => $this->keys()->keyPair(PrincipalType::User, $alice->id()));
+        $this->in($tenant, fn () => $this->keys()->keyPairOf($this->user($alice)));
+    }
+
+    /**
+     * A replaced public key (someone with database access wants future
+     * shares sealed to their own key) is noticed before anything is sealed.
+     */
+    public function testReplacedPublicKeyIsNoticed(): void
+    {
+        $tenant = $this->fixtures->tenant();
+        $alice = $this->fixtures->user($tenant, 'alice');
+        $this->in($tenant, fn () => $this->keys()->ensureFor($this->user($alice)));
+        $this->connection->update('principal_keys', ['public_key' => \Keystead\Crypto\Box\KeyPair::generate()->publicKey->encoded()], ['principal_id' => $alice->id()]);
+
+        $this->expectException(DecryptionFailed::class);
+        $this->in($tenant, fn () => $this->keys()->publicKeyOf($this->user($alice)));
+    }
+
+    public function testConcurrentCreationKeepsOneKey(): void
+    {
+        $tenant = $this->fixtures->tenant();
+        $alice = $this->fixtures->user($tenant, 'alice');
+        $first = $this->in($tenant, fn () => $this->keys()->ensureFor($this->user($alice)));
+        // A second creator that did not see the first row: the unique index wins.
+        $this->connection->delete('principal_keys', ['id' => $first->id()]);
+        $this->connection->insert('principal_keys', ['id' => $first->id(), 'tenant_id' => $tenant->id()->value, 'principal_type' => 'user', 'principal_id' => $alice->id(),
+            'public_key' => $first->publicKey(), 'encrypted_private_key' => $first->encryptedPrivateKey(), 'key_version' => $first->keyVersion(), 'created_at' => '2026-12-20 00:00:00']);
+
+        $again = $this->in($tenant, fn () => $this->keys()->ensureFor($this->user($alice)));
+        self::assertSame($first->publicKey(), $again->publicKey());
+        self::assertEquals(1, $this->connection->fetchOne('SELECT COUNT(*) FROM principal_keys WHERE principal_id = ?', [$alice->id()]));
+    }
+
+    public function testKeysAreOnlyCreatedForPrincipalsOfTheCurrentTenant(): void
+    {
+        [$a, $b] = [$this->fixtures->tenant(), $this->fixtures->tenant()];
+        $mallory = $this->fixtures->user($b, 'mallory');
+
+        $this->expectException(\LogicException::class);
+        $this->in($a, fn () => $this->keys()->ensureFor($mallory));
+    }
+
+    public function testADamagedKeyDoesNotStopTheRotationOfOthersButKeepsTheOldKey(): void
+    {
+        $tenant = $this->fixtures->tenant();
+        $alice = $this->fixtures->user($tenant, 'alice');
+        $bob = $this->fixtures->user($tenant, 'bob');
+        $this->in($tenant, function () use ($alice, $bob): void {
+            $this->keys()->ensureFor($this->user($alice));
+            $this->keys()->ensureFor($this->user($bob));
+        });
+        $this->connection->update('principal_keys', ['encrypted_private_key' => 'AQAAAAEdamaged'], ['principal_id' => $bob->id()]);
+
+        try {
+            self::getContainer()->get(TenantKeyRotation::class)->rotate($tenant->id());
+            self::fail('The rotation must not delete a key version that is still in use.');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('no progress', $e->getMessage());
+        }
+        self::assertEquals(2, $this->connection->fetchOne('SELECT key_version FROM principal_keys WHERE principal_id = ?', [$alice->id()]), 'the intact key was re-encrypted');
+        self::assertEquals(2, $this->connection->fetchOne('SELECT COUNT(*) FROM tenant_keys WHERE tenant_id = ?', [$tenant->id()->value]), 'old key version kept');
+    }
+
+    public function testDirectoryGroupsCannotBeChangedHere(): void
+    {
+        $tenant = $this->fixtures->tenant();
+        $alice = $this->fixtures->user($tenant, 'alice');
+
+        $this->expectException(\LogicException::class);
+        $this->in($tenant, function () use ($alice): void {
+            $group = $this->groupService()->create('Domain Admins', '', \Keystead\Identity\Group\GroupSource::Directory);
+            $this->groupService()->addMember($group, $this->user($alice));
+        });
     }
 
     public function testAccountsCreatedOnTheCommandLineGetAKeyPair(): void
@@ -163,13 +235,13 @@ final class GroupsAndPrincipalKeysTest extends KernelTestCase
         $tenant = $this->fixtures->tenant();
         $alice = $this->fixtures->user($tenant, 'alice');
         $context = AssociatedData::of('test-share', ['item' => 'i1']);
-        $box = $this->in($tenant, fn (): string => SealedBox::seal($this->keys()->publicKey(PrincipalType::User, $alice->id()), 'item key', $context));
+        $box = $this->in($tenant, fn (): string => SealedBox::seal($this->keys()->publicKeyOf($this->user($alice)), 'item key', $context));
 
         $result = self::getContainer()->get(TenantKeyRotation::class)->rotate($tenant->id());
 
         self::assertSame([1], $result->deletedVersions);
         self::assertEquals(2, $this->connection->fetchOne('SELECT key_version FROM principal_keys WHERE principal_id = ?', [$alice->id()]));
-        self::assertSame('item key', $this->in($tenant, fn (): string => SealedBox::open($this->keys()->keyPair(PrincipalType::User, $alice->id()), $box, $context)));
+        self::assertSame('item key', $this->in($tenant, fn (): string => SealedBox::open($this->keys()->keyPairOf($this->user($alice)), $box, $context)));
     }
 
     public function testDeletingATenantDeletesGroupsMembersAndKeys(): void

@@ -21,8 +21,12 @@ read it (ADR 0002). Users and groups therefore need key pairs.
   a membership across tenants and deleting either side removes it.
 - **Principal key pairs** (`principal_keys`): one X25519 pair per user and
   per group, created with the account or group (existing accounts on first
-  use). The private key is encrypted with the tenant key, bound to the
-  principal (type and id) and re-encrypted on tenant key rotation.
+  use) and only for real principals of the current tenant. The private key
+  is encrypted with the tenant key; the associated data binds it to the
+  principal (type and id) and to its public key, so a replaced public key
+  is noticed before anything is sealed to it. Keys are created with a plain
+  insert (a concurrent creator wins) and re-encrypted on tenant key
+  rotation; a damaged row is skipped and keeps the old tenant key in use.
 - **Sealed boxes:** item data keys will be sealed with libsodium
   `crypto_box_seal`. It has no associated data, so the context (item,
   field, principal) is sealed inside the box and compared on opening.
@@ -33,10 +37,21 @@ read it (ADR 0002). Users and groups therefore need key pairs.
   copy of the group key per member would protect nothing more. Removing a
   member takes effect immediately.
 - **Command line:** `keystead:group list|create|delete|members|add|remove`;
-  every change is audited in the tenant's chain. The web administration
+  every change, and the creation of key pairs, is audited in the tenant's
+  chain. Directory groups cannot be changed here. The web administration
   follows with milestone 0.5.
 
 ## Consequences
+
+- Whoever holds the tenant key on the server can open every group's key;
+  membership is enforced by the application, resolved live for every
+  access decision (never cached).
+- Deleting a group or a user destroys its key pair. Once items are shared
+  (milestone 0.3), deletion must first move or remove the principal's
+  shares; otherwise data sealed only to that principal becomes unreadable.
+- Group names are only checked for control characters; look-alike names
+  (for example Latin and Cyrillic letters) are possible and must be shown
+  unambiguously in the user interface.
 
 - Access decisions (milestone 0.3, `AccessControlService`) resolve a user's
   groups from `group_members` and use the group's key pair for shares

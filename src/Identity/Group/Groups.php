@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keystead\Identity\Group;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\ActorProvider;
 use Keystead\Audit\AuditTrail;
@@ -45,7 +46,7 @@ final readonly class Groups
             $this->entityManager->wrapInTransaction(function () use ($group): void {
                 $this->entityManager->persist($group);
                 $this->entityManager->flush();
-                $this->principalKeys->ensure(PrincipalType::Group, $group->id());
+                $this->principalKeys->ensureFor($group);
                 $this->trail->recordTenantEvent('group.created', $this->actors->current(), ['name' => $group->name(), 'source' => $group->source()->value], 'group', $group->id());
             });
         } catch (UniqueConstraintViolationException $e) {
@@ -78,20 +79,21 @@ final readonly class Groups
      */
     public function addMember(Group $group, TenantUser $user): bool
     {
-        if ($this->isMember($group, $user)) {
-            return false;
-        }
-        try {
-            $this->entityManager->wrapInTransaction(function () use ($group, $user): void {
-                $this->entityManager->persist(new GroupMembership($group, $user, $this->clock->now()));
-                $this->entityManager->flush();
-                $this->trail->recordTenantEvent('group.member_added', $this->actors->current(), ['group' => $group->name(), 'username' => $user->username()], 'group', $group->id());
-            });
-        } catch (UniqueConstraintViolationException) {
-            return false;
-        }
+        self::assertLocal($group);
 
-        return true;
+        // The group row lock serialises concurrent changes, so the check below
+        // holds and no unique violation can close the entity manager.
+        return $this->entityManager->wrapInTransaction(function () use ($group, $user): bool {
+            $this->entityManager->lock($group, LockMode::PESSIMISTIC_WRITE);
+            if ($this->isMember($group, $user)) {
+                return false;
+            }
+            $this->entityManager->persist(new GroupMembership($group, $user, $this->clock->now()));
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('group.member_added', $this->actors->current(), ['group' => $group->name(), 'username' => $user->username()], 'group', $group->id());
+
+            return true;
+        });
     }
 
     /**
@@ -99,6 +101,7 @@ final readonly class Groups
      */
     public function removeMember(Group $group, TenantUser $user): bool
     {
+        self::assertLocal($group);
         $membership = $this->membership($group, $user);
         if (null === $membership) {
             return false;
@@ -144,6 +147,7 @@ final readonly class Groups
      */
     public function delete(Group $group): void
     {
+        self::assertLocal($group);
         $id = $group->id();
         $name = $group->name();
         $this->entityManager->wrapInTransaction(function () use ($group, $id, $name): void {
@@ -155,6 +159,17 @@ final readonly class Groups
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('group.deleted', $this->actors->current(), ['name' => $name], 'group', $id);
         });
+    }
+
+    /**
+     * Directory groups follow the directory; changing them here would be
+     * overwritten (or conflict) at the next synchronisation.
+     */
+    private static function assertLocal(Group $group): void
+    {
+        if (GroupSource::Local !== $group->source()) {
+            throw new \LogicException('Directory groups are changed in the directory, not in Keystead.');
+        }
     }
 
     private function membership(Group $group, TenantUser $user): ?GroupMembership

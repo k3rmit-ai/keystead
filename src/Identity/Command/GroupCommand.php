@@ -10,6 +10,7 @@ use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Group;
 use Keystead\Identity\Group\GroupExists;
 use Keystead\Identity\Group\Groups;
+use Keystead\Identity\Group\GroupSource;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\InvalidTenantPrefix;
 use Keystead\Tenancy\Domain\TenantPrefix;
@@ -111,6 +112,11 @@ final class GroupCommand extends Command
             return Command::FAILURE;
         }
         $label = OutputFormatter::escape($group->name());
+        if ('members' !== $action && GroupSource::Local !== $group->source()) {
+            $output->writeln('<error>Directory groups are changed in the directory, not in Keystead.</error>');
+
+            return Command::FAILURE;
+        }
 
         switch ($action) {
             case 'members':

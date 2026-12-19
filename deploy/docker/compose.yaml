@@ -48,6 +48,18 @@ services:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
+  # Background jobs. Stops itself while the database is being migrated.
+  worker:
+    <<: *keystead
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=256M", "--sleep=5", "--no-interaction"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # The image's health check probes the web server, which the worker does not run.
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
   # Bundled MariaDB (profile bundled-db, enabled in .env.example). It
   # refuses to start without KEYSTEAD_DB_PASSWORD.
   database:

@@ -56,6 +56,8 @@ second="$("${run[@]}" --rm "$image" php bin/console keystead:release:prepare --n
 grep -q 'up to date' <<<"$second" || fail "second migrate run: $second"
 "${run[@]}" --rm "$image" php bin/console keystead:release:health --no-interaction >/dev/null \
   || fail "release health"
+"${run[@]}" --rm "$image" php bin/console messenger:consume async --time-limit=3 --no-interaction >/dev/null 2>&1 \
+  || fail "worker cannot consume the queue"
 
 echo "- app starts and answers"
 "${run[@]}" -d --name "$name" -p "127.0.0.1:$port:8080" "$image" >/dev/null

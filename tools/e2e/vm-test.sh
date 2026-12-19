@@ -167,6 +167,9 @@ for _ in $(seq 1 30); do [[ "$(status /health)" == 200 ]] && break; sleep 1; don
 grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -m 10 "http://$host/health")" == 301 ]] || fail "HTTP must redirect to HTTPS"
 pass "served by nginx + PHP-FPM over TLS"
+(cd /tmp && runuser -u keystead-web -- php "$base/current/bin/console" messenger:consume async --time-limit=3 --no-interaction) \
+  >/tmp/worker.log 2>&1 || { cat /tmp/worker.log; fail "the worker cannot consume the queue as keystead-web"; }
+pass "background worker runs as keystead-web"
 
 if [[ "$mode" == install ]]; then
   echo "OK: installation test on $distro"

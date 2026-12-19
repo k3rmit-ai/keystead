@@ -63,6 +63,8 @@ The compose file runs these services:
    pending, migrates, and restores the backup if a migration fails. If it
    fails, the app does not start.
 3. **`app`** serves Keystead on `127.0.0.1:8080`.
+4. **`worker`** runs background jobs (`messenger:consume`). It stops itself
+   while maintenance mode is on and restarts every hour to free memory.
 
 `migrate` and `app` run from the same image with `read_only`,
 `cap_drop: ALL` and `no-new-privileges`. Both refuse to start without

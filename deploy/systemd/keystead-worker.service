@@ -1,0 +1,48 @@
+# Keystead background worker (see docs/ops/install-vm.md).
+# Placeholders are replaced by deploy/bin/install.sh:
+#   @BASE@ @WEB_USER@ @GROUP@ @PHP@
+#
+# The worker stops itself during maintenance and when an update switched
+# `current`; systemd then starts it again from the new release.
+[Unit]
+Description=Keystead background worker
+Documentation=https://github.com/k3rmit-ai/keystead/blob/main/docs/ops/install-vm.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@WEB_USER@
+Group=@GROUP@
+UMask=0002
+WorkingDirectory=@BASE@/current
+ExecStart=@PHP@ @BASE@/current/bin/console messenger:consume async --time-limit=3600 --memory-limit=256M --sleep=5 --no-interaction
+Restart=always
+RestartSec=15
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+# Hardening: like PHP-FPM, the worker may only write to shared/var.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=@BASE@/shared/var
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

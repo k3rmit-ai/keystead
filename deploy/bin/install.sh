@@ -243,19 +243,20 @@ ln -s "$RELEASE" "$BASE/current.new"
 mv -T "$BASE/current.new" "$BASE/current"
 chown -h "$DEPLOY_USER:$GROUP" "$BASE/current"
 
-# --- 7. Update timer --------------------------------------------------------
+# --- 7. Update timer and background worker ----------------------------------
 if [[ $SYSTEMD -eq 1 ]]; then
   if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
-    info "Installing the keystead-update timer"
-    for unit in keystead-update.service keystead-update.timer; do
-      sed -e "s|@BASE@|$BASE|g" -e "s|@DEPLOY_USER@|$DEPLOY_USER|g" -e "s|@GROUP@|$GROUP|g" -e "s|@PHP@|$PHP_BIN|g" \
+    info "Installing the keystead-update timer and the keystead-worker service"
+    for unit in keystead-update.service keystead-update.timer keystead-worker.service; do
+      sed -e "s|@BASE@|$BASE|g" -e "s|@DEPLOY_USER@|$DEPLOY_USER|g" -e "s|@WEB_USER@|$WEB_USER|g" \
+        -e "s|@GROUP@|$GROUP|g" -e "s|@PHP@|$PHP_BIN|g" \
         "$SCRIPT_DIR/../systemd/$unit" > "/etc/systemd/system/$unit"
       chmod 0644 "/etc/systemd/system/$unit"
     done
     systemctl daemon-reload
-    systemctl enable --now keystead-update.timer
+    systemctl enable --now keystead-update.timer keystead-worker.service
   else
-    echo "warning: systemd not running; skipping the update timer" >&2
+    echo "warning: systemd not running; skipping the update timer and the worker" >&2
   fi
 fi
 

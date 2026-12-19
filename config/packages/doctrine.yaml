@@ -2,7 +2,15 @@ doctrine:
     dbal:
         # Set in <base>/shared/config/.env.local (VM) or the container
         # environment (Docker). See docs/ops/database.md.
-        url: '%env(resolve:DATABASE_URL)%'
+        # No resolve: processor; it would treat URL-encoded passwords
+        # (%40, %2F, ...) as container parameters.
+        url: '%env(DATABASE_URL)%'
+
+        # Connect timeout in seconds (PDO::ATTR_TIMEOUT, honoured by
+        # pdo_mysql and pdo_pgsql), so /health fails fast when the database
+        # is unreachable instead of tying up PHP-FPM workers.
+        options:
+            2: 3
 
         # MySQL/MariaDB only; PostgreSQL ignores these. utf8mb4_unicode_ci
         # exists on every supported MySQL and MariaDB version.

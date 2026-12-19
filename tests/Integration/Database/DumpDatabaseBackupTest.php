@@ -125,6 +125,22 @@ final class DumpDatabaseBackupTest extends TestCase
         self::assertSame([], $this->files());
     }
 
+    public function testEmptyBackupIsRejectedBeforeAnythingIsDropped(): void
+    {
+        $this->connection->executeStatement('CREATE TABLE ks_account (id INT NOT NULL, PRIMARY KEY(id))');
+        mkdir($this->directory, 0o700, true);
+        $empty = $this->directory.'/keystead-db-20260101000000-abcdef01.sql';
+        touch($empty);
+
+        try {
+            $this->backup()->restore($empty);
+            self::fail('Expected BackupFailed');
+        } catch (BackupFailed $e) {
+            self::assertStringContainsString('empty', $e->getMessage());
+        }
+        self::assertSame(0, self::int($this->connection->fetchOne('SELECT COUNT(*) FROM ks_account')));
+    }
+
     public function testRestoreRejectsFilesThatAreNoBackup(): void
     {
         $this->expectException(BackupFailed::class);

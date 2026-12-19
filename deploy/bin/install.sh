@@ -127,7 +127,9 @@ grep -qiE '^(pdo_mysql|pdo_pgsql)$' <<<"$modules" || die "PHP extension pdo_mysq
 ENV_LOCAL="$BASE/shared/config/.env.local"
 DATABASE_URL_VALUE="${KEYSTEAD_DATABASE_URL:-}"
 if [[ -f "$ENV_LOCAL" ]] && grep -q '^DATABASE_URL=.' "$ENV_LOCAL"; then
-  DATABASE_URL_VALUE="$(sed -n "s/^DATABASE_URL='\{0,1\}\([^']*\)'\{0,1\}$/\1/p" "$ENV_LOCAL" | tail -n 1)"
+  # An existing configuration wins over KEYSTEAD_DATABASE_URL.
+  [[ -z "$DATABASE_URL_VALUE" ]] || echo "warning: using DATABASE_URL from $ENV_LOCAL, not KEYSTEAD_DATABASE_URL" >&2
+  DATABASE_URL_VALUE="$(sed -n "s/^DATABASE_URL=['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\}$/\1/p" "$ENV_LOCAL" | tail -n 1)"
 elif [[ -z "$DATABASE_URL_VALUE" && -t 0 ]]; then
   read -rsp "Database URL (e.g. mysql://keystead:PASSWORD@127.0.0.1:3306/keystead?charset=utf8mb4): " DATABASE_URL_VALUE
   echo
@@ -190,6 +192,7 @@ EOF
   chmod 0640 "$ENV_LOCAL"
 fi
 if ! grep -q '^DATABASE_URL=.' "$ENV_LOCAL"; then
+  if [[ -s "$ENV_LOCAL" && -n "$(tail -c1 "$ENV_LOCAL")" ]]; then echo >> "$ENV_LOCAL"; fi
   printf "DATABASE_URL='%s'\n" "$DATABASE_URL_VALUE" >> "$ENV_LOCAL"
 fi
 

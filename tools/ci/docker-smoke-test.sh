@@ -34,8 +34,9 @@ docker network create "$network" >/dev/null
 docker run -d --name "$db" --network "$network" -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
   -e MARIADB_DATABASE=keystead -e MARIADB_USER=keystead -e "MARIADB_PASSWORD=$db_password" \
   "${SMOKE_DB_IMAGE:-mariadb:12.3}" >/dev/null
+# Over TCP: the image's temporary bootstrap server only listens on the socket.
 for _ in $(seq 1 90); do
-  docker exec "$db" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && break
+  docker exec "$db" mariadb -h127.0.0.1 -ukeystead "-p$db_password" -e 'SELECT 1' keystead >/dev/null 2>&1 && break
   sleep 1
 done
 
@@ -48,8 +49,8 @@ if docker run --rm --read-only --tmpfs /tmp -e "APP_SECRET=$secret" "$image" >/d
 fi
 
 echo "- migrate service backs up, migrates and is idempotent"
-"${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --backup-dir=/data/backups --no-interaction \
-  || fail "migrate service failed"
+first="$("${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --backup-dir=/data/backups --no-interaction 2>&1)" \
+  || fail "migrate service failed: $first"
 second="$("${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --backup-dir=/data/backups --no-interaction)" \
   || fail "second migrate run"
 grep -q 'up to date' <<<"$second" || fail "second migrate run: $second"

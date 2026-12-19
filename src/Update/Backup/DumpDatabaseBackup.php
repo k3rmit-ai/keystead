@@ -23,7 +23,11 @@ use Keystead\Shared\Database\DatabaseParameters;
  *
  * restore() first drops every table, view and sequence in the database
  * (PostgreSQL: in the current schema), so tables a failed migration
- * created do not survive the rollback.
+ * created do not survive the rollback. The backup is checked (non-empty,
+ * readable table of contents) before anything is dropped. Keystead's
+ * migrations create only tables, indexes and sequences; other PostgreSQL
+ * objects (types, functions) are not dropped and would make the restore
+ * fail, which leaves maintenance mode on for manual intervention.
  */
 final readonly class DumpDatabaseBackup implements DatabaseBackup
 {
@@ -118,33 +122,40 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
         }
 
         $parameters = $this->parameters();
-        $this->dropAll($parameters->family);
 
-        $this->withCredentials($parameters, \dirname($handle), function (string $credentials) use ($parameters, $handle): void {
-            if (DatabaseFamily::PostgreSql === $parameters->family) {
-                $pgRestore = $this->tool(['pg_restore']);
-                $list = \dirname($handle).'/.restore-list-'.bin2hex(random_bytes(8));
-                try {
-                    file_put_contents($list, self::withoutSchemaEntries($this->tools->run([$pgRestore, '--list', $handle], [], null, 300)));
+        // Check that the backup is usable before anything is dropped.
+        $tools = DatabaseFamily::PostgreSql === $parameters->family ? [$this->tool(['pg_restore'])] : [$this->tool(['mariadb', 'mysql'])];
+        if (0 === (int) filesize($handle)) {
+            throw new BackupFailed('The database backup is empty: '.basename($handle));
+        }
+        $list = null;
+        if (DatabaseFamily::PostgreSql === $parameters->family) {
+            $list = \dirname($handle).'/.restore-list-'.bin2hex(random_bytes(8));
+            file_put_contents($list, self::withoutSchemaEntries($this->tools->run([$tools[0], '--list', $handle], [], null, 300)));
+        }
+
+        try {
+            $this->dropAll($parameters->family);
+            $this->withCredentials($parameters, \dirname($handle), function (string $credentials) use ($parameters, $handle, $tools, $list): void {
+                if (null !== $list) {
                     $this->tools->run([
-                        $pgRestore, '--no-owner', '--no-privileges', '--single-transaction', '--exit-on-error', '--no-password',
+                        $tools[0], '--no-owner', '--no-privileges', '--single-transaction', '--exit-on-error', '--no-password',
                         '--use-list='.$list, ...$this->pgConnectionArguments($parameters), $handle,
                     ], $this->pgEnvironment($parameters, $credentials), null, $this->timeoutSeconds);
-                } finally {
-                    if (is_file($list)) {
-                        unlink($list);
-                    }
+
+                    return;
                 }
 
-                return;
+                $this->tools->run([
+                    $tools[0], '--defaults-extra-file='.$credentials,
+                    '--default-character-set=utf8mb4', ...$this->mysqlToolOptions($tools[0], false), $parameters->database,
+                ], [], $handle, $this->timeoutSeconds);
+            });
+        } finally {
+            if (null !== $list && is_file($list)) {
+                unlink($list);
             }
-
-            $client = $this->tool(['mariadb', 'mysql']);
-            $this->tools->run([
-                $client, '--defaults-extra-file='.$credentials,
-                '--default-character-set=utf8mb4', ...$this->mysqlToolOptions($client, false), $parameters->database,
-            ], [], $handle, $this->timeoutSeconds);
-        });
+        }
     }
 
     /**

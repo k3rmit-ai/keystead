@@ -15,7 +15,6 @@
 
 # Assets
 /public/assets/
-/assets/vendor/
 /node_modules/
 
 # Tool caches and reports
@@ -46,3 +45,7 @@ Thumbs.db
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
 /e2e-releases/
+
+###> symfony/asset-mapper ###
+/public/assets/
+###< symfony/asset-mapper ###

@@ -68,6 +68,11 @@ page="$(curl -fsS -m 5 -H 'Accept-Language: de' "$base_url/")"
 grep -q 'Ihr selbst gehosteter Passwortmanager' <<<"$page" || fail "German start page"
 [[ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$base_url/index.php.bak")" == 404 ]] \
   || fail "other PHP files must return 404"
+stylesheet="$(grep -oE '/assets/styles/app-[A-Za-z0-9_-]+\.css' <<<"$page" | head -n 1)"
+[[ -n "$stylesheet" ]] || fail "no compiled stylesheet referenced"
+asset_headers="$(curl -fsSI -m 5 "$base_url$stylesheet")" || fail "compiled stylesheet not served"
+grep -qi '^cache-control:.*immutable' <<<"$asset_headers" || fail "compiled assets must be cached as immutable"
+grep -q '"app": "/assets/build/app-' <<<"$page" || fail "import map does not point to the compiled app module"
 headers="$(curl -fsSI -m 5 "$base_url/")"
 grep -qi '^content-security-policy:' <<<"$headers" || fail "missing Content-Security-Policy"
 if grep -qi '^x-powered-by:' <<<"$headers"; then fail "X-Powered-By must not be sent"; fi

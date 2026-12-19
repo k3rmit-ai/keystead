@@ -29,3 +29,5 @@
 /.env.dev export-ignore
 /.env.test export-ignore
 /bin/phpunit export-ignore
+/assets/src export-ignore
+/tsconfig.json export-ignore

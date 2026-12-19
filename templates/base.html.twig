@@ -4,11 +4,11 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
+        {# Turbo applies this nonce to the elements it inserts (progress bar). #}
+        <meta name="csp-nonce" content="{{ csp_nonce() }}">
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
-        <style nonce="{{ csp_nonce() }}">
-            body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem; line-height: 1.5; }
-            main { max-width: 40rem; margin: 0 auto; }
-        </style>
+        <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {% block importmap %}{{ importmap('app', {'nonce': csp_nonce()}) }}{% endblock %}
         {% block head %}{% endblock %}
     </head>
     <body>

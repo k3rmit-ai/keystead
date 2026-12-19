@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.4](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.3...v0.1.0-alpha.4) (2026-12-19)
+
+
+### Documentation
+
+* update project status after Phase 0 ([#15](https://github.com/k3rmit-ai/keystead/issues/15)) ([0dcd563](https://github.com/k3rmit-ai/keystead/commit/0dcd563602666b5fab017c02069ae67e3bb452ef))
+
 ## [0.1.0-alpha.3](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.2...v0.1.0-alpha.3) (2026-12-19)
 
 

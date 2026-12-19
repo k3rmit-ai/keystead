@@ -105,3 +105,21 @@ mkdir -p "$out/tampered"
 cp "$out/good/"* "$out/tampered/"
 printf '\x00' | dd of="$out/tampered/keystead-9.0.1.tar.gz" bs=1 seek=4096 conv=notrunc status=none
 echo "built tampered (9.0.1, modified after signing)"
+
+# v0.1.0-alpha.4 (the last release without a database), rebuilt from its tag
+# as 8.0.0 with the same test key, for the upgrade test to 9.0.0.
+legacy="$(mktemp -d)"
+git clone -q "$repo" "$legacy"
+cd "$legacy"
+git checkout -q v0.1.0-alpha.4
+git config user.email "e2e@keystead.invalid"
+git config user.name "Keystead E2E"
+sed -i "s|public const string ACTIVE = '[^']*';|public const string ACTIVE = '$test_key';|" src/Update/Verification/TrustedKeys.php
+grep -qF "$test_key" src/Update/Verification/TrustedKeys.php
+git commit -qam "e2e: trust the test key"
+composer install --no-interaction --no-progress -q
+tools/release/build-package.sh 8.0.0 >/dev/null 2>&1
+(cd build && minisign -S -W -s "$keys/test.sec" -m SHA256SUMS -t "keystead v8.0.0 SHA256SUMS" >/dev/null)
+mkdir -p "$out/legacy"
+cp build/keystead-8.0.0.tar.gz build/SHA256SUMS build/SHA256SUMS.minisig build/release-manifest.json "$out/legacy/"
+echo "built legacy (8.0.0 = v0.1.0-alpha.4)"

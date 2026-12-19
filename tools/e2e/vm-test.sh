@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# End-to-end test on a fresh Linux "VM" (a throwaway container): install
+# Keystead with deploy/bin/install.sh, serve it with PHP-FPM and nginx over
+# TLS, then update and roll back through every failure path.
+#
+# Usage (as root inside the container):
+#   vm-test.sh <debian|ubuntu|almalinux> <install|full>
+#
+# Expects the test releases from build-test-releases.sh in /e2e/releases.
+set -euo pipefail
+
+distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full>}"
+mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full>}"
+releases=/e2e/releases
+base=/srv/keystead
+host=keystead.example.com
+url="https://$host"
+flag="$base/shared/var/share/maintenance.flag"
+state="$base/shared/update/state.json"
+
+pass() { echo "PASS: $*"; }
+dump() {
+  echo "--- diagnostics" >&2
+  ls -la "$base/releases" >&2 2>/dev/null || true
+  readlink "$base/current" >&2 2>/dev/null || true
+  ls -la "$flag" "$state" >&2 2>/dev/null || true
+  tail -n 30 /var/log/nginx/error.log >&2 2>/dev/null || true
+  tail -n 30 /var/log/php*-fpm.log /var/log/php-fpm/*.log >&2 2>/dev/null || true
+}
+fail() { echo "FAIL: $*" >&2; dump; exit 1; }
+
+# --- system packages ----------------------------------------------------------
+case "$distro" in
+  debian|ubuntu)
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    if [[ "$distro" == ubuntu ]]; then
+      apt-get install -y -qq --no-install-recommends software-properties-common gpg-agent >/dev/null
+      add-apt-repository -y universe >/dev/null
+      add-apt-repository -y ppa:ondrej/php >/dev/null
+      apt-get update -qq
+    fi
+    apt-get install -y -qq --no-install-recommends \
+      php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql \
+      nginx minisign acl openssl ca-certificates curl procps util-linux >/dev/null
+    fpm_bin=php-fpm8.4
+    pool_dir=/etc/php/8.4/fpm/pool.d
+    ini_dirs=(/etc/php/8.4/fpm/conf.d /etc/php/8.4/cli/conf.d)
+    web_server_user=www-data
+    ;;
+  almalinux)
+    dnf -y -q install epel-release >/dev/null
+    dnf -y -q install "https://rpms.remirepo.net/enterprise/remi-release-9.rpm" >/dev/null
+    dnf -y -q module reset php >/dev/null
+    dnf -y -q module enable php:remi-8.4 >/dev/null
+    dnf -y -q install php-fpm php-cli php-intl php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql \
+      nginx minisign acl openssl tar gzip procps-ng util-linux findutils >/dev/null
+    rm -f /etc/php-fpm.d/www.conf
+    fpm_bin=php-fpm
+    pool_dir=/etc/php-fpm.d
+    ini_dirs=(/etc/php.d)
+    web_server_user=nginx
+    ;;
+  *) fail "unknown distro $distro" ;;
+esac
+pass "$distro: packages installed ($(php -r 'echo PHP_VERSION;'), $(nginx -v 2>&1))"
+
+# --- TLS certificate trusted by the system (used by the post-switch health check)
+mkdir -p /etc/ssl/keystead
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$host" -addext "subjectAltName=DNS:$host" \
+  -keyout /etc/ssl/keystead/privkey.pem -out /etc/ssl/keystead/fullchain.pem 2>/dev/null
+if [[ -d /usr/local/share/ca-certificates ]]; then
+  cp /etc/ssl/keystead/fullchain.pem /usr/local/share/ca-certificates/keystead-e2e.crt
+  update-ca-certificates >/dev/null 2>&1
+else
+  cp /etc/ssl/keystead/fullchain.pem /etc/pki/ca-trust/source/anchors/keystead-e2e.pem
+  update-ca-trust
+fi
+echo "127.0.0.1 $host" >> /etc/hosts
+
+# --- installation -------------------------------------------------------------
+work="$(mktemp -d)"
+cp "$releases/base/"* "$work/"
+(cd "$work" && tar -xzf keystead-9.0.0.tar.gz keystead-9.0.0/deploy)
+installer="$work/keystead-9.0.0/deploy/bin/install.sh"
+
+if command -v minisign >/dev/null 2>&1; then
+  if output="$(bash "$installer" --package "$work/keystead-9.0.0.tar.gz" --no-systemd 2>&1)"; then
+    fail "install.sh accepted a release that is not signed with a Keystead key"
+  fi
+  grep -q "not signed with a Keystead key" <<<"$output" || fail "unexpected install.sh output: $output"
+  [[ ! -e "$base/current" ]] || fail "rejected installation left $base/current behind"
+  pass "install.sh rejects releases not signed with the Keystead keys"
+fi
+
+bash "$installer" --package "$work/keystead-9.0.0.tar.gz" --no-systemd --i-verified-manually >/dev/null
+echo "KEYSTEAD_HEALTH_URL=$url/health" >> "$base/shared/config/.env.local"
+pass "install.sh installed 9.0.0"
+
+# --- PHP-FPM and nginx --------------------------------------------------------
+for dir in "${ini_dirs[@]}"; do
+  cp "$base/current/deploy/php/keystead.ini" "$dir/99-keystead.ini"
+done
+sed -e "s/^listen.owner = .*/listen.owner = $web_server_user/" -e "s/^listen.group = .*/listen.group = $web_server_user/" \
+  "$base/current/deploy/php-fpm/keystead.conf" > "$pool_dir/keystead.conf"
+mkdir -p /run/php /run/php-fpm
+"$fpm_bin" -t >/dev/null 2>&1 || fail "php-fpm configuration"
+"$fpm_bin" -D
+cp "$base/current/deploy/nginx/keystead-vm.conf" /etc/nginx/conf.d/keystead.conf
+nginx -t >/dev/null 2>&1 || { nginx -t; fail "nginx configuration"; }
+nginx
+
+installed() { find "$base/releases" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | tr '\n' ' '; }
+status() { curl -s -o /dev/null -w '%{http_code}' -m 10 "$url$1"; }
+body() { curl -s -m 10 "$url$1"; }
+for _ in $(seq 1 30); do [[ "$(status /health)" == 200 ]] && break; sleep 1; done
+[[ "$(body /health)" == '{"status":"ok"}' ]] || fail "/health through nginx and PHP-FPM"
+grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page"
+[[ "$(curl -s -o /dev/null -w '%{http_code}' -m 10 "http://$host/health")" == 301 ]] || fail "HTTP must redirect to HTTPS"
+pass "served by nginx + PHP-FPM over TLS"
+
+if [[ "$mode" == install ]]; then
+  echo "OK: installation test on $distro"
+  exit 0
+fi
+
+# --- updates and rollbacks ----------------------------------------------------
+update() { # variant [extra args]
+  local variant="$1"
+  shift
+  (umask 0002 && cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:update \
+    --from-dir="$releases/$variant" --yes --no-interaction "$@")
+}
+
+assert_still_on() { # version
+  [[ "$(readlink "$base/current")" == "$base/releases/$1" ]] || fail "current does not point to $1"
+  [[ ! -e "$flag" ]] || fail "maintenance flag left behind"
+  [[ ! -e "$state" ]] || fail "update state left behind"
+  [[ -z "$(find "$base/releases" -mindepth 1 -maxdepth 1 -name '*.staging-*' -print -quit)" ]] || fail "staging directory left behind"
+  [[ "$(body /health)" == '{"status":"ok"}' ]] || fail "/health after rollback"
+}
+
+expect_failure() { # variant pattern
+  local output
+  if output="$(update "$1" 2>&1)"; then
+    fail "$1: update unexpectedly succeeded"
+  fi
+  grep -qiE "$2" <<<"$output" || fail "$1: unexpected output: $output"
+  assert_still_on 9.0.0
+  [[ "$(installed)" == "9.0.0 " ]] || fail "$1: new release left behind"
+  pass "$1: rejected or rolled back, nothing changed"
+}
+
+expect_failure tampered "checksum mismatch"
+expect_failure untrusted "untrusted key"
+expect_failure prepare-fails "rolled back"
+expect_failure health-fails "rolled back"
+expect_failure http-fails "rolled back.*HTTP health check failed"
+
+# Interrupted update: kill the updater while the new release prepares itself.
+setsid bash -c "umask 0002; cd /tmp; exec runuser -u keystead-deploy -- php $base/current/bin/console keystead:update --from-dir=$releases/slow-prepare --yes --no-interaction" >/tmp/slow.log 2>&1 &
+updater=$!
+for _ in $(seq 1 120); do [[ -e "$flag" && -e "$state" ]] && break; sleep 0.5; done
+[[ -e "$flag" ]] || fail "maintenance mode was not enabled during the update"
+[[ "$(status /health)" == 503 ]] || fail "expected 503 during maintenance"
+grep -q 'Maintenance' <<<"$(body /)" || fail "maintenance page"
+pass "maintenance page is served while the update runs"
+kill -KILL -- "-$updater"
+sleep 1
+[[ -e "$flag" && -e "$state" ]] || fail "simulated crash did not leave state behind"
+output="$( (cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:update --check --no-interaction) 2>&1 || true)"
+grep -q "interrupted update" <<<"$output" || fail "recovery not reported: $output"
+assert_still_on 9.0.0
+[[ "$(installed)" == "9.0.0 " ]] || fail "interrupted release left behind"
+pass "an interrupted update is rolled back on the next run"
+
+# Successful update.
+update good >/tmp/good.log 2>&1 || { cat /tmp/good.log; fail "update to 9.0.1"; }
+assert_still_on 9.0.1
+[[ "$(cat "$base/current/VERSION")" == 9.0.1 ]] || fail "VERSION after update"
+[[ "$(installed)" == "9.0.0 9.0.1 " ]] || fail "previous release must be kept"
+[[ -z "$(find "$base/releases/9.0.1" ! -type l -perm /022 -print -quit)" ]] || fail "new release is not sealed"
+if runuser -u keystead-web -- touch "$base/current/var/cache/prod/probe" 2>/dev/null; then fail "web user can write the new cache"; fi
+grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page after update"
+pass "update 9.0.0 -> 9.0.1 succeeded, release sealed, served by PHP-FPM"
+
+# Re-installing the same version is refused.
+if output="$(update good 2>&1)"; then fail "same version was installed again"; fi
+grep -q "not newer" <<<"$output" || fail "unexpected output: $output"
+assert_still_on 9.0.1
+pass "the installed version is not installed again"
+
+echo "OK: full end-to-end test on $distro"

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.0-alpha.3](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.2...v0.1.0-alpha.3) (2026-12-19)
+
+
+### Features
+
+* **deploy:** VM installation with privilege separation and update timer ([#12](https://github.com/k3rmit-ai/keystead/issues/12)) ([78d3af3](https://github.com/k3rmit-ai/keystead/commit/78d3af3086b725130f980dc0525cbc188338ce3e))
+* **docker:** signed production image built from the release package ([#13](https://github.com/k3rmit-ai/keystead/issues/13)) ([10c7931](https://github.com/k3rmit-ai/keystead/commit/10c7931e3af69a10e9a47772b60cc37f331ca89d))
+* **update:** add keystead:update with verified install and automatic rollback ([#11](https://github.com/k3rmit-ai/keystead/issues/11)) ([89bd9f7](https://github.com/k3rmit-ai/keystead/commit/89bd9f74da65e49031a95c242c984a898d7a295d))
+* **update:** verify signed releases and inspect release archives ([#9](https://github.com/k3rmit-ai/keystead/issues/9)) ([fbd5992](https://github.com/k3rmit-ai/keystead/commit/fbd5992a5b0c26cd492823ba4e56e051c1d1219e))
+
+
+### Bug Fixes
+
+* **update:** never reuse release directories; add end-to-end tests ([#14](https://github.com/k3rmit-ai/keystead/issues/14)) ([6133fc0](https://github.com/k3rmit-ai/keystead/commit/6133fc0193dad937a6fee7f46f80ec8cdcb10392))
+
 ## [0.1.0-alpha.2](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.1...v0.1.0-alpha.2) (2026-12-18)
 
 

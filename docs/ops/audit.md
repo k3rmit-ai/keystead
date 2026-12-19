@@ -21,10 +21,18 @@ that cause them.
 sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:audit:verify
 ```
 
-The command checks every chain and prints its head hash. Note the head
-hashes somewhere outside the server (a ticket, an e-mail, your SIEM) from
-time to time. If a later run shows the same chain with a head hash that
-does not continue from the noted one, the chain was rewritten.
+The command checks every chain and prints, per chain, the number and hash
+of the last event. Note these anchors somewhere outside the server (a
+ticket, an e-mail, your SIEM) from time to time, for example
+`platform=42:3f9a…` and `ACME=17:b2c4…`. Later, pass them back:
+
+```sh
+bin/console keystead:audit:verify --expect=platform=42:3f9a… --expect=ACME=17:b2c4…
+```
+
+The check fails if the event with that number no longer has that hash. The
+chains alone cannot reveal a complete rewrite by someone with database
+access; the anchors can.
 
 Deleting a tenant deletes its chain; the platform chain keeps the record of
 the deletion.

@@ -36,16 +36,23 @@ manipulation can be detected. Tenants must not see each other's records.
   runs the secret-handling operations and searches every table and log for
   a plaintext marker and the root key.
 - **Verification:** `keystead:audit:verify` recomputes every chain, reports
-  the first broken event and prints each head hash.
+  the first broken event and prints each chain's last event number and hash
+  as an anchor. `--expect=CHAIN=SEQ:HASH` checks anchors noted earlier.
+- **Platform head** is created by the migration, so first platform events
+  cannot race (gap locks on MySQL/MariaDB would deadlock). Tenant heads are
+  created inside the tenant's creation transaction.
+- **Context size** is capped at 8 KiB encoded, so it always fits the column
+  and is never truncated.
 
 ## Consequences
 
 - Detected: changed fields, removed or inserted events, events moved
   between chains, events cut off the end (head row).
 - **Not prevented:** someone with write access to the database can rewrite
-  a whole chain including its head. Comparing head hashes with copies kept
-  elsewhere detects that; forwarding events to a SIEM (phase 3) makes it
-  hard to hide.
+  a whole chain including its head. Anchors kept elsewhere detect that;
+  forwarding events to a SIEM (phase 3) makes it hard to hide. A keyed MAC
+  was considered: its key would sit on the same server and would have to
+  survive root key rotations, so it adds little against that attacker.
 - Appends to one chain are serialised; this bounds the audit write rate per
   tenant, which is far above what interactive use produces.
 - Actors are the operating system user on the command line for now; web

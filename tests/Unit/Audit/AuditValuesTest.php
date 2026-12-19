@@ -61,6 +61,12 @@ final class AuditValuesTest extends TestCase
         self::assertSame('{"v":"'.str_repeat('x', AuditContext::MAX_VALUE_LENGTH).'"}', AuditContext::encode(['v' => str_repeat('x', 10000)]));
         self::assertSame('{"v":"a?b?c"}', AuditContext::encode(['v' => "a\nb\u{202E}c"]));
 
+        try {
+            AuditContext::encode(array_fill_keys(array_map(static fn (int $i): string => 'k'.$i, range(1, 32)), str_repeat('😀', 400)));
+            self::fail('Oversized context must be refused.');
+        } catch (InvalidAuditEvent) {
+        }
+
         $this->expectException(InvalidAuditEvent::class);
         AuditContext::encode(array_fill_keys(array_map(static fn (int $i): string => 'k'.$i, range(1, AuditContext::MAX_ENTRIES + 1)), 1));
     }

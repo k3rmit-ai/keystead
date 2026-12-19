@@ -45,6 +45,19 @@ final class Version20261219180000 extends AbstractMigration
         $platform->addIndex(['occurred_at'], 'idx_platform_audit_events_occurred');
     }
 
+    public function postUp(Schema $schema): void
+    {
+        // The platform chain's head exists from the start, so two first
+        // platform events cannot race to create it. Genesis value as in
+        // Keystead\Audit\AuditRecord::genesis('platform').
+        $this->connection->insert('audit_chain_heads', [
+            'chain_id' => 'platform',
+            'tenant_id' => null,
+            'last_sequence' => 0,
+            'last_hash' => hash('sha256', 'keystead-audit-genesis-v1:platform'),
+        ]);
+    }
+
     private static function eventColumns(Table $table): void
     {
         $table->addColumn('sequence', Types::BIGINT);

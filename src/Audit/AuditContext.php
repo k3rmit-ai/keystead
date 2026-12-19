@@ -15,6 +15,8 @@ final class AuditContext
 {
     public const int MAX_ENTRIES = 32;
     public const int MAX_VALUE_LENGTH = 500;
+    /** Bytes; well below the smallest TEXT column (MySQL: 65,535). */
+    public const int MAX_ENCODED_BYTES = 8192;
 
     /** Name parts that never belong into an audit log. */
     private const array FORBIDDEN = ['password', 'passwd', 'passphrase', 'secret', 'token', 'privatekey', 'private_key', 'seed', 'otp', 'totp', 'plaintext', 'cookie', 'session', 'authorization', 'credential'];
@@ -53,6 +55,11 @@ final class AuditContext
         }
         ksort($clean, \SORT_STRING);
 
-        return json_encode((object) $clean, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR);
+        $encoded = json_encode((object) $clean, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR);
+        if (\strlen($encoded) > self::MAX_ENCODED_BYTES) {
+            throw new InvalidAuditEvent('Audit context is too large.');
+        }
+
+        return $encoded;
     }
 }

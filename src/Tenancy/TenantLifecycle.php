@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Keystead\Tenancy;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\Event\TenantDeleted;
@@ -30,16 +31,18 @@ final readonly class TenantLifecycle
      */
     public function disable(Tenant $tenant): bool
     {
-        if (!$tenant->isActive()) {
-            return false;
-        }
-        $this->entityManager->wrapInTransaction(function () use ($tenant): void {
+        return $this->entityManager->wrapInTransaction(function () use ($tenant): bool {
+            // Re-read under a row lock: a concurrent run must not record it twice.
+            $this->entityManager->refresh($tenant, LockMode::PESSIMISTIC_WRITE);
+            if (!$tenant->isActive()) {
+                return false;
+            }
             $tenant->disable($this->clock->now());
             $this->entityManager->flush();
             $this->events->dispatch(new TenantDisabled($tenant->id(), $tenant->prefix()));
-        });
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -47,16 +50,17 @@ final readonly class TenantLifecycle
      */
     public function enable(Tenant $tenant): bool
     {
-        if ($tenant->isActive()) {
-            return false;
-        }
-        $this->entityManager->wrapInTransaction(function () use ($tenant): void {
+        return $this->entityManager->wrapInTransaction(function () use ($tenant): bool {
+            $this->entityManager->refresh($tenant, LockMode::PESSIMISTIC_WRITE);
+            if ($tenant->isActive()) {
+                return false;
+            }
             $tenant->enable();
             $this->entityManager->flush();
             $this->events->dispatch(new TenantEnabled($tenant->id(), $tenant->prefix()));
-        });
 
-        return true;
+            return true;
+        });
     }
 
     /**

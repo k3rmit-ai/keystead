@@ -71,11 +71,16 @@ final readonly class AuditChainVerifier
                     ip: self::nullableString($row['ip'] ?? null),
                     context: self::string($row['context'] ?? null),
                 );
+                try {
+                    $computed = $record->hash();
+                } catch (\JsonException) {
+                    return new ChainVerification($chain, $sequence - 1, $previous, \sprintf('Event %d was modified (invalid text).', $sequence), $sequence);
+                }
                 if (!hash_equals($previous, $record->previousHash)) {
                     return new ChainVerification($chain, $sequence - 1, $previous, \sprintf('Event %d does not link to event %d.', $sequence, $sequence - 1), $sequence);
                 }
                 $hash = self::string($row['hash'] ?? null);
-                if (!hash_equals($record->hash(), $hash)) {
+                if (!hash_equals($computed, $hash)) {
                     return new ChainVerification($chain, $sequence - 1, $previous, \sprintf('Event %d was modified.', $sequence), $sequence);
                 }
                 $previous = $hash;
@@ -99,6 +104,19 @@ final readonly class AuditChainVerifier
         }
 
         return new ChainVerification($chain, $events, $previous);
+    }
+
+    /**
+     * The stored hash of event $sequence of a chain, to compare with an
+     * anchor noted earlier; null when there is no such event.
+     */
+    public function storedHash(string $chain, int $sequence): ?string
+    {
+        $hash = AuditTrail::PLATFORM_CHAIN === $chain
+            ? $this->connection->fetchOne('SELECT hash FROM platform_audit_events WHERE sequence = ?', [$sequence])
+            : $this->connection->fetchOne('SELECT hash FROM audit_events WHERE tenant_id = ? AND sequence = ?', [$chain, $sequence]);
+
+        return \is_string($hash) ? $hash : null;
     }
 
     private static function int(mixed $value): int

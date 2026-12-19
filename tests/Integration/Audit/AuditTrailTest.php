@@ -7,6 +7,7 @@ namespace Keystead\Tests\Integration\Audit;
 use Doctrine\DBAL\Connection;
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditChainVerifier;
+use Keystead\Audit\AuditRecord;
 use Keystead\Audit\AuditTrail;
 use Keystead\Audit\Command\AuditVerifyCommand;
 use Keystead\Audit\TenancyAuditSubscriber;
@@ -162,10 +163,45 @@ final class AuditTrailTest extends KernelTestCase
     public function testRecomputedEventIsDetectedByTheNextLink(): void
     {
         $tenant = $this->chainOf(5);
-        // Change an event and fix its own hash, but not the following events.
-        $this->connection->update('audit_events', ['actor_label' => 'forged', 'hash' => str_repeat('0', 64)], ['tenant_id' => $tenant->id()->value, 'sequence' => 4]);
+        // Change event 3 and give it a correct hash, but leave event 4 alone.
+        $this->forge($tenant, 3, 3);
 
-        self::assertSame(4, $this->verifier->verifyTenant($tenant->id()->value)->brokenAt);
+        $result = $this->verifier->verifyTenant($tenant->id()->value);
+        self::assertSame(4, $result->brokenAt);
+        self::assertStringContainsString('does not link', (string) $result->problem);
+    }
+
+    /**
+     * Someone with database access rebuilds the chain from event 3 on, head
+     * included: the chain itself verifies (documented limit), but an anchor
+     * noted earlier no longer matches.
+     */
+    public function testRewrittenChainIsCaughtByAnAnchor(): void
+    {
+        $tenant = $this->chainOf(5);
+        $anchor = $tenant->prefix()->value.'=4:'.$this->verifier->storedHash($tenant->id()->value, 4);
+        $tester = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('keystead:audit:verify'));
+        self::assertSame(Command::SUCCESS, $tester->execute(['--expect' => [$anchor]]), $tester->getDisplay());
+        self::assertStringContainsString('matches', $tester->getDisplay());
+
+        $this->forge($tenant, 3, 5);
+        self::assertTrue($this->verifier->verifyTenant($tenant->id()->value)->intact(), 'a full rewrite is consistent');
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--expect' => [$anchor]]));
+        self::assertStringContainsString('does not match', $tester->getDisplay());
+        self::assertSame(Command::INVALID, $tester->execute(['--expect' => ['nonsense']]));
+        $unknown = 'NOSUCHTENANT=1:'.hash('sha256', 'x');
+        $status = $tester->execute(['--expect' => [$unknown]]);
+        self::assertSame(1, $status);
+    }
+
+    public function testChainsLongerThanOneBatch(): void
+    {
+        $tenant = $this->chainOf(1003);
+        self::assertTrue($this->verifier->verifyTenant($tenant->id()->value)->intact());
+
+        $this->connection->delete('audit_events', ['tenant_id' => $tenant->id()->value, 'sequence' => 1001]);
+        self::assertSame(1001, $this->verifier->verifyTenant($tenant->id()->value)->brokenAt);
     }
 
     public function testTruncatedChainIsDetected(): void
@@ -222,12 +258,48 @@ final class AuditTrailTest extends KernelTestCase
 
         self::assertSame(Command::SUCCESS, $tester->execute([]), $tester->getDisplay());
         self::assertStringContainsString('platform', $tester->getDisplay());
-        self::assertStringContainsString('tenant '.$tenant->prefix()->value, $tester->getDisplay());
+        self::assertStringContainsString($tenant->prefix()->value, $tester->getDisplay());
         self::assertStringContainsString($this->verifier->verifyTenant($tenant->id()->value)->headHash, $tester->getDisplay());
 
         $this->connection->update('audit_events', ['action' => 'tenant.forged'], ['tenant_id' => $tenant->id()->value, 'sequence' => 2]);
         self::assertSame(Command::FAILURE, $tester->execute([]));
         self::assertStringContainsString('Event 2 was modified', $tester->getDisplay());
+    }
+
+    /**
+     * Changes events $from..$to and recomputes their hashes and links (and
+     * the head, if the last event is included), as an attacker with database
+     * access could.
+     */
+    private function forge(Tenant $tenant, int $from, int $to): void
+    {
+        $chain = $tenant->id()->value;
+        $previous = $this->verifier->storedHash($chain, $from - 1) ?? '';
+        for ($sequence = $from; $sequence <= $to; ++$sequence) {
+            $row = $this->connection->fetchAssociative('SELECT * FROM audit_events WHERE tenant_id = ? AND sequence = ?', [$chain, $sequence]);
+            self::assertIsArray($row);
+            $value = static fn (string $name): ?string => \is_string($row[$name] ?? null) ? $row[$name] : null;
+            $record = new AuditRecord(
+                $chain,
+                $sequence,
+                $previous,
+                substr((string) $value('occurred_at'), 0, 19),
+                (string) $value('actor_type'),
+                $value('actor_id'),
+                'forged',
+                (string) $value('action'),
+                $value('subject_type'),
+                $value('subject_id'),
+                $value('ip'),
+                (string) $value('context')
+            );
+            $previous = $record->hash();
+            $this->connection->update('audit_events', ['actor_label' => 'forged', 'previous_hash' => $record->previousHash, 'hash' => $previous], ['tenant_id' => $chain, 'sequence' => $sequence]);
+        }
+        $last = $this->connection->fetchOne('SELECT last_sequence FROM audit_chain_heads WHERE chain_id = ?', [$chain]);
+        if (is_numeric($last) && $to === (int) $last) {
+            $this->connection->update('audit_chain_heads', ['last_hash' => $previous], ['chain_id' => $chain]);
+        }
     }
 
     private function tenant(): Tenant

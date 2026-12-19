@@ -46,20 +46,20 @@ final class ReleaseInstallerTest extends TestCase
             ->file('keystead-0.3.0/README.md', 'readme', 0o666)
             ->writeTo($this->package);
 
-        $path = $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout);
+        $path = $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout->releasesDir().'/0.3.0+20261219005905');
 
-        self::assertSame($this->install->base.'/releases/0.3.0', $path);
+        self::assertSame($this->install->base.'/releases/0.3.0+20261219005905', $path);
         self::assertSame('console', file_get_contents($path.'/bin/console'));
         self::assertSame(0o755, fileperms($path.'/bin/console') & 0o777);
         self::assertSame(0o644, fileperms($path.'/README.md') & 0o777);
         self::assertSame(0o755, fileperms($path.'/bin') & 0o777);
-        self::assertSame(['0.2.0', '0.3.0'], $this->install->releaseDirectories());
+        self::assertSame(['0.2.0', '0.3.0+20261219005905'], $this->install->releaseDirectories());
     }
 
     public function testLinksSharedPathsIntoTheRelease(): void
     {
         new TarBuilder()->directory('keystead-0.3.0')->file('keystead-0.3.0/VERSION', '0.3.0')->writeTo($this->package);
-        $path = $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout);
+        $path = $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout->releasesDir().'/0.3.0+20261219005905');
 
         new SharedLinks()->apply($path, $this->layout->sharedDir());
 
@@ -72,7 +72,7 @@ final class ReleaseInstallerTest extends TestCase
     public function testSharedLinksRefuseToReplaceFilesFromThePackage(): void
     {
         new TarBuilder()->directory('keystead-0.3.0')->file('keystead-0.3.0/.env.local', 'APP_SECRET=evil')->writeTo($this->package);
-        $path = $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout);
+        $path = $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout->releasesDir().'/0.3.0+20261219005905');
 
         $this->expectException(UpdateFailed::class);
         new SharedLinks()->apply($path, $this->layout->sharedDir());
@@ -80,11 +80,11 @@ final class ReleaseInstallerTest extends TestCase
 
     public function testRefusesToOverwriteAnExistingReleaseDirectory(): void
     {
-        $this->install->addRelease('0.3.0');
+        $this->install->addRelease('0.3.0+20261219005905');
         new TarBuilder()->directory('keystead-0.3.0')->writeTo($this->package);
 
         $this->expectException(UpdateFailed::class);
-        $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout);
+        $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout->releasesDir().'/0.3.0+20261219005905');
     }
 
     public function testLeavesNothingBehindWhenExtractionFails(): void
@@ -96,7 +96,7 @@ final class ReleaseInstallerTest extends TestCase
             ->writeTo($this->package);
 
         try {
-            $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout);
+            $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout->releasesDir().'/0.3.0+20261219005905');
             self::fail('Expected UnsafeArchive');
         } catch (UnsafeArchive) {
         }
@@ -109,7 +109,7 @@ final class ReleaseInstallerTest extends TestCase
         new TarBuilder()->directory('keystead-9.9.9')->file('keystead-9.9.9/a', 'a')->writeTo($this->package);
 
         $this->expectException(UnsafeArchive::class);
-        $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout);
+        $this->installer()->install($this->package, Version::fromString('0.3.0'), $this->layout->releasesDir().'/0.3.0+20261219005905');
     }
 
     private function installer(): ReleaseInstaller

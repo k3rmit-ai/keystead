@@ -139,7 +139,7 @@ final class UpdateCommandTest extends TestCase
     {
         $layout = new InstallLayout($this->install->base);
         $state = new UpdateState($layout->stateFile());
-        $state->begin('0.2.0', $this->install->base.'/releases/0.2.0', '0.3.0');
+        $state->begin('0.2.0', $this->install->base.'/releases/0.2.0', '0.3.0', $this->install->base.'/releases/0.3.0');
         new MaintenanceMode($layout->maintenanceFlag())->enable('update');
         $tester = $this->tester(http: new MockHttpClient(new MockResponse('{}', ['http_code' => 404])));
 

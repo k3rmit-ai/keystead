@@ -14,7 +14,7 @@ final class ReleasePruner
     /**
      * @param list<string> $protectedPaths
      *
-     * @return list<string> removed versions
+     * @return list<string> names of the removed release directories
      */
     public function prune(InstallLayout $layout, int $keep, array $protectedPaths): array
     {
@@ -23,13 +23,12 @@ final class ReleasePruner
         $removed = [];
         $filesystem = new Filesystem();
 
-        foreach ($removable as $version) {
-            $path = $layout->releasePath($version);
-            if (\in_array($path, $protectedPaths, true)) {
+        foreach ($removable as $release) {
+            if (\in_array($release['path'], $protectedPaths, true)) {
                 continue;
             }
-            $filesystem->remove($path);
-            $removed[] = $version->toString();
+            $filesystem->remove($release['path']);
+            $removed[] = basename($release['path']);
         }
 
         return $removed;

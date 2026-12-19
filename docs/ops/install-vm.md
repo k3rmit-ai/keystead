@@ -10,10 +10,10 @@ Updates afterwards are done by Keystead itself (`keystead:update`), see
 
 ```
 /srv/keystead/
-├── current -> releases/1.2.3        active release (atomic symlink)
+├── current -> releases/1.2.3+…      active release (atomic symlink)
 ├── releases/
-│   ├── 1.2.2/                       previous release (rollback target)
-│   └── 1.2.3/                       read-only for the web server
+│   ├── 1.2.2+20261218093000-1a2b3c4d/   previous release (rollback target)
+│   └── 1.2.3+20261219093000-5e6f7a8b/   read-only for the web server
 │       ├── .env.local -> ../../shared/config/.env.local
 │       └── var/{log,share} -> ../../shared/var/...
 └── shared/
@@ -27,6 +27,10 @@ Updates afterwards are done by Keystead itself (`keystead:update`), see
 | `keystead-deploy` | owns the code, runs updates (CLI, systemd timer) | `releases/`, `current`, `shared/` |
 | `keystead-web` | runs PHP-FPM | only `shared/var/` |
 | group `keystead` | shared by both | — |
+
+Each installation attempt gets its own directory
+(`<version>+<UTC timestamp>-<random>`); a path is never reused, so PHP-FPM
+can never serve code cached from an earlier, rolled-back attempt.
 
 The web server process can never modify code, the compiled cache or the
 update state. Releases are sealed (no group/world write) after they prepare
@@ -219,6 +223,6 @@ problem noticed later), switch the symlink back and, if the release had
 database migrations, restore the backup from `shared/update/backups`:
 
 ```sh
-sudo -u keystead-deploy ln -sfn /srv/keystead/releases/1.2.2 /srv/keystead/current.new
+sudo -u keystead-deploy ln -sfn /srv/keystead/releases/1.2.2+20261218093000-1a2b3c4d /srv/keystead/current.new
 sudo -u keystead-deploy mv -T /srv/keystead/current.new /srv/keystead/current
 ```

@@ -57,6 +57,7 @@ final class UpdateRunnerTest extends TestCase
         $this->commands = new FakeCommands();
         $this->backup = new FakeBackup();
         $this->health = new FakeHealth();
+        $this->health->currentLink = $this->install->base.'/current';
     }
 
     protected function tearDown(): void
@@ -72,12 +73,12 @@ final class UpdateRunnerTest extends TestCase
 
         self::assertSame('0.2.0', $result->from->toString());
         self::assertSame('0.3.0', $result->to->toString());
-        self::assertSame($this->install->base.'/releases/0.3.0', $this->install->currentTarget());
-        self::assertSame(['0.2.0', '0.3.0'], $this->install->releaseDirectories());
+        self::assertSame('0.3.0', $this->install->currentVersion());
+        self::assertSame(['0.2.0', '0.3.0'], $this->install->releaseVersions());
         self::assertSame("APP_SECRET=test\n", file_get_contents($this->install->base.'/current/.env.local'));
         self::assertSame([
-            [$this->install->base.'/releases/0.3.0', 'keystead:release:prepare'],
-            [$this->install->base.'/releases/0.3.0', 'keystead:release:health'],
+            [$this->install->currentTarget(), 'keystead:release:prepare'],
+            [$this->install->currentTarget(), 'keystead:release:health'],
         ], $this->commands->calls);
         self::assertSame(1, $this->backup->created);
         self::assertSame(0, $this->backup->restored);
@@ -99,12 +100,34 @@ final class UpdateRunnerTest extends TestCase
 
         $this->runner()->installFromDirectory($this->releaseDir);
 
-        $release = $this->install->base.'/releases/0.3.0';
+        $release = $this->install->currentTarget();
         self::assertSame(0o644, fileperms($release.'/var/cache/prod/Container.php') & 0o777);
         self::assertSame(0o755, fileperms($release.'/var/cache/prod') & 0o777);
         self::assertSame(0o755, fileperms($release.'/bin/console') & 0o777);
         self::assertTrue(is_link($release.'/var/share'));
         self::assertSame(0o755, fileperms($this->install->base.'/shared/var/share') & 0o777, 'shared data behind links must not be touched');
+    }
+
+    public function testRetryOfTheSameVersionNeverReusesTheReleaseDirectory(): void
+    {
+        // A failed attempt that was already switched to may still be cached by
+        // OPcache under its path; a retry must therefore use a fresh directory.
+        ReleaseFixture::build($this->releaseDir, '0.3.0', $this->signer);
+        $this->health->fail = true;
+        try {
+            $this->runner()->installFromDirectory($this->releaseDir);
+            self::fail('Expected UpdateFailed');
+        } catch (UpdateFailed) {
+        }
+        $firstAttempt = $this->health->servedFrom;
+        self::assertNotNull($firstAttempt);
+
+        $this->health->fail = false;
+        $this->runner()->installFromDirectory($this->releaseDir);
+
+        self::assertSame('0.3.0', $this->install->currentVersion());
+        self::assertNotSame($firstAttempt, $this->install->currentTarget());
+        self::assertDirectoryDoesNotExist($firstAttempt);
     }
 
     public function testDownloadsArePrunedAndOldReleasesRemoved(): void
@@ -116,7 +139,7 @@ final class UpdateRunnerTest extends TestCase
 
         $result = $this->runner()->installFromDirectory($this->releaseDir);
 
-        self::assertSame(['0.1.2', '0.2.0', '0.3.0'], $this->install->releaseDirectories());
+        self::assertSame(['0.1.2', '0.2.0', '0.3.0'], $this->install->releaseVersions());
         self::assertSame(['0.1.0', '0.1.1'], $result->pruned);
         $downloads = glob($this->layout->downloadsDir().'/*');
         self::assertSame([], false === $downloads ? [] : $downloads);
@@ -228,7 +251,7 @@ final class UpdateRunnerTest extends TestCase
         $result = $this->runner()->installFromSource($source, $source->release('0.3.0'));
 
         self::assertSame('0.3.0', $result->to->toString());
-        self::assertSame($this->install->base.'/releases/0.3.0', $this->install->currentTarget());
+        self::assertSame('0.3.0', $this->install->currentVersion());
         self::assertSame(['SHA256SUMS', 'SHA256SUMS.minisig', 'release-manifest.json', 'keystead-0.3.0.tar.gz'], $source->downloaded);
         $this->assertCleanState();
     }
@@ -299,7 +322,7 @@ final class UpdateRunnerTest extends TestCase
         unlink($this->install->base.'/current');
         symlink($this->install->base.'/releases/0.3.0', $this->install->base.'/current');
         $state = new UpdateState($this->layout->stateFile());
-        $state->begin('0.2.0', $this->install->base.'/releases/0.2.0', '0.3.0');
+        $state->begin('0.2.0', $this->install->base.'/releases/0.2.0', '0.3.0', $this->install->base.'/releases/0.3.0');
         $state->mark('backup', '/backups/db-1');
         $state->mark('extracted');
         $state->mark('migrations_started');
@@ -370,7 +393,7 @@ final class UpdateRunnerTest extends TestCase
     private function assertUnchanged(bool $backupCreated): void
     {
         self::assertSame($this->install->base.'/releases/0.2.0', $this->install->currentTarget());
-        self::assertNotContains('0.3.0', $this->install->releaseDirectories());
+        self::assertNotContains('0.3.0', $this->install->releaseVersions());
         self::assertSame($backupCreated ? 1 : 0, $this->backup->created);
         $this->assertCleanState();
     }
@@ -439,10 +462,15 @@ final class FakeHealth implements PostSwitchHealthCheck
     public int $checks = 0;
     public bool $fail = false;
     public ?string $token = null;
+    public ?string $servedFrom = null;
+    public ?string $currentLink = null;
 
     public function check(string $maintenanceBypassToken): void
     {
         ++$this->checks;
+        if (null !== $this->currentLink) {
+            $this->servedFrom = (string) readlink($this->currentLink);
+        }
         $this->token = $maintenanceBypassToken;
         if ($this->fail) {
             throw UpdateFailed::at('health', 'HTTP health check failed');

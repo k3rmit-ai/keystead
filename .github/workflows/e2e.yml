@@ -1,0 +1,104 @@
+name: E2E
+
+# End-to-end tests on fresh Linux systems (containers acting as VMs):
+# install with deploy/bin/install.sh, serve with PHP-FPM and nginx over TLS,
+# update and roll back through every failure path. See tools/e2e/.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 3 * * *'
+
+permissions: {}
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  releases:
+    name: Build test releases
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build development image
+        run: docker build --target dev --tag keystead-dev:e2e .
+
+      - name: Build and sign test releases with a throwaway key
+        run: |
+          docker run --rm -v "$PWD:/app" -w /app keystead-dev:e2e bash -c '
+            git config --global --add safe.directory "*" &&
+            apt-get update -qq && apt-get install -y -qq minisign >/dev/null &&
+            composer install --no-interaction --no-progress -q &&
+            tools/e2e/build-test-releases.sh /app/e2e-releases'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-releases
+          path: e2e-releases/
+          retention-days: 3
+          if-no-files-found: error
+
+  update:
+    name: E2E update and rollback (Debian 13)
+    needs: releases
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/e2e
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-releases
+          path: e2e-releases
+
+      - name: Install, update and roll back
+        run: |
+          docker run --rm -v "$PWD/e2e-releases:/e2e/releases:ro" -v "$PWD/tools/e2e:/e2e/tools:ro" \
+            debian:trixie bash /e2e/tools/vm-test.sh debian full
+
+  install:
+    name: E2E install (${{ matrix.name }})
+    needs: releases
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04
+            distro: ubuntu
+            image: ubuntu:24.04
+          - name: AlmaLinux 9
+            distro: almalinux
+            image: almalinux:9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/e2e
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-releases
+          path: e2e-releases
+
+      - name: Install and serve
+        env:
+          DISTRO: ${{ matrix.distro }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD/e2e-releases:/e2e/releases:ro" -v "$PWD/tools/e2e:/e2e/tools:ro" \
+            "$IMAGE" bash /e2e/tools/vm-test.sh "$DISTRO" install

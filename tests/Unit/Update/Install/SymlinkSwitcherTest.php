@@ -54,13 +54,13 @@ final class SymlinkSwitcherTest extends TestCase
 
     public function testPrunerKeepsNewestReleasesAndNeverTheProtectedOnes(): void
     {
-        foreach (['0.1.0', '0.3.0', '0.4.0', '0.5.0'] as $v) {
+        foreach (['0.1.0', '0.3.0+20261219005905', '0.4.0', '0.5.0+20261219010000'] as $v) {
             $this->install->addRelease($v);
         }
 
         $removed = new ReleasePruner()->prune($this->layout, 2, [$this->layout->baseDir.'/releases/0.2.0']);
 
-        self::assertSame(['0.1.0', '0.3.0'], $removed);
-        self::assertSame(['0.2.0', '0.4.0', '0.5.0'], $this->install->releaseDirectories());
+        self::assertSame(['0.1.0', '0.3.0+20261219005905'], $removed);
+        self::assertSame(['0.2.0', '0.4.0', '0.5.0+20261219010000'], $this->install->releaseDirectories());
     }
 }

@@ -88,9 +88,37 @@ final readonly class InstallLayout
         return $this->sharedDir().'/var/share/maintenance.flag';
     }
 
-    public function releasePath(Version $version): string
+    /**
+     * A fresh directory for one installation attempt:
+     * releases/<version>+<UTC timestamp>-<random>. A path is never used
+     * twice, not even after a failed attempt was removed: PHP-FPM (OPcache
+     * without timestamp checks) may still hold code compiled from that
+     * attempt under its path.
+     */
+    public function newReleasePath(Version $version): string
     {
-        return $this->releasesDir().'/'.$version->toString();
+        do {
+            $path = $this->releasesDir().'/'.$version->toString().'+'.gmdate('YmdHis').'-'.bin2hex(random_bytes(4));
+        } while (file_exists($path) || is_link($path));
+
+        return $path;
+    }
+
+    /**
+     * Version of a release directory named "<version>" or
+     * "<version>+<YYYYmmddHHMMSS>[-<hex>]"; null for anything else.
+     */
+    public static function versionOfDirectory(string $name): ?Version
+    {
+        if (1 !== preg_match('/^([^+]+)(?:\+\d{14}(?:-[0-9a-f]{1,16})?)?$/D', $name, $m)) {
+            return null;
+        }
+
+        try {
+            return Version::fromString($m[1]);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
     }
 
     /**
@@ -114,36 +142,26 @@ final readonly class InstallLayout
     public function currentVersion(): ?Version
     {
         $path = $this->currentReleasePath();
-        if (null === $path) {
-            return null;
-        }
 
-        try {
-            return Version::fromString(basename($path));
-        } catch (\InvalidArgumentException) {
-            return null;
-        }
+        return null === $path ? null : self::versionOfDirectory(basename($path));
     }
 
     /**
-     * @return list<Version> installed release directories, oldest first
+     * @return list<array{version: Version, path: string}> installed releases, oldest first
      */
     public function installedReleases(): array
     {
         $entries = is_dir($this->releasesDir()) ? scandir($this->releasesDir()) : false;
-        $versions = [];
+        $releases = [];
         foreach (false === $entries ? [] : $entries as $entry) {
-            if (!is_dir($this->releasesDir().'/'.$entry)) {
-                continue;
-            }
-            try {
-                $versions[] = Version::fromString($entry);
-            } catch (\InvalidArgumentException) {
-                continue;
+            $version = self::versionOfDirectory($entry);
+            $path = $this->releasesDir().'/'.$entry;
+            if (null !== $version && is_dir($path) && !is_link($path)) {
+                $releases[] = ['version' => $version, 'path' => $path];
             }
         }
-        usort($versions, static fn (Version $a, Version $b): int => $a->compare($b));
+        usort($releases, static fn (array $a, array $b): int => [$a['version']->compare($b['version']), $a['path']] <=> [0, $b['path']]);
 
-        return $versions;
+        return $releases;
     }
 }

@@ -14,7 +14,8 @@ use Keystead\Update\Version;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * Extracts a verified package into releases/<version>.
+ * Extracts a verified package into a new release directory (see
+ * InstallLayout::newReleasePath()).
  *
  * Extraction goes to a staging directory that is renamed into place only
  * when complete. The same reader and path policy as the inspection are
@@ -29,9 +30,8 @@ final readonly class ReleaseInstaller
     {
     }
 
-    public function install(string $packagePath, Version $version, InstallLayout $layout): string
+    public function install(string $packagePath, Version $version, string $target): string
     {
-        $target = $layout->releasePath($version);
         if (file_exists($target) || is_link($target)) {
             throw UpdateFailed::at('extract', \sprintf('Release directory %s already exists.', $target));
         }

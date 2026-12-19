@@ -136,9 +136,9 @@ final readonly class UpdateRunner
         }
 
         $previous = $this->layout->currentReleasePath() ?? throw UpdateFailed::at('preflight', 'No active release found.');
-        $releasePath = $this->layout->releasePath($version);
+        $releasePath = $this->layout->newReleasePath($version);
         $state = new UpdateState($this->layout->stateFile());
-        $state->begin($installed->toString(), $previous, $version->toString());
+        $state->begin($installed->toString(), $previous, $version->toString(), $releasePath);
 
         $bypassToken = $this->maintenance->enable('update');
         $this->logger->notice('Maintenance mode enabled for the update {from} -> {to}.', ['from' => $installed->toString(), 'to' => $version->toString()]);
@@ -153,7 +153,7 @@ final readonly class UpdateRunner
             $state->mark('backup', $handle);
 
             try {
-                $this->installer->install($packagePath, $version, $this->layout);
+                $this->installer->install($packagePath, $version, $releasePath);
             } catch (UnsafeArchive $e) {
                 throw UpdateFailed::at('extract', $e->getMessage(), $e);
             }
@@ -190,7 +190,7 @@ final readonly class UpdateRunner
     {
         $errors = [];
         $previous = $state->previousPath();
-        $target = $state->target();
+        $target = $state->targetPath();
 
         if ($state->has('switched') && null !== $previous) {
             try {
@@ -211,11 +211,9 @@ final readonly class UpdateRunner
         }
 
         $filesystem = new Filesystem();
-        if ($state->has('extracted') && null !== $target) {
-            $newRelease = $this->layout->releasesDir().'/'.$target;
-            if ($newRelease !== $this->layout->currentReleasePath()) {
-                $filesystem->remove($newRelease);
-            }
+        if ($state->has('extracted') && null !== $target && \dirname($target) === $this->layout->releasesDir()
+            && $target !== $this->layout->currentReleasePath()) {
+            $filesystem->remove($target);
         }
         $staging = glob($this->layout->releasesDir().'/*.staging-*');
         $filesystem->remove(false === $staging ? [] : $staging);

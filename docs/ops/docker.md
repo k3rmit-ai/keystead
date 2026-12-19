@@ -57,6 +57,13 @@ printf 'ks-root-v1:%s\n' "$(openssl rand -base64 32)" \
 docker compose up -d
 ```
 
+Then set up the installation (platform administrator, first tenant and its
+administrator; see [accounts.md](accounts.md#first-setup)):
+
+```sh
+docker compose exec app php bin/console keystead:setup
+```
+
 The compose file runs these services:
 
 1. **`database`**: MariaDB 12.3 with its data in the `keystead-db` volume

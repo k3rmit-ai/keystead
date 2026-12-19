@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Identity\Account;
+
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Audit\Actor;
+use Keystead\Audit\AuditTrail;
+use Keystead\Identity\Password\PasswordHasher;
+use Keystead\Identity\Password\PasswordPolicy;
+use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Domain\Tenant;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Creates local accounts from the command line: checks the password
+ * policy, hashes, stores and audits in one transaction, and issues the
+ * second-factor setup code for administrators.
+ */
+final readonly class AccountFactory
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private PasswordHasher $passwords,
+        private AuditTrail $trail,
+        private TenantContext $context,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @return array{TenantUser, ?string} the user and its setup code (administrators only)
+     *
+     * @throws \InvalidArgumentException for an invalid name or a password the policy refuses
+     * @throws AccountExists
+     */
+    public function createTenantUser(Tenant $tenant, string $username, string $displayName, #[\SensitiveParameter] string $password, TenantRole $role): array
+    {
+        self::checkPassword($password, $username);
+        $now = $this->clock->now();
+        $user = new TenantUser($tenant->id(), $username, '' === trim($displayName) ? $username : $displayName, $this->passwords->hash($password), $role, $now);
+        $code = $role->requiresSecondFactor() ? $user->issueSetupCode($now) : null;
+
+        $this->context->runAs($tenant->id(), fn () => $this->store($user, function () use ($user, $role): void {
+            $this->trail->recordTenantEvent('account.created', Actor::cli(), ['role' => $role->value, 'username' => $user->username()], 'user', $user->id());
+        }));
+
+        return [$user, $code];
+    }
+
+    /**
+     * @return array{PlatformAdmin, string} the administrator and its setup code
+     *
+     * @throws \InvalidArgumentException
+     * @throws AccountExists
+     */
+    public function createPlatformAdmin(string $username, string $displayName, #[\SensitiveParameter] string $password): array
+    {
+        self::checkPassword($password, $username);
+        $now = $this->clock->now();
+        $admin = new PlatformAdmin($username, '' === trim($displayName) ? $username : $displayName, $this->passwords->hash($password), $now);
+        $code = $admin->issueSetupCode($now);
+
+        $this->store($admin, function () use ($admin): void {
+            $this->trail->recordPlatformEvent('platform_admin.created', Actor::cli(), ['role' => 'platform_admin', 'username' => $admin->username()], 'platform_admin', $admin->id());
+        });
+
+        return [$admin, $code];
+    }
+
+    private function store(Account $account, callable $audit): void
+    {
+        $class = $account::class;
+        if (null !== $this->entityManager->getRepository($class)->findOneBy(['usernameCanonical' => Account::canonical($account->username())])) {
+            throw new AccountExists();
+        }
+        try {
+            $this->entityManager->wrapInTransaction(function () use ($account, $audit): void {
+                $this->entityManager->persist($account);
+                $this->entityManager->flush();
+                $audit();
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            throw new AccountExists(previous: $e);
+        }
+    }
+
+    private static function checkPassword(#[\SensitiveParameter] string $password, string $username): void
+    {
+        $problem = PasswordPolicy::problem($password, $username);
+        if (null !== $problem) {
+            throw new \InvalidArgumentException($problem);
+        }
+    }
+}

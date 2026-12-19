@@ -315,6 +315,8 @@ Next steps (docs/ops/install-vm.md):
      (its open_basedir must include the directory of $ROOT_KEY)
   2. Install the web server config: $RELEASE/deploy/nginx/keystead-vm.conf
      (or deploy/apache/keystead.conf) and your TLS certificate.
-  3. Optionally set KEYSTEAD_HEALTH_URL and KEYSTEAD_UPDATE_MODE in $ENV_LOCAL.
-  4. Check for updates:  sudo -u $DEPLOY_USER $PHP_BIN $BASE/current/bin/console keystead:update --check
+  3. Set up the installation (platform administrator, first tenant):
+       sudo -u $DEPLOY_USER $PHP_BIN $BASE/current/bin/console keystead:setup
+  4. Optionally set KEYSTEAD_HEALTH_URL and KEYSTEAD_UPDATE_MODE in $ENV_LOCAL.
+  5. Check for updates:  sudo -u $DEPLOY_USER $PHP_BIN $BASE/current/bin/console keystead:update --check
 EOF

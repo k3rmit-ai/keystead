@@ -4,6 +4,32 @@ Tenant users sign in at `/login` as `DOMAIN\user`; platform administrators
 at `/platform/login` with their plain user name (ADR 0016). Directory users
 follow with milestone 0.4; until then all accounts are local.
 
+## First setup
+
+`keystead:setup` runs once on a new installation, interactively or fully
+by options:
+
+```sh
+printf '%s\n%s\n' "$PLATFORM_ADMIN_PASSWORD" "$TENANT_ADMIN_PASSWORD" \
+  | bin/console keystead:setup --no-interaction --admin-visibility=deny \
+      --platform-admin=admin --tenant-prefix=ACME --tenant-name="ACME GmbH" \
+      --tenant-admin=notfall --root-key-backed-up --passwords-stdin
+```
+
+1. **Root key backup:** interactively you type the first 8 characters of the
+   key from your offline copy, which proves the copy matches;
+   `--root-key-backed-up` skips the check for unattended setups.
+2. **Admin visibility default** (`allow` or `deny`): may tenant
+   administrators read all secrets of their tenant? It applies to new
+   tenants; `keystead:tenant:admin-visibility PREFIX allow|deny` changes it
+   for one tenant later (audited, command line only).
+3. **Platform administrator** and **first tenant** with its emergency
+   administrator (role `tenant_admin`).
+
+All input is checked before anything is written, and everything is written
+in one transaction. Both administrators receive a setup code for two-step
+verification. Running the setup again changes nothing.
+
 ## Create accounts
 
 ```sh

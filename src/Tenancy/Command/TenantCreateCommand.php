@@ -6,6 +6,7 @@ namespace Keystead\Tenancy\Command;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Keystead\Crypto\RootKey\RootKeyUnavailable;
+use Keystead\Shared\Settings\PlatformSettings;
 use Keystead\Tenancy\Domain\AdminVisibility;
 use Keystead\Tenancy\Domain\InvalidTenantPrefix;
 use Keystead\Tenancy\Domain\TenantPrefix;
@@ -26,6 +27,7 @@ final class TenantCreateCommand extends Command
     public function __construct(
         private readonly TenantRepository $tenants,
         private readonly TenantProvisioner $provisioner,
+        private readonly PlatformSettings $settings,
         private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
@@ -36,7 +38,7 @@ final class TenantCreateCommand extends Command
         $this
             ->addArgument('prefix', InputArgument::REQUIRED, 'Login prefix: the NetBIOS domain name in PREFIX\user (1-15 characters)')
             ->addArgument('name', InputArgument::REQUIRED, 'Display name')
-            ->addOption('admin-visibility', null, InputOption::VALUE_REQUIRED, 'Whether tenant admins can read all secrets: allow or deny', AdminVisibility::Deny->value)
+            ->addOption('admin-visibility', null, InputOption::VALUE_REQUIRED, 'Whether tenant admins can read all secrets: allow or deny (default: the installation default from keystead:setup, else deny)')
             ->setHelp(<<<'HELP'
                 Creates an active tenant and its first key. Users of the tenant sign in as
                 <info>PREFIX\username</info>. Needs the root key (docs/ops/keys.md).
@@ -56,7 +58,7 @@ final class TenantCreateCommand extends Command
 
             return Command::INVALID;
         }
-        $visibilityValue = $input->getOption('admin-visibility');
+        $visibilityValue = $input->getOption('admin-visibility') ?? $this->settings->get(PlatformSettings::ADMIN_VISIBILITY_DEFAULT) ?? AdminVisibility::Deny->value;
         $visibility = \is_string($visibilityValue) ? AdminVisibility::tryFrom($visibilityValue) : null;
         if (null === $visibility) {
             $output->writeln('<error>--admin-visibility must be "allow" or "deny".</error>');

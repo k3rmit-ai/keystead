@@ -6,7 +6,9 @@ namespace Keystead\Tenancy;
 
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Tenancy\Domain\AdminVisibility;
 use Keystead\Tenancy\Domain\Tenant;
+use Keystead\Tenancy\Event\TenantAdminVisibilityChanged;
 use Keystead\Tenancy\Event\TenantDeleted;
 use Keystead\Tenancy\Event\TenantDisabled;
 use Keystead\Tenancy\Event\TenantEnabled;
@@ -58,6 +60,28 @@ final readonly class TenantLifecycle
             $tenant->enable();
             $this->entityManager->flush();
             $this->events->dispatch(new TenantEnabled($tenant->id(), $tenant->prefix()));
+
+            return true;
+        });
+    }
+
+    /**
+     * Changes whether the tenant's administrators may read all secrets
+     * (ADR 0009). Command line only; audited in both chains.
+     *
+     * @return bool false when it already had that value
+     */
+    public function changeAdminVisibility(Tenant $tenant, AdminVisibility $visibility): bool
+    {
+        return $this->entityManager->wrapInTransaction(function () use ($tenant, $visibility): bool {
+            $this->entityManager->refresh($tenant, LockMode::PESSIMISTIC_WRITE);
+            $from = $tenant->adminVisibility();
+            if ($from === $visibility) {
+                return false;
+            }
+            $tenant->changeAdminVisibility($visibility);
+            $this->entityManager->flush();
+            $this->events->dispatch(new TenantAdminVisibilityChanged($tenant->id(), $tenant->prefix(), $from, $visibility));
 
             return true;
         });

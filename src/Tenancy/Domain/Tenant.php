@@ -85,6 +85,11 @@ class Tenant
         return $this->adminVisibility;
     }
 
+    public function changeAdminVisibility(AdminVisibility $visibility): void
+    {
+        $this->adminVisibility = $visibility;
+    }
+
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;

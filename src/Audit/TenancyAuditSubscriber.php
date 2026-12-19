@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keystead\Audit;
 
 use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Event\TenantAdminVisibilityChanged;
 use Keystead\Tenancy\Event\TenantCreated;
 use Keystead\Tenancy\Event\TenantDeleted;
 use Keystead\Tenancy\Event\TenantDisabled;
@@ -51,6 +52,16 @@ final readonly class TenancyAuditSubscriber
     public function onTenantEnabled(TenantEnabled $event): void
     {
         $this->trail->recordPlatformEvent('tenant.enabled', $this->actors->current(), ['prefix' => $event->prefix->value], 'tenant', $event->tenantId->value);
+    }
+
+    #[AsEventListener]
+    public function onAdminVisibilityChanged(TenantAdminVisibilityChanged $event): void
+    {
+        $context = ['prefix' => $event->prefix->value, 'from' => $event->from->value, 'to' => $event->to->value];
+        $actor = $this->actors->current();
+        $this->trail->recordPlatformEvent('tenant.admin_visibility_changed', $actor, $context, 'tenant', $event->tenantId->value);
+        // Tenant admins see it in their own chain as well.
+        $this->context->runAs($event->tenantId, fn () => $this->trail->recordTenantEvent('tenant.admin_visibility_changed', $actor, $context, 'tenant', $event->tenantId->value));
     }
 
     #[AsEventListener]

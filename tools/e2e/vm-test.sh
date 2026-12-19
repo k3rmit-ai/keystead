@@ -149,8 +149,15 @@ pass "install.sh installed 9.0.0 and migrated the database"
 [[ "$(stat -c '%a %U:%G' /etc/keystead/root.key)" == "640 root:keystead" ]] \
   || fail "root key mode/owner: $(stat -c '%a %U:%G' /etc/keystead/root.key)"
 grep -qE '^ks-root-v1:[A-Za-z0-9+/]{43}=$' /etc/keystead/root.key || fail "root key format"
-(cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:tenant:create E2E "E2E test" --no-interaction) >/dev/null \
-  || fail "tenant create as keystead-deploy"
+console_as() { local user="$1"; shift; (cd /tmp && runuser -u "$user" -- php "$base/current/bin/console" "$@"); }
+(umask 077; : >/tmp/setup.log)
+printf '%s\n%s\n' 'violet harbour lantern seven' 'quiet orchard kettle ninety' \
+  | console_as keystead-deploy keystead:setup --no-interaction --admin-visibility=deny --platform-admin=e2e-platform \
+      --tenant-prefix=E2E --tenant-name="E2E test" --root-key-backed-up --passwords-stdin >>/tmp/setup.log 2>&1 \
+  || { cat /tmp/setup.log; fail "keystead:setup as keystead-deploy"; }
+grep -q 'Keystead is set up' /tmp/setup.log || fail "setup summary"
+printf '%s\n' 'e2e user passphrase 42' | console_as keystead-deploy keystead:account:create 'E2E\e2e-user' --password-stdin --no-interaction >/dev/null \
+  || fail "account create"
 (cd /tmp && runuser -u keystead-web -- php "$base/current/bin/console" keystead:key:status --no-interaction) >/tmp/keys.log 2>&1 \
   || { cat /tmp/keys.log; fail "keystead-web cannot use the root key"; }
 pass "root key created (0640 root:keystead); tenant keys usable by deploy and web user"
@@ -176,6 +183,15 @@ for _ in $(seq 1 30); do [[ "$(status /health)" == 200 ]] && break; sleep 1; don
 grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -m 10 "http://$host/health")" == 301 ]] || fail "HTTP must redirect to HTTPS"
 pass "served by nginx + PHP-FPM over TLS"
+jar=/tmp/e2e-cookies
+token="$(curl -s -m 10 -c "$jar" -b "$jar" "$url/login" | sed -n 's/.*name="_csrf_token" value="\([^"]*\)".*/\1/p' | head -n 1)"
+[[ -n "$token" ]] || fail "login page has no CSRF token"
+result="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" \
+  --data-urlencode '_username=E2E\e2e-user' --data-urlencode '_password=e2e user passphrase 42' \
+  --data-urlencode "_csrf_token=$token" "$url/login")"
+[[ "$result" == "302 $url/" ]] || fail "sign-in through nginx: $result"
+grep -q 'e2e-user' <<<"$(curl -s -m 10 -b "$jar" "$url/")" || fail "signed-in start page"
+pass "keystead:setup ran; a tenant user signs in through nginx + PHP-FPM"
 (cd /tmp && runuser -u keystead-web -- php "$base/current/bin/console" messenger:consume async --time-limit=3 --no-interaction) \
   >/tmp/worker.log 2>&1 || { cat /tmp/worker.log; fail "the worker cannot consume the queue as keystead-web"; }
 pass "background worker runs as keystead-web"

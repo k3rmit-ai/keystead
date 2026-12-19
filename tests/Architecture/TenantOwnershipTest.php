@@ -36,6 +36,7 @@ final class TenantOwnershipTest extends KernelTestCase
         'platform_audit_events',       // the platform's own audit chain
         'audit_chain_heads',           // one row per chain; tenant rows cascade with the tenant
         'platform_admins',             // platform administrators belong to no tenant
+        'platform_settings',           // installation-wide settings
     ];
 
     public function testEveryEntityIsTenantOwnedOrListedAsGlobal(): void

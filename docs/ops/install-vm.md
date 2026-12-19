@@ -227,6 +227,20 @@ Settings go into `/srv/keystead/shared/config/.env.local` (owned by
 Setting `KEYSTEAD_HEALTH_URL` is strongly recommended: a release that does
 not answer `/health` after the switch is rolled back automatically.
 
+## 7. Set up
+
+Once nginx (or Apache) serves the site, set up the installation:
+
+```sh
+sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:setup
+```
+
+It checks your offline copy of the root key, asks for the installation
+default of admin visibility (ADR 0009), and creates the platform
+administrator, the first tenant and that tenant's emergency administrator.
+Both administrators get a one-time setup code for two-step verification.
+See [accounts.md](accounts.md#first-setup) for unattended setups.
+
 ## Updating
 
 Always run update commands as `keystead-deploy`, never as root or the web

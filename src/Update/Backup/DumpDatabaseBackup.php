@@ -12,7 +12,7 @@ use Keystead\Shared\Database\DatabaseParameters;
  * Pre-migration backup with the database's own dump tools (ADR 0006).
  *
  * MySQL/MariaDB: mariadb-dump (or mysqldump) and the mariadb/mysql client.
- * PostgreSQL: pg_dump in custom format and pg_restore.
+ * PostgreSQL: pg_dump in custom format, pg_restore and psql.
  *
  * Credentials reach the tools through a 0600 file that exists only while
  * the tool runs, never through the command line. Backups are written
@@ -124,7 +124,7 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
         $parameters = $this->parameters();
 
         // Check that the backup is usable before anything is dropped.
-        $tools = DatabaseFamily::PostgreSql === $parameters->family ? [$this->tool(['pg_restore'])] : [$this->tool(['mariadb', 'mysql'])];
+        $tools = DatabaseFamily::PostgreSql === $parameters->family ? [$this->tool(['pg_restore']), $this->tool(['psql'])] : [$this->tool(['mariadb', 'mysql'])];
         if (0 === (int) filesize($handle)) {
             throw new BackupFailed('The database backup is empty: '.basename($handle));
         }
@@ -138,10 +138,7 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
             $this->dropAll($parameters->family);
             $this->withCredentials($parameters, \dirname($handle), function (string $credentials) use ($parameters, $handle, $tools, $list): void {
                 if (null !== $list) {
-                    $this->tools->run([
-                        $tools[0], '--no-owner', '--no-privileges', '--single-transaction', '--exit-on-error', '--no-password',
-                        '--use-list='.$list, ...$this->pgConnectionArguments($parameters), $handle,
-                    ], $this->pgEnvironment($parameters, $credentials), null, $this->timeoutSeconds);
+                    $this->restorePostgreSql($parameters, $credentials, $handle, $list, $tools[0], $tools[1]);
 
                     return;
                 }
@@ -155,6 +152,52 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
             if (null !== $list && is_file($list)) {
                 unlink($list);
             }
+        }
+    }
+
+    /**
+     * pg_restore writes an SQL script, which psql applies in one
+     * transaction. Going through a script lets us drop
+     * "SET transaction_timeout", which pg_restore 17+ emits unconditionally
+     * and PostgreSQL 16 rejects.
+     */
+    private function restorePostgreSql(DatabaseParameters $parameters, string $credentials, string $handle, string $list, string $pgRestore, string $psql): void
+    {
+        $script = \dirname($handle).'/.restore-'.bin2hex(random_bytes(8)).'.sql';
+        $filtered = $script.'.filtered';
+        try {
+            $this->tools->run([$pgRestore, '--no-owner', '--no-privileges', '--use-list='.$list, '--file='.$script, $handle], [], null, $this->timeoutSeconds);
+            self::filterScript($script, $filtered);
+            $this->tools->run([
+                $psql, '--no-password', '--quiet', '--no-psqlrc', '--single-transaction', '--set=ON_ERROR_STOP=1',
+                '--file='.$filtered, ...$this->pgConnectionArguments($parameters),
+            ], $this->pgEnvironment($parameters, $credentials), null, $this->timeoutSeconds);
+        } finally {
+            foreach ([$script, $filtered] as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+        }
+    }
+
+    private static function filterScript(string $source, string $target): void
+    {
+        $in = fopen($source, 'r');
+        $out = fopen($target, 'x');
+        if (false === $in || false === $out) {
+            throw new BackupFailed('Cannot prepare the restore script.');
+        }
+        chmod($target, 0o600);
+        try {
+            while (false !== ($line = fgets($in))) {
+                if (!str_starts_with($line, 'SET transaction_timeout')) {
+                    fwrite($out, $line);
+                }
+            }
+        } finally {
+            fclose($in);
+            fclose($out);
         }
     }
 
@@ -389,7 +432,7 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
     private function requiredTools(DatabaseFamily $family): array
     {
         return DatabaseFamily::PostgreSql === $family
-            ? [['pg_dump'], ['pg_restore']]
+            ? [['pg_dump'], ['pg_restore'], ['psql']]
             : [['mariadb-dump', 'mysqldump'], ['mariadb', 'mysql']];
     }
 

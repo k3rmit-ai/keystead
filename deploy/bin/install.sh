@@ -153,8 +153,8 @@ case "$DATABASE_URL_VALUE" in
     ;;
   postgresql://*|postgres://*|pgsql://*)
     grep -qix pdo_pgsql <<<"$modules" || die "PHP extension pdo_pgsql is required for PostgreSQL"
-    if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
-      die "pg_dump and pg_restore are required for the pre-update backup (package postgresql-client)"
+    if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1 || ! command -v psql >/dev/null 2>&1; then
+      die "pg_dump, pg_restore and psql are required for the pre-update backup (package postgresql-client)"
     fi
     ;;
   *) die "unsupported database URL; use mysql:// or postgresql://" ;;

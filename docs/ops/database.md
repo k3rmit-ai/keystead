@@ -60,7 +60,7 @@ The tools must be installed on the Keystead server:
 | Database | Tools | Package |
 |---|---|---|
 | MariaDB, MySQL | `mariadb-dump` (or `mysqldump`) and `mariadb` (or `mysql`) | `mariadb-client` (Debian/Ubuntu), `mariadb` (RHEL family) |
-| PostgreSQL | `pg_dump` and `pg_restore`, **at least the server's major version** | `postgresql-client-<major>`; for newer servers from the [PostgreSQL repository (PGDG)](https://www.postgresql.org/download/linux/) |
+| PostgreSQL | `pg_dump`, `pg_restore` and `psql`, **at least the server's major version** | `postgresql-client-<major>`; for newer servers from the [PostgreSQL repository (PGDG)](https://www.postgresql.org/download/linux/) |
 
 The update preflight refuses to start when a tool is missing or `pg_dump` is
 older than the server.

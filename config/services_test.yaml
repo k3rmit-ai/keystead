@@ -6,3 +6,9 @@ services:
 
     Keystead\Tests\Fixtures\Tenancy\TenantProbeHandler:
         public: true
+
+    Keystead\Tests\Fixtures\Tenancy\SecretStore:
+        public: true
+
+parameters:
+    keystead.key_rotation_grace_seconds: 0

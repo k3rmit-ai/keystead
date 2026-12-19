@@ -146,6 +146,15 @@ echo "KEYSTEAD_HEALTH_URL=$url/health" >> "$base/shared/config/.env.local"
 [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "base migration did not run during installation"
 pass "install.sh installed 9.0.0 and migrated the database"
 
+[[ "$(stat -c '%a %U:%G' /etc/keystead/root.key)" == "640 root:keystead" ]] \
+  || fail "root key mode/owner: $(stat -c '%a %U:%G' /etc/keystead/root.key)"
+grep -qE '^ks-root-v1:[A-Za-z0-9+/]{43}=$' /etc/keystead/root.key || fail "root key format"
+(cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:tenant:create E2E "E2E test" --no-interaction) >/dev/null \
+  || fail "tenant create as keystead-deploy"
+(cd /tmp && runuser -u keystead-web -- php "$base/current/bin/console" keystead:key:status --no-interaction) >/tmp/keys.log 2>&1 \
+  || { cat /tmp/keys.log; fail "keystead-web cannot use the root key"; }
+pass "root key created (0640 root:keystead); tenant keys usable by deploy and web user"
+
 # --- PHP-FPM and nginx --------------------------------------------------------
 for dir in "${ini_dirs[@]}"; do
   cp "$base/current/deploy/php/keystead.ini" "$dir/99-keystead.ini"

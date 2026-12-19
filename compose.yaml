@@ -6,6 +6,8 @@ services:
       target: dev
     volumes:
       - ./:/app
+      # Development root key (a volume, so file modes are real on every host).
+      - dev-keys:/etc/keystead
     depends_on:
       database:
         condition: service_healthy
@@ -56,3 +58,4 @@ services:
 volumes:
   database-data:
   postgres-data:
+  dev-keys:

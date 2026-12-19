@@ -10,6 +10,19 @@ use Symfony\Component\Dotenv\Dotenv;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
+// A throwaway root key for the test run, in the container's own file system
+// (bind mounts from some hosts do not keep file modes). Set
+// KEYSTEAD_ROOT_KEY_FILE to use another file.
+if (!isset($_SERVER['KEYSTEAD_ROOT_KEY_FILE']) && false === getenv('KEYSTEAD_ROOT_KEY_FILE')) {
+    $rootKeyFile = sys_get_temp_dir().'/keystead-test-root-'.getmypid().'.key';
+    $previousUmask = umask(0o077);
+    file_put_contents($rootKeyFile, Keystead\Crypto\RootKey\RootKeyFile::line(Keystead\Crypto\SymmetricKey::generate())."\n");
+    umask($previousUmask);
+    chmod($rootKeyFile, 0o600);
+    register_shutdown_function(static fn () => @unlink($rootKeyFile));
+    $_SERVER['KEYSTEAD_ROOT_KEY_FILE'] = $_ENV['KEYSTEAD_ROOT_KEY_FILE'] = $rootKeyFile;
+}
+
 new Dotenv()->bootEnv(dirname(__DIR__).'/.env');
 
 // Bring the test database to the current schema once per run. Unit tests do

@@ -72,7 +72,8 @@ RUN set -eux; \
 
 ENV APP_ENV=prod \
     APP_DEBUG=0 \
-    KEYSTEAD_DEPLOYMENT=docker
+    KEYSTEAD_DEPLOYMENT=docker \
+    KEYSTEAD_ROOT_KEY_FILE=/run/secrets/root_key
 
 WORKDIR /app
 USER keystead

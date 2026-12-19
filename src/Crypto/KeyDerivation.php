@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Crypto;
+
+/**
+ * Derives independent subkeys from a master key (libsodium crypto_kdf,
+ * BLAKE2b). Each use has its own subkey id and 8-character context, so a
+ * subkey for one purpose is useless for any other.
+ */
+final class KeyDerivation
+{
+    /** Wraps tenant keys; derived from the root key. */
+    public const array TENANT_KEY_WRAPPING = [1, 'KSTenant'];
+
+    /**
+     * @param array{int, string} $purpose one of the constants above
+     */
+    public static function derive(SymmetricKey $master, array $purpose): SymmetricKey
+    {
+        [$id, $context] = $purpose;
+
+        return new SymmetricKey(sodium_crypto_kdf_derive_from_key(SymmetricKey::LENGTH, $id, $context, $master->bytes()));
+    }
+}

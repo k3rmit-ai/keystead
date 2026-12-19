@@ -7,13 +7,16 @@
 # updates restore the database), Ubuntu and AlmaLinux their PostgreSQL 16.
 #
 # Usage (as root inside the container):
-#   vm-test.sh <debian|ubuntu|almalinux> <install|full>
+#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade>
+#
+# "upgrade" installs v0.1.0-alpha.4 (as 8.0.0, without a database), follows
+# docs/ops/upgrade-0.2.md and updates to 9.0.0 with the old updater.
 #
 # Expects the test releases from build-test-releases.sh in /e2e/releases.
 set -euo pipefail
 
-distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full>}"
-mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full>}"
+distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade>}"
+mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade>}"
 releases=/e2e/releases
 base=/srv/keystead
 host=keystead.example.com
@@ -120,7 +123,46 @@ else
 fi
 echo "127.0.0.1 $host" >> /etc/hosts
 
+# --- upgrade from v0.1.0-alpha.4 (docs/ops/upgrade-0.2.md) --------------------
+if [[ "$mode" == upgrade ]]; then
+  legacy_work="$(mktemp -d)"
+  cp "$releases/legacy/"* "$legacy_work/"
+  (cd "$legacy_work" && tar -xzf keystead-8.0.0.tar.gz keystead-8.0.0/deploy)
+  minisign_bin="$(command -v minisign || true)"
+  [[ -n "$minisign_bin" ]] && mv "$minisign_bin" "$minisign_bin.off"
+  (unset KEYSTEAD_DATABASE_URL; bash "$legacy_work/keystead-8.0.0/deploy/bin/install.sh" \
+    --package "$legacy_work/keystead-8.0.0.tar.gz" --no-systemd --i-verified-manually >/dev/null)
+  [[ -n "$minisign_bin" ]] && mv "$minisign_bin.off" "$minisign_bin"
+  [[ "$(readlink "$base/current")" == */releases/8.0.0+* ]] || fail "alpha.4 not installed"
+  pass "v0.1.0-alpha.4 (8.0.0) installed without a database"
+
+  # Without the preparation the update is refused and rolled back.
+  if (cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:update \
+      --from-dir="$releases/base" --yes --no-interaction) >/tmp/upgrade-refused.log 2>&1; then
+    fail "update to 9.0.0 succeeded without DATABASE_URL"
+  fi
+  grep -q 'DATABASE_URL is not set' /tmp/upgrade-refused.log || { cat /tmp/upgrade-refused.log; fail "unexpected refusal"; }
+  [[ "$(readlink "$base/current")" == */releases/8.0.0+* ]] || fail "refused update did not keep 8.0.0"
+  pass "update without a database is refused and 8.0.0 keeps running"
+
+  # Step 2 of the guide: database URL. Step 3: root key.
+  printf "DATABASE_URL='%s'\n" "$db_url" >> "$base/shared/config/.env.local"
+  install -d -o root -g keystead -m 0750 /etc/keystead
+  (umask 027; printf 'ks-root-v1:%s\n' "$(php -r 'echo base64_encode(random_bytes(32));')" > /etc/keystead/root.key)
+  chgrp keystead /etc/keystead/root.key
+  chmod 0640 /etc/keystead/root.key
+
+  # Step 4: the old updater installs the new release.
+  (umask 0002 && cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:update \
+    --from-dir="$releases/base" --yes --no-interaction) >/tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; fail "update 8.0.0 -> 9.0.0"; }
+  [[ "$(readlink "$base/current")" == */releases/9.0.0+* ]] || fail "9.0.0 is not active after the update"
+  [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "migrations did not run during the update"
+  echo "KEYSTEAD_HEALTH_URL=$url/health" >> "$base/shared/config/.env.local"
+  pass "the alpha.4 updater installed 9.0.0 and migrated the new database"
+fi
+
 # --- installation -------------------------------------------------------------
+if [[ "$mode" != upgrade ]]; then
 work="$(mktemp -d)"
 cp "$releases/base/"* "$work/"
 (cd "$work" && tar -xzf keystead-9.0.0.tar.gz keystead-9.0.0/deploy)
@@ -145,6 +187,7 @@ bash "$installer" --package "$work/keystead-9.0.0.tar.gz" --no-systemd --i-verif
 echo "KEYSTEAD_HEALTH_URL=$url/health" >> "$base/shared/config/.env.local"
 [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "base migration did not run during installation"
 pass "install.sh installed 9.0.0 and migrated the database"
+fi
 
 [[ "$(stat -c '%a %U:%G' /etc/keystead/root.key)" == "640 root:keystead" ]] \
   || fail "root key mode/owner: $(stat -c '%a %U:%G' /etc/keystead/root.key)"
@@ -196,8 +239,8 @@ pass "keystead:setup ran; a tenant user signs in through nginx + PHP-FPM"
   >/tmp/worker.log 2>&1 || { cat /tmp/worker.log; fail "the worker cannot consume the queue as keystead-web"; }
 pass "background worker runs as keystead-web"
 
-if [[ "$mode" == install ]]; then
-  echo "OK: installation test on $distro"
+if [[ "$mode" == install || "$mode" == upgrade ]]; then
+  echo "OK: $mode test on $distro"
   exit 0
 fi
 

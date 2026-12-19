@@ -1,6 +1,11 @@
 {
   "min_upgrade_from": null,
-  "extensions_any_of": [["pdo_mysql", "pdo_pgsql"]],
-  "migrations": false,
-  "notes": ""
+  "extensions_any_of": [
+    [
+      "pdo_mysql",
+      "pdo_pgsql"
+    ]
+  ],
+  "migrations": true,
+  "notes": "Keystead 0.2 needs a database, the PHP extension dom and a root key. Prepare them before updating from 0.1: docs/ops/upgrade-0.2.md"
 }

@@ -97,7 +97,9 @@ case "$distro" in
     dnf -y -q module enable postgresql:16 >/dev/null
     dnf -y -q install postgresql-server postgresql >/dev/null
     runuser -u postgres -- initdb -D /var/lib/pgsql/data --auth-local=peer --auth-host=scram-sha-256 >/dev/null
-    runuser -u postgres -- pg_ctl -D /var/lib/pgsql/data -l /var/lib/pgsql/e2e.log -w start >/dev/null
+    install -d -o postgres -g postgres /run/postgresql  # normally created by systemd-tmpfiles
+    runuser -u postgres -- pg_ctl -D /var/lib/pgsql/data -l /var/lib/pgsql/e2e.log -w start >/dev/null \
+      || { cat /var/lib/pgsql/e2e.log >&2; fail "PostgreSQL start"; }
     pg_setup
     ;;
 esac

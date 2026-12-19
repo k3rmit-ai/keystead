@@ -21,8 +21,9 @@ fpm=$!
 nginx -c /etc/keystead/nginx.conf -g 'daemon off;' &
 web=$!
 
-stop() { kill -TERM "$fpm" "$web" 2>/dev/null || true; }
-trap stop TERM INT
+# Graceful shutdown: SIGQUIT lets PHP-FPM and nginx finish running requests.
+stop() { kill -QUIT "$fpm" "$web" 2>/dev/null || true; }
+trap stop TERM INT QUIT
 
 status=0
 wait -n "$fpm" "$web" || status=$?

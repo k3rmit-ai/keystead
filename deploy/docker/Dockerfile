@@ -69,6 +69,10 @@ USER keystead
 VOLUME ["/data"]
 EXPOSE 8080
 
+# The php-fpm base image uses SIGQUIT; the entrypoint expects SIGTERM and
+# shuts both processes down gracefully.
+STOPSIGNAL SIGTERM
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/health') === '{\"status\":\"ok\"}' ? 0 : 1);"]
 

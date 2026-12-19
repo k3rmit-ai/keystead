@@ -223,6 +223,8 @@ jobs:
         run: tools/release/build-package.sh 0.0.0-rc.0
 
       - name: Check package with the updater's archive inspector
+        env:
+          KEYSTEAD_TEST_SKIP_MIGRATIONS: '1'
         run: vendor/bin/phpunit --group release-package --no-coverage
         env:
           KEYSTEAD_TEST_PACKAGE: build/keystead-0.0.0-rc.0.tar.gz

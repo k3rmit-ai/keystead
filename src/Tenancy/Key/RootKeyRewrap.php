@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Keystead\Tenancy\Key;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Crypto\RootKey\RootKeyDependent;
 use Keystead\Crypto\RootKey\RootKeyProvider;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Event\TenantKeysRewrapped;
 use Keystead\Tenancy\TenantRepository;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Re-wraps every tenant key with the primary root key, one tenant per
- * transaction. Idempotent: run it again after an interruption.
+ * transaction, then everything else protected by a root key
+ * (RootKeyDependent). Idempotent: run it again after an interruption.
  */
 final readonly class RootKeyRewrap
 {
@@ -24,6 +27,9 @@ final readonly class RootKeyRewrap
         private TenantKeys $keys,
         private RootKeyProvider $rootKeys,
         private EventDispatcherInterface $events,
+        /** @var iterable<RootKeyDependent> */
+        #[AutowireIterator(RootKeyDependent::TAG)]
+        private iterable $dependents = [],
     ) {
     }
 
@@ -47,6 +53,10 @@ final readonly class RootKeyRewrap
 
                 return $count;
             }));
+        }
+
+        foreach ($this->dependents as $dependent) {
+            $rewrapped += $dependent->rewrapToPrimary();
         }
 
         return $rewrapped;

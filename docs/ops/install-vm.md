@@ -39,7 +39,7 @@ themselves.
 ## 1. Requirements
 
 - 64-bit Linux with systemd
-- PHP **8.4 or newer** (CLI and FPM) with `ctype`, `iconv`, `intl`, `sodium`,
+- PHP **8.4 or newer** (CLI and FPM) with `ctype`, `dom`, `iconv`, `intl`, `sodium`,
   `ldap`, `zip`, OPcache and `pdo_mysql` or `pdo_pgsql`
 - MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+, local or remote, and the
   matching **client tools** on the Keystead server for the pre-update backup
@@ -54,7 +54,7 @@ PHP 8.4 is included:
 
 ```sh
 apt install nginx minisign acl \
-  php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
+  php8.4-fpm php8.4-cli php8.4-intl php8.4-xml php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
 apt install mariadb-client        # or postgresql-client for PostgreSQL
 ```
 
@@ -74,7 +74,7 @@ add-apt-repository universe
 add-apt-repository ppa:ondrej/php
 apt update
 apt install nginx minisign acl \
-  php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
+  php8.4-fpm php8.4-cli php8.4-intl php8.4-xml php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
 ```
 
 Paths as for Debian. For the database, Ubuntu 24.04 ships PostgreSQL 16
@@ -91,7 +91,7 @@ dnf install epel-release
 dnf install https://rpms.remirepo.net/enterprise/remi-release-9.rpm
 dnf module reset php && dnf module enable php:remi-8.4
 dnf install nginx minisign acl \
-  php-fpm php-cli php-intl php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql
+  php-fpm php-cli php-intl php-xml php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql
 ```
 
 Database: EL 9 provides PostgreSQL 16 as a module

@@ -1,0 +1,321 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Identity\Security;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Identity\Account\Account;
+use Keystead\Identity\Account\AccountSecrets;
+use Keystead\Identity\Account\SecondFactorClaims;
+use Keystead\Identity\Password\PasswordHasher;
+use Keystead\Identity\Totp\RecoveryCodes;
+use Keystead\Identity\Totp\TotpVerifier;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
+use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
+use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
+use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface;
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
+
+/**
+ * Sign-in in two steps: password, then (if set up) a TOTP code or a
+ * recovery code.
+ *
+ * - Every attempt is rate-limited per login name and address and per address.
+ * - Unknown tenants or users cost the same password-hashing time as a wrong
+ *   password, and every failure shows the same message.
+ * - Failures count towards the account lockout; codes count too.
+ * - Between the steps only a short-lived marker in the (renewed) session
+ *   remembers which account passed the password step.
+ * - Successes and failures are audited.
+ */
+abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implements AuthenticationEntryPointInterface
+{
+    public const int SECOND_STEP_SECONDS = 300;
+    public const int SECOND_STEP_ATTEMPTS = 5;
+    private const int MAX_INPUT_BYTES = 1024;
+
+    private ?Account $authenticated = null;
+    private string $method = 'password';
+
+    public function __construct(
+        protected readonly EntityManagerInterface $entityManager,
+        protected readonly PasswordHasher $passwords,
+        private readonly TotpVerifier $totp,
+        private readonly AccountSecrets $secrets,
+        protected readonly ClockInterface $clock,
+        private readonly UrlGeneratorInterface $urls,
+        private readonly RateLimiterFactoryInterface $loginLimiter,
+        private readonly RateLimiterFactoryInterface $addressLimiter,
+        private readonly CsrfTokenManagerInterface $csrf,
+        private readonly SecondFactorClaims $claims,
+    ) {
+    }
+
+    /** Route names: login, second_factor, home, setup. */
+    abstract protected function route(string $name): string;
+
+    /** Finds the account for a typed login name (and selects its tenant). */
+    abstract protected function findAccount(string $login): ?Account;
+
+    /**
+     * @param array<string, mixed> $pending
+     */
+    abstract protected function loadPendingAccount(array $pending): ?Account;
+
+    /**
+     * @return array<string, mixed> what loadPendingAccount() needs
+     */
+    abstract protected function pendingData(Account $account): array;
+
+    abstract protected function identifier(Account $account): string;
+
+    /**
+     * @param array<string, scalar|null> $context
+     */
+    abstract protected function audit(string $action, ?Account $account, array $context = []): void;
+
+    public function supports(Request $request): bool
+    {
+        if (!$request->isMethod('POST')) {
+            return false;
+        }
+        $route = $request->attributes->get('_route');
+
+        return $route === $this->route('login') || $route === $this->route('second_factor');
+    }
+
+    public function authenticate(Request $request): Passport
+    {
+        return $request->attributes->get('_route') === $this->route('second_factor')
+            ? $this->secondStep($request)
+            : $this->firstStep($request);
+    }
+
+    public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
+    {
+        $account = $this->authenticated;
+        if (null !== $account) {
+            $this->entityManager->wrapInTransaction(function () use ($account): void {
+                $account->registerSuccess($this->clock->now());
+                $this->entityManager->flush();
+                $this->audit('login.succeeded', $account, ['method' => $this->method]);
+            });
+        }
+        $request->getSession()->remove($this->pendingKey());
+
+        $user = $token->getUser();
+        if ($user instanceof AuthenticatedAccount && $user->needsSecondFactorSetup()) {
+            return new RedirectResponse($this->urls->generate($this->route('setup')));
+        }
+
+        return new RedirectResponse($this->urls->generate($this->route('home')));
+    }
+
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    {
+        if ($exception instanceof SecondFactorRequired) {
+            return new RedirectResponse($this->urls->generate($this->route('second_factor')));
+        }
+        $session = $request->getSession();
+        if ($session instanceof FlashBagAwareSessionInterface) {
+            $session->getFlashBag()->set('login_error', [$exception->getMessageKey()]);
+        }
+        $back = $session->has($this->pendingKey()) ? 'second_factor' : 'login';
+
+        return new RedirectResponse($this->urls->generate($this->route($back)));
+    }
+
+    public function start(Request $request, ?AuthenticationException $authException = null): Response
+    {
+        return new RedirectResponse($this->urls->generate($this->route('login')));
+    }
+
+    private function firstStep(Request $request): Passport
+    {
+        // CSRF before anything else: a forged request must not create a
+        // pending second step or count towards a lockout.
+        $this->checkCsrf($request, 'authenticate');
+        $login = self::input($request, '_username');
+        $password = self::input($request, '_password');
+        $request->getSession()->set(SecurityRequestAttributes::LAST_USERNAME, mb_substr($login, 0, 300));
+        $request->getSession()->remove($this->pendingKey());
+        $this->throttle($request, Account::canonical(trim($login)));
+
+        $account = '' === $login ? null : $this->findAccount($login);
+        if (null === $account) {
+            $this->passwords->verifyDummy($password);
+            throw new LoginFailed();
+        }
+
+        $now = $this->clock->now();
+        $valid = $this->passwords->verify($account->passwordHash(), $password);
+        if ($account->isLocked($now)) {
+            // Rejected without counting: attempts during a lock must not extend it.
+            $this->reject($account, 'locked');
+        }
+        if (!$valid || !$account->isActive()) {
+            $this->fail($account, $valid ? 'disabled' : 'password');
+        }
+        if ($this->passwords->needsRehash($account->passwordHash())) {
+            $account->upgradePasswordHash($this->passwords->hash($password));
+            $this->entityManager->flush();
+        }
+
+        if ($account->hasSecondFactor()) {
+            $session = $request->getSession();
+            $session->migrate(true);
+            $session->set($this->pendingKey(), ['issued' => $now->getTimestamp(), 'attempts' => 0] + $this->pendingData($account));
+            throw new SecondFactorRequired();
+        }
+
+        return $this->passport($request, $account, 'password', 'authenticate');
+    }
+
+    private function secondStep(Request $request): Passport
+    {
+        $this->checkCsrf($request, 'login_second_factor');
+        $session = $request->getSession();
+        $stored = $session->get($this->pendingKey());
+        $now = $this->clock->now();
+        $pending = [];
+        foreach (\is_array($stored) ? $stored : [] as $key => $value) {
+            $pending[(string) $key] = $value;
+        }
+        $issued = $pending['issued'] ?? null;
+        $attempts = $pending['attempts'] ?? null;
+        if (!\is_int($issued) || !\is_int($attempts) || $now->getTimestamp() - $issued > self::SECOND_STEP_SECONDS) {
+            $session->remove($this->pendingKey());
+            throw new LoginFailed('login.error.expired');
+        }
+        $account = $this->loadPendingAccount($pending);
+        if (null === $account) {
+            $session->remove($this->pendingKey());
+            throw new LoginFailed('login.error.expired');
+        }
+        $this->throttle($request, 'account:'.$account->id());
+
+        if ($account->isLocked($now)) {
+            $this->reject($account, 'locked');
+        }
+        $code = self::input($request, '_code');
+        $method = 'totp';
+        $ok = false;
+        if ($account->isActive()) {
+            // Claimed atomically in the database: a code works only once,
+            // even for concurrent requests.
+            if (RecoveryCodes::looksLikeRecoveryCode($code)) {
+                $method = 'recovery_code';
+                $ok = $this->claims->claimRecoveryCode($account, RecoveryCodes::hash($account->id(), $code));
+            } else {
+                $secret = $this->secrets->totpSecret($account);
+                $step = null === $secret ? null : $this->totp->matchingStep($secret, $code);
+                $ok = null !== $step && $this->claims->claimTotpStep($account, $step);
+            }
+        }
+
+        if (!$ok) {
+            $pending['attempts'] = $attempts + 1;
+            if ($attempts + 1 >= self::SECOND_STEP_ATTEMPTS) {
+                $session->remove($this->pendingKey());
+            } else {
+                $session->set($this->pendingKey(), $pending);
+            }
+            $this->fail($account, 'second_factor');
+        }
+
+        if ('recovery_code' === $method) {
+            $this->audit('recovery_code.used', $account, ['remaining' => $account->remainingRecoveryCodes()]);
+        }
+
+        return $this->passport($request, $account, 'password+'.$method, 'login_second_factor');
+    }
+
+    /**
+     * @return never
+     */
+    private function fail(Account $account, string $reason): void
+    {
+        $locked = false;
+        $this->entityManager->wrapInTransaction(function () use ($account, $reason, &$locked): void {
+            $locked = $account->registerFailure($this->clock->now());
+            $this->entityManager->flush();
+            $this->audit('login.failed', $account, ['reason' => $reason, 'failed_logins' => $account->failedLogins()]);
+            if ($locked) {
+                $this->audit('account.locked', $account, ['until' => $account->lockedUntil()?->format(\DATE_ATOM)]);
+            }
+        });
+
+        throw new LoginFailed();
+    }
+
+    /**
+     * @return never
+     */
+    private function reject(Account $account, string $reason): void
+    {
+        $this->audit('login.failed', $account, ['reason' => $reason, 'failed_logins' => $account->failedLogins()]);
+
+        throw new LoginFailed();
+    }
+
+    private function checkCsrf(Request $request, string $id): void
+    {
+        if (!$this->csrf->isTokenValid(new CsrfToken($id, self::input($request, '_csrf_token')))) {
+            throw new LoginFailed('login.error.expired');
+        }
+    }
+
+    private function passport(Request $request, Account $account, string $method, string $csrfId): Passport
+    {
+        $this->authenticated = $account;
+        $this->method = $method;
+        $identifier = $this->identifier($account);
+
+        return new SelfValidatingPassport(
+            new UserBadge($identifier),
+            [new CsrfTokenBadge($csrfId, self::input($request, '_csrf_token'))],
+        );
+    }
+
+    private function throttle(Request $request, string $key): void
+    {
+        $address = (string) $request->getClientIp();
+        $perLogin = $this->loginLimiter->create($address.'|'.hash('sha256', $key))->consume();
+        $perAddress = $this->addressLimiter->create($address)->consume();
+        if (!$perLogin->isAccepted() || !$perAddress->isAccepted()) {
+            throw new LoginFailed('login.error.throttled');
+        }
+    }
+
+    protected function pendingKey(): string
+    {
+        return '_keystead_login_pending_'.static::class;
+    }
+
+    public function hasPendingSecondFactor(SessionInterface $session): bool
+    {
+        return \is_array($session->get($this->pendingKey()));
+    }
+
+    private static function input(Request $request, string $name): string
+    {
+        $value = $request->request->get($name, '');
+
+        return \is_string($value) ? substr($value, 0, self::MAX_INPUT_BYTES) : '';
+    }
+}

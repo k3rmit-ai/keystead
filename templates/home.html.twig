@@ -4,4 +4,9 @@
     <h1>{{ 'app.name'|trans }}</h1>
     <p>{{ 'app.tagline'|trans }}</p>
     <p role="status">{{ 'home.development_notice'|trans }}</p>
+    {% if app.user %}
+        {% include 'account/_logout.html.twig' %}
+    {% else %}
+        <p><a href="/login">{{ 'home.sign_in'|trans }}</a></p>
+    {% endif %}
 {% endblock %}

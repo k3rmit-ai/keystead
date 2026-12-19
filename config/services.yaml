@@ -20,6 +20,10 @@ parameters:
     # How long a retiring tenant key is kept after a rotation (seconds); longer
     # than any request or background job may hold a key.
     keystead.key_rotation_grace_seconds: 300
+    # Argon2id cost: 19 MiB, 3 iterations (above the OWASP baseline of
+    # 12 MiB with 3 iterations; Symfony's hasher requires >= 3 iterations).
+    keystead.password.memory_kib: 19456
+    keystead.password.iterations: 3
 
 services:
     # default configuration for services in *this* file
@@ -36,6 +40,9 @@ services:
             - '../src/Tenancy/Domain/'
             - '../src/Tenancy/Key/TenantKey.php'
             - '../src/Tenancy/Key/RotationResult.php'
+            - '../src/Identity/Account/Account.php'
+            - '../src/Identity/Account/TenantUser.php'
+            - '../src/Identity/Account/PlatformAdmin.php'
             # The updater is built by UpdaterFactory; only these parts are services.
             - '../src/Update/'
 

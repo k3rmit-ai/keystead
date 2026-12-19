@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Keystead\Tests\Integration\Security;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
 use Keystead\Crypto\RootKey\RootKeyFile;
 use Keystead\Crypto\RootKey\RootKeyProvider;
 use Keystead\Crypto\SymmetricKey;
+use Keystead\Identity\Account\TenantUser;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\TenantPrefix;
 use Keystead\Tenancy\TenantRepository;
 use Keystead\Tests\Fixtures\Tenancy\SecretStore;
+use Keystead\Tests\Support\AccountFixtures;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -74,7 +77,20 @@ final class NoSecretsAtRestTest extends KernelTestCase
         $this->console('keystead:audit:verify');
         $container->get(TenantContext::class)->runAs($tenant->id(), static fn () => self::assertSame(self::MARKER, $store->read('marker')));
 
-        $needles = [self::MARKER => 'plaintext marker', bin2hex(self::MARKER) => 'plaintext marker (hex)'];
+        // Accounts: password, TOTP secret and recovery codes.
+        $password = self::MARKER.'-password';
+        $tester = new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('keystead:account:create'));
+        $tester->setInputs([$password]);
+        self::assertSame(0, $tester->execute(['login' => $this->prefix.'\\scanner', '--password-stdin' => true]), $tester->getDisplay());
+        $user = $container->get(TenantContext::class)->runAs($tenant->id(), static fn () => $container->get(EntityManagerInterface::class)->getRepository(TenantUser::class)->findOneBy(['usernameCanonical' => 'scanner']));
+        self::assertInstanceOf(TenantUser::class, $user);
+        [$totpSecret, $recoveryCodes] = new AccountFixtures($container)->enableTotp($user, $tenant);
+
+        $needles = [self::MARKER => 'plaintext marker', bin2hex(self::MARKER) => 'plaintext marker (hex)', $totpSecret => 'TOTP secret'];
+        foreach ($recoveryCodes as $code) {
+            $needles[$code] = 'recovery code';
+            $needles[str_replace('-', '', $code)] = 'recovery code';
+        }
         foreach (explode("\n", $rootLines) as $line) {
             if (str_starts_with($line, RootKeyFile::PREFIX)) {
                 $base64 = substr($line, \strlen(RootKeyFile::PREFIX));

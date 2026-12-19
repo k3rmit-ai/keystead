@@ -10,10 +10,11 @@ Recorded so far:
 | Chain | Events |
 |---|---|
 | platform | `tenant.created`, `tenant.disabled`, `tenant.enabled`, `tenant.deleted` |
-| tenant | `tenant.created`, `tenant_key.rotated`, `tenant_key.deleted`, `tenant_key.rewrapped` |
+| platform | `platform_admin.created`, `platform_admin.login.succeeded`, `platform_admin.login.failed`, `platform_admin.account.locked`, `platform_admin.second_factor.enabled`, `platform_admin.logout`, … |
+| tenant | `tenant.created`, `tenant_key.rotated`, `tenant_key.deleted`, `tenant_key.rewrapped`, `account.created`, `login.succeeded`, `login.failed`, `account.locked`, `recovery_code.used`, `second_factor.enabled`, `account.unlocked`, `account.second_factor.reset`, `session.logout` |
 
-Sign-ins, secret access and permission changes follow with the features
-that cause them.
+Secret access and permission changes follow with the features that cause
+them.
 
 ## Verify
 

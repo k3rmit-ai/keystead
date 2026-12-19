@@ -14,3 +14,6 @@ services:
 
 parameters:
     keystead.key_rotation_grace_seconds: 0
+    # Fast hashing for tests only.
+    keystead.password.memory_kib: 64
+    keystead.password.iterations: 3

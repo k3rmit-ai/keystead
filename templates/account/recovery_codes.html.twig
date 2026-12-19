@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'recovery.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'recovery.title'|trans }}</h1>
+    <p role="status">{{ 'recovery.intro'|trans }}</p>
+    <ol class="recovery-codes">
+        {% for code in codes %}
+            <li><code>{{ code }}</code></li>
+        {% endfor %}
+    </ol>
+    {% if area == 'platform' %}
+        <p><a href="/platform">{{ 'recovery.done'|trans }}</a></p>
+    {% else %}
+        <p><a href="/">{{ 'recovery.done'|trans }}</a></p>
+    {% endif %}
+{% endblock %}

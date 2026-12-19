@@ -44,7 +44,7 @@ case "$distro" in
       apt-get update -qq
     fi
     apt-get install -y -qq --no-install-recommends \
-      php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql \
+      php8.4-fpm php8.4-cli php8.4-intl php8.4-xml php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql \
       nginx minisign acl openssl ca-certificates curl procps util-linux >/dev/null
     fpm_bin=php-fpm8.4
     pool_dir=/etc/php/8.4/fpm/pool.d
@@ -56,7 +56,7 @@ case "$distro" in
     dnf -y -q install "https://rpms.remirepo.net/enterprise/remi-release-9.rpm" >/dev/null
     dnf -y -q module reset php >/dev/null
     dnf -y -q module enable php:remi-8.4 >/dev/null
-    dnf -y -q install php-fpm php-cli php-intl php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql \
+    dnf -y -q install php-fpm php-cli php-intl php-xml php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql \
       nginx minisign acl openssl tar gzip procps-ng util-linux findutils >/dev/null
     rm -f /etc/php-fpm.d/www.conf
     fpm_bin=php-fpm

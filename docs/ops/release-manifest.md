@@ -16,7 +16,7 @@ updater only trusts it after verifying the signature.
   "released_at": "2026-12-18T20:59:49Z",
   "requirements": {
     "php": { "min": "8.4.0" },
-    "extensions": ["ctype", "iconv", "intl", "sodium"],
+    "extensions": ["ctype", "dom", "iconv", "intl", "sodium"],
     "extensions_any_of": [["pdo_mysql", "pdo_pgsql"]],
     "disk_bytes": 33547086
   },

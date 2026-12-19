@@ -2,8 +2,17 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
-    # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    # Started only when read or written. Cookie: HttpOnly, SameSite=Lax,
+    # Secure over HTTPS; idle and absolute timeouts are enforced by
+    # Keystead\Identity\Security\SessionGuard.
+    session:
+        name: keystead_session
+        cookie_httponly: true
+        cookie_samesite: lax
+        cookie_secure: auto
+        gc_maxlifetime: 43200
+
+    csrf_protection: true
 
     # Behind a TLS-terminating reverse proxy (e.g. Docker), list its address or
     # network in TRUSTED_PROXIES. Forwarded headers from anyone else are ignored.

@@ -14,6 +14,9 @@ final class KeyDerivation
     /** Wraps tenant keys; derived from the root key. */
     public const array TENANT_KEY_WRAPPING = [1, 'KSTenant'];
 
+    /** Encrypts platform-level secrets; derived from the root key. */
+    public const array PLATFORM_SECRETS = [2, 'KSPlatfm'];
+
     /**
      * @param array{int, string} $purpose one of the constants above
      */

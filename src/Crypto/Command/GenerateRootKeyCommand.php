@@ -56,10 +56,13 @@ final class GenerateRootKeyCommand extends Command
 
         $key = new RootKey(SymmetricKey::generate());
         $line = RootKeyFile::line($key->key);
-        $written = fwrite($handle, "# Keystead root key. Keep an offline copy; without it all data is lost.\n".$line."\n");
+        $contents = "# Keystead root key. Keep an offline copy; without it all data is lost.\n".$line."\n";
         sodium_memzero($line);
+        $written = fwrite($handle, $contents);
+        $complete = \strlen($contents) === $written && fflush($handle);
+        sodium_memzero($contents);
         fclose($handle);
-        if (false === $written) {
+        if (!$complete) {
             @unlink($path);
             $output->writeln(\sprintf('<error>Writing %s failed.</error>', $path));
 

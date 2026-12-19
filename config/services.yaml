@@ -17,6 +17,9 @@ parameters:
     env(KEYSTEAD_DEPLOYMENT): 'vm'
     # Root key file (docs/ops/keys.md). Docker images set /run/secrets/root_key.
     env(KEYSTEAD_ROOT_KEY_FILE): '/etc/keystead/root.key'
+    # How long a retiring tenant key is kept after a rotation (seconds); longer
+    # than any request or background job may hold a key.
+    keystead.key_rotation_grace_seconds: 300
 
 services:
     # default configuration for services in *this* file

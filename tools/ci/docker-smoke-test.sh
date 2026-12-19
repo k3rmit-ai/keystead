@@ -59,6 +59,9 @@ fi
 if docker run --rm --read-only --tmpfs /tmp -e "APP_SECRET=$secret" "$image" >/dev/null 2>&1; then
   fail "container started without DATABASE_URL"
 fi
+if docker run --rm --read-only --tmpfs /tmp -e "APP_SECRET=$secret" -e "DATABASE_URL=$database_url" "$image" >/dev/null 2>&1; then
+  fail "container started without a root key"
+fi
 
 echo "- migrate service backs up, migrates and is idempotent"
 first="$("${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --backup-dir=/data/backups --no-interaction 2>&1)" \

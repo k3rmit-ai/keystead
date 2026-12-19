@@ -21,6 +21,14 @@ if [[ $# -gt 0 ]]; then
   exec "$@"
 fi
 
+# The web server needs the root key (docs/ops/keys.md); fail early with a
+# clear message instead of on the first request that touches a secret.
+if [[ ! -r "${KEYSTEAD_ROOT_KEY_FILE:-}" ]]; then
+  echo "error: root key ${KEYSTEAD_ROOT_KEY_FILE:-} is missing or not readable by uid $(id -u)." >&2
+  echo "       Create root.key next to compose.yaml, owner 10001, mode 0400 (docs/ops/docker.md)." >&2
+  exit 1
+fi
+
 php-fpm --nodaemonize --fpm-config /etc/keystead/php-fpm.conf &
 fpm=$!
 nginx -c /etc/keystead/nginx.conf -g 'daemon off;' &

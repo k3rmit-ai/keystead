@@ -138,6 +138,33 @@ final class RootKeyTest extends TestCase
         self::assertFalse(new RootKeyProvider($this->dir.'/missing.key')->exists());
     }
 
+    public function testProviderFollowsSymlinksButChecksTheTarget(): void
+    {
+        $key = SymmetricKey::generate();
+        $target = $this->write(RootKeyFile::line($key), 0o600);
+        $link = $this->dir.'/link.key';
+        symlink($target, $link);
+        self::assertTrue(new RootKeyProvider($link)->ring()->primary()->key->equals($key));
+
+        chmod($target, 0o644);
+        $this->expectException(RootKeyUnavailable::class);
+        new RootKeyProvider($link)->ring();
+    }
+
+    public function testProviderRefusesFilesOfOtherUsers(): void
+    {
+        if (!\function_exists('posix_geteuid') || 0 !== posix_geteuid()) {
+            self::markTestSkipped('Needs root to give the file to another user.');
+        }
+        $path = $this->write(RootKeyFile::line(SymmetricKey::generate()), 0o600);
+        chown($path, 12345);
+        // Root is the process user here, so the file of uid 12345 is foreign.
+
+        $this->expectException(RootKeyUnavailable::class);
+        $this->expectExceptionMessage('must be owned by root');
+        new RootKeyProvider($path)->ring();
+    }
+
     public function testProviderRefusesOversizedFiles(): void
     {
         $provider = new RootKeyProvider($this->write(str_repeat('#', 70000), 0o600));

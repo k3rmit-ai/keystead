@@ -102,7 +102,9 @@ final class TenantKeys implements ResetInterface
 
         $entity = new TenantKey($tenant, $version, $wrapped, $root->id, $this->clock->now());
         $this->entityManager->persist($entity);
-        $this->cache[self::cacheKey($tenant, $version)] = $key;
+        // Not cached: the transaction may still roll back (for example when a
+        // concurrent rotation created the same version); the next use unwraps
+        // what was actually stored.
 
         return $entity;
     }
@@ -115,6 +117,7 @@ final class TenantKeys implements ResetInterface
      */
     public function rewrap(TenantKey $key): bool
     {
+        // unwrap() below also refuses another tenant's key.
         $root = $this->rootKeys->ring()->primary();
         if ($key->rootKeyId() === $root->id) {
             return false;
@@ -130,7 +133,7 @@ final class TenantKeys implements ResetInterface
 
     public function activeKey(): TenantKey
     {
-        $key = $this->entityManager->getRepository(TenantKey::class)->findOneBy(['state' => TenantKeyState::Active]);
+        $key = $this->entityManager->getRepository(TenantKey::class)->findOneBy(['state' => TenantKeyState::Active], ['version' => 'DESC']);
 
         return $key ?? throw new TenantKeyMissing('The tenant has no active key.');
     }
@@ -150,6 +153,19 @@ final class TenantKeys implements ResetInterface
         return $this->entityManager->getRepository(TenantKey::class)->findBy([], ['version' => 'ASC']);
     }
 
+    /**
+     * Unwraps $key without using the cache, to prove that the root key file
+     * and the stored key fit together.
+     *
+     * @throws RootKeyUnavailable
+     * @throws DecryptionFailed
+     */
+    public function verify(TenantKey $key): void
+    {
+        $this->forget($key);
+        $this->unwrap($key);
+    }
+
     public function forget(TenantKey $key): void
     {
         $cacheKey = self::cacheKey($key->tenantId(), $key->version());
@@ -167,6 +183,9 @@ final class TenantKeys implements ResetInterface
      */
     private function unwrap(TenantKey $key): SymmetricKey
     {
+        if (!$key->tenantId()->equals($this->context->current())) {
+            throw new TenantContextViolation('A tenant key is used only inside its tenant.');
+        }
         $cacheKey = self::cacheKey($key->tenantId(), $key->version());
         if (isset($this->cache[$cacheKey])) {
             return $this->cache[$cacheKey];

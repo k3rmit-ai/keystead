@@ -31,7 +31,13 @@ final class KeyRotateCommand extends Command
         $this
             ->addArgument('prefix', InputArgument::OPTIONAL, 'Login prefix of the tenant')
             ->addOption('all', null, InputOption::VALUE_NONE, 'Rotate the keys of all tenants')
-            ->setHelp('An interrupted rotation is finished by running the command again.');
+            ->addOption('no-wait', null, InputOption::VALUE_NONE, 'Do not wait for the grace period; run the command again later to delete the old key')
+            ->setHelp(<<<'HELP'
+                The old key is deleted after a grace period (default 5 minutes), because a
+                request or job may still be writing with it. The command waits for it unless
+                --no-wait is given. An interrupted rotation is finished by running the
+                command again.
+                HELP);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -51,8 +57,12 @@ final class KeyRotateCommand extends Command
         }
 
         $ids = array_map(static fn (Tenant $tenant): array => [$tenant->id(), $tenant->prefix()->value], $tenants);
+        $pending = [];
         foreach ($ids as [$id, $prefix]) {
             $result = $this->rotation->rotate($id);
+            if (!$result->finished()) {
+                $pending[] = [$id, $prefix];
+            }
             $this->logger->notice('Tenant key rotated', ['tenant' => $id->value, 'active_version' => $result->activeVersion, 'deleted_versions' => $result->deletedVersions]);
             $output->writeln(\sprintf(
                 '%s: %s key version %d, re-encrypted %d value(s), deleted version(s) %s.',
@@ -62,6 +72,17 @@ final class KeyRotateCommand extends Command
                 $result->reencrypted,
                 [] === $result->deletedVersions ? '-' : implode(', ', $result->deletedVersions),
             ));
+        }
+
+        if ([] !== $pending && true !== $input->getOption('no-wait')) {
+            $output->writeln(\sprintf('Waiting %d seconds before deleting the old key version(s)...', $result->graceSeconds));
+            sleep($result->graceSeconds + 1);
+            foreach ($pending as [$id, $prefix]) {
+                $result = $this->rotation->rotate($id);
+                $output->writeln(\sprintf('%s: deleted version(s) %s.', $prefix, [] === $result->deletedVersions ? '-' : implode(', ', $result->deletedVersions)));
+            }
+        } elseif ([] !== $pending) {
+            $output->writeln('Old key versions are kept for the grace period; run the command again afterwards to delete them.');
         }
 
         return Command::SUCCESS;

@@ -20,6 +20,8 @@ final class SecretStore implements TenantKeyDependent
     public const string TABLE = 'tenancy_fixture_secrets';
 
     public ?int $failAfterBatches = null;
+    /** Pretend to re-encrypt but change nothing. */
+    public bool $stuck = false;
     private int $batches = 0;
 
     public function __construct(
@@ -44,6 +46,27 @@ final class SecretStore implements TenantKeyDependent
     {
         $ciphertext = $this->keys->encrypt($plaintext, self::context($id));
         $this->connection->insert(self::TABLE, ['id' => $id, 'tenant_id' => $this->tenant(), 'key_version' => $this->keys->versionOf($ciphertext), 'ciphertext' => $ciphertext]);
+    }
+
+    /**
+     * The raw stored row, to replay it later (a writer that still used an
+     * old key).
+     *
+     * @return array<string, mixed>
+     */
+    public function raw(string $id): array
+    {
+        $row = $this->connection->fetchAssociative('SELECT * FROM '.self::TABLE.' WHERE id = ? AND tenant_id = ?', [$id, $this->tenant()]);
+
+        return false === $row ? throw new \RuntimeException('No such secret.') : $row;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    public function insertRaw(array $row): void
+    {
+        $this->connection->insert(self::TABLE, $row);
     }
 
     public function read(string $id): string
@@ -81,12 +104,18 @@ final class SecretStore implements TenantKeyDependent
             throw new \RuntimeException('Interrupted on purpose.');
         }
 
+        if ($this->stuck) {
+            return $limit;
+        }
+
         $rows = $this->connection->fetchAllAssociative('SELECT id, ciphertext FROM '.self::TABLE.' WHERE tenant_id = ? AND key_version = ? ORDER BY id LIMIT '.$limit, [$this->tenant(), $version]);
         foreach ($rows as $row) {
             $id = self::string($row['id'] ?? null);
-            $plaintext = $this->keys->decrypt(self::string($row['ciphertext'] ?? null), self::context($id));
+            $old = self::string($row['ciphertext'] ?? null);
+            $plaintext = $this->keys->decrypt($old, self::context($id));
             $ciphertext = $this->keys->encrypt($plaintext, self::context($id));
-            $this->connection->update(self::TABLE, ['ciphertext' => $ciphertext, 'key_version' => $this->keys->versionOf($ciphertext)], ['id' => $id, 'tenant_id' => $this->tenant()]);
+            // Compare-and-set: only if nobody changed the value meanwhile.
+            $this->connection->update(self::TABLE, ['ciphertext' => $ciphertext, 'key_version' => $this->keys->versionOf($ciphertext)], ['id' => $id, 'tenant_id' => $this->tenant(), 'ciphertext' => $old]);
         }
 
         return \count($rows);

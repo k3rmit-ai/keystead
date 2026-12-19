@@ -21,8 +21,9 @@ are comments:
 ks-root-v1:<base64 of 32 random bytes>
 ```
 
-Keystead refuses a file that others can read or that anyone but its owner
-can write (allowed: 0600, 0640, 0400, 0440).
+Keystead refuses a file that others can read, that anyone but its owner
+can write (allowed: 0600, 0640, 0400, 0440), or that belongs to anyone but
+root or the user Keystead runs as.
 
 - **VM:** `install.sh` creates it (owner `root`, group `keystead`, mode
   0640), so both the web user and the deploy user can read it. Another path
@@ -72,9 +73,13 @@ bin/console keystead:key:rotate PREFIX      # one tenant
 bin/console keystead:key:rotate --all       # every tenant
 ```
 
-A new key version becomes active, all of the tenant's data is re-encrypted
-in batches, then the old version is deleted. If the command is interrupted,
-data stays readable; run it again to finish.
+A new key version becomes active and all of the tenant's data is
+re-encrypted in batches. The old version is kept for a grace period of five
+minutes, because a request or job that started just before may still write
+with it; then the data is checked once more and the old version is deleted.
+The command waits for that; with `--no-wait` it leaves the old version and
+a later run deletes it. If the command is interrupted, data stays readable;
+run it again to finish.
 
 ## Deleting a tenant
 

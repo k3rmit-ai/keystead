@@ -13,6 +13,7 @@ use Keystead\Crypto\RootKey\RootKeyProvider;
 use Keystead\Crypto\RootKey\RootKeyUnavailable;
 use Keystead\Crypto\SymmetricKey;
 use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Context\TenantContextViolation;
 use Keystead\Tenancy\Domain\AdminVisibility;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\Domain\TenantPrefix;
@@ -29,6 +30,7 @@ use Keystead\Tests\Fixtures\Tenancy\SecretStore;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
 
 #[CoversClass(TenantKeys::class)]
@@ -194,6 +196,101 @@ final class TenantKeysTest extends KernelTestCase
         });
     }
 
+    /**
+     * A writer that picked the old key just before the rotation writes with
+     * it afterwards. The old key survives the grace period, and the value is
+     * re-encrypted before the key is deleted.
+     */
+    public function testWritesWithTheOldKeyDuringTheGracePeriodAreNotLost(): void
+    {
+        $tenant = $this->tenant();
+        $this->fill($tenant, 3);
+        $straggler = $this->context->runAs($tenant->id(), fn (): array => ['id' => 'late'] + $this->store->raw('1'));
+        $clock = new MockClock();
+        $rotation = $this->rotation($clock, 300);
+
+        $first = $rotation->rotate($tenant->id());
+        self::assertFalse($first->finished());
+        self::assertSame([1], $first->pendingVersions);
+        self::assertSame([], $first->deletedVersions);
+
+        // Same ciphertext under another id would not decrypt (the id is bound);
+        // store it as the late write of value 1 under its own id instead.
+        $this->context->runAs($tenant->id(), function () use ($straggler): void {
+            $this->connection->delete(SecretStore::TABLE, ['id' => '1', 'tenant_id' => $this->context->current()->value]);
+            $this->store->insertRaw(['id' => '1'] + $straggler);
+            self::assertSame([1 => 1, 2 => 2], $this->store->versions());
+        });
+
+        $clock->sleep(120);
+        self::assertSame([1], $rotation->rotate($tenant->id())->pendingVersions, 'still within the grace period');
+
+        $clock->sleep(200);
+        $done = $rotation->rotate($tenant->id());
+        self::assertTrue($done->finished());
+        self::assertSame([1], $done->deletedVersions);
+        $this->context->runAs($tenant->id(), function (): void {
+            self::assertSame([2 => 3], $this->store->versions());
+            self::assertSame('value 1', $this->store->read('1'));
+        });
+    }
+
+    public function testRotationStopsWhenADependentMakesNoProgress(): void
+    {
+        $tenant = $this->tenant();
+        $this->fill($tenant, 2);
+        $this->store->stuck = true;
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('made no progress');
+            self::getContainer()->get(TenantKeyRotation::class)->rotate($tenant->id());
+        } finally {
+            $this->store->stuck = false;
+        }
+    }
+
+    public function testKeyVersionsCannotBeSwapped(): void
+    {
+        $tenant = $this->tenant();
+        $this->fill($tenant, 1);
+        $this->rotation(new MockClock(), 300)->rotate($tenant->id());
+        $rows = $this->connection->fetchAllAssociative('SELECT version, wrapped_key FROM tenant_keys WHERE tenant_id = ? ORDER BY version', [$tenant->id()->value]);
+        self::assertCount(2, $rows);
+        foreach ([[0, 1], [1, 0]] as [$from, $to]) {
+            $this->connection->update('tenant_keys', ['wrapped_key' => $rows[$from]['wrapped_key'] ?? ''], ['tenant_id' => $tenant->id()->value, 'version' => $rows[$to]['version'] ?? 0]);
+        }
+        $this->keys->reset();
+
+        $this->expectException(DecryptionFailed::class);
+        $this->context->runAs($tenant->id(), fn (): string => $this->store->read('0'));
+    }
+
+    public function testAnotherTenantsKeyIsNeverUnwrapped(): void
+    {
+        [$a, $b] = [$this->tenant(), $this->tenant()];
+        $key = $this->context->runAs($a->id(), fn (): TenantKey => $this->keys->activeKey());
+
+        $this->expectException(TenantContextViolation::class);
+        $this->context->runAs($b->id(), fn () => $this->keys->verify($key));
+    }
+
+    public function testHealthCheckUnwrapsEveryKey(): void
+    {
+        $tenant = $this->tenant();
+        $healthy = self::getContainer()->get(KeyHealthCheck::class)->problems();
+        self::assertSame([], $healthy);
+
+        $other = $this->tenant();
+        $foreign = $this->connection->fetchOne('SELECT wrapped_key FROM tenant_keys WHERE tenant_id = ?', [$other->id()->value]);
+        $this->connection->update('tenant_keys', ['wrapped_key' => $foreign], ['tenant_id' => $tenant->id()->value]);
+        $this->keys->reset();
+
+        $problems = self::getContainer()->get(KeyHealthCheck::class)->problems();
+        self::assertCount(1, $problems);
+        self::assertStringContainsString('cannot be unwrapped', $problems[0]);
+    }
+
     public function testDataOfADeletedKeyVersionIsUnreadable(): void
     {
         $tenant = $this->tenant();
@@ -282,6 +379,11 @@ final class TenantKeysTest extends KernelTestCase
         );
 
         return $this->tenants[] = $tenant;
+    }
+
+    private function rotation(MockClock $clock, int $grace): TenantKeyRotation
+    {
+        return new TenantKeyRotation($this->em, $this->context, $this->keys, $clock, [$this->store], $grace);
     }
 
     private function fill(Tenant $tenant, int $count): void

@@ -217,24 +217,31 @@ fi
 [[ "$ROOT_KEY" != *"'"* && "$ROOT_KEY" != *$'\n'* && "$ROOT_KEY" != *" "* ]] || die "--root-key must not contain quotes, spaces or line breaks"
 if [[ -e "$ROOT_KEY" ]]; then
   info "Using the existing root key $ROOT_KEY"
+  [[ -f "$ROOT_KEY" && ! -L "$ROOT_KEY" ]] || die "$ROOT_KEY must be a regular file"
+  owner="$(stat -c '%u' "$ROOT_KEY")"
+  mode="$(stat -c '%a' "$ROOT_KEY")"
+  [[ "$owner" == 0 ]] || die "$ROOT_KEY must be owned by root (is uid $owner)"
+  [[ "$mode" =~ ^[46][04]0$ ]] || die "$ROOT_KEY has mode $mode; use 0640 (chmod 0640, chgrp $GROUP)"
+  chgrp "$GROUP" "$ROOT_KEY"
 else
   info "Creating the root key $ROOT_KEY"
   root_key_dir="$(dirname "$ROOT_KEY")"
   if [[ ! -d "$root_key_dir" ]]; then
     install -d -o root -g "$GROUP" -m 0750 "$root_key_dir"
   fi
-  (
-    umask 077
-    tmp_key="$(mktemp "$root_key_dir/.root-key-XXXXXX")"
-    {
-      echo "# Keystead root key. Keep an offline copy; without it all data is lost."
-      "$PHP_BIN" -r 'echo "ks-root-v1:", base64_encode(random_bytes(32)), PHP_EOL;'
-    } > "$tmp_key"
-    chown "root:$GROUP" "$tmp_key"
-    chmod 0640 "$tmp_key"
-    mv -n "$tmp_key" "$ROOT_KEY"
-  )
-  [[ -f "$ROOT_KEY" ]] || die "could not create $ROOT_KEY"
+  tmp_key="$(umask 077 && mktemp "$root_key_dir/.root-key-XXXXXX")"
+  trap 'rm -f "$tmp_key"' EXIT
+  {
+    echo "# Keystead root key. Keep an offline copy; without it all data is lost."
+    "$PHP_BIN" -r 'echo "ks-root-v1:", base64_encode(random_bytes(32)), PHP_EOL;'
+  } > "$tmp_key"
+  grep -qE '^ks-root-v1:[A-Za-z0-9+/]{43}=$' "$tmp_key" || die "generating the root key failed"
+  chown "root:$GROUP" "$tmp_key"
+  chmod 0640 "$tmp_key"
+  # ln fails if the target exists, so a concurrently created key is never replaced.
+  ln "$tmp_key" "$ROOT_KEY" || die "could not create $ROOT_KEY"
+  rm -f "$tmp_key"
+  trap - EXIT
 fi
 if [[ "$ROOT_KEY" != /etc/keystead/root.key ]] && ! grep -q '^KEYSTEAD_ROOT_KEY_FILE=' "$ENV_LOCAL"; then
   if [[ -s "$ENV_LOCAL" && -n "$(tail -c1 "$ENV_LOCAL")" ]]; then echo >> "$ENV_LOCAL"; fi

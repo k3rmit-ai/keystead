@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Keystead\Tenancy\Key;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\TenantId;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -15,10 +18,13 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * 1. In one transaction a new key version becomes active and the old one
  *    "retiring" (it still decrypts).
  * 2. Every TenantKeyDependent re-encrypts its data in batches.
- * 3. When nothing uses the retiring key any more, it is deleted.
+ * 3. The retiring key is deleted only after a grace period: a request or job
+ *    that picked the old key just before step 1 may still write with it.
+ *    After the grace period the dependents run once more, and the key is
+ *    deleted when, under a row lock, nothing uses it any more.
  *
- * Every step is safe to interrupt. Running the rotation again first finishes
- * an interrupted one instead of starting another.
+ * Every step is safe to interrupt. Running the rotation again continues an
+ * unfinished one instead of starting another.
  */
 final readonly class TenantKeyRotation
 {
@@ -26,16 +32,24 @@ final readonly class TenantKeyRotation
 
     /**
      * @param iterable<TenantKeyDependent> $dependents
+     * @param int                          $graceSeconds longer than any request or job may hold a key
      */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TenantContext $context,
         private TenantKeys $keys,
+        private ClockInterface $clock,
         #[AutowireIterator(TenantKeyDependent::TAG)]
         private iterable $dependents,
+        #[Autowire('%keystead.key_rotation_grace_seconds%')]
+        private int $graceSeconds = 300,
     ) {
     }
 
+    /**
+     * Starts or continues the rotation of $tenant's key. The result says
+     * whether the old key is gone or still within its grace period.
+     */
     public function rotate(TenantId $tenant): RotationResult
     {
         return $this->context->runAs($tenant, function () use ($tenant): RotationResult {
@@ -43,11 +57,12 @@ final readonly class TenantKeyRotation
             if (!$resumed) {
                 $this->entityManager->wrapInTransaction(function () use ($tenant): void {
                     $active = $this->keys->activeKey();
+                    $this->entityManager->lock($active, LockMode::PESSIMISTIC_WRITE);
                     $latest = $active->version();
                     foreach ($this->keys->all() as $key) {
                         $latest = max($latest, $key->version());
                     }
-                    $active->retire();
+                    $active->retire($this->clock->now());
                     $this->entityManager->flush();
                     $this->keys->createVersion($tenant, $latest + 1);
                 });
@@ -55,9 +70,17 @@ final readonly class TenantKeyRotation
 
             $reencrypted = 0;
             $deleted = [];
+            $pending = [];
             foreach ($this->retiring() as $old) {
                 $reencrypted += $this->reencryptAll($old->version());
+                if (!$this->graceOver($old)) {
+                    $pending[] = $old->version();
+                    continue;
+                }
+                // Stragglers written with the old key during the grace period.
+                $reencrypted += $this->reencryptAll($old->version());
                 $this->entityManager->wrapInTransaction(function () use ($old): void {
+                    $this->entityManager->lock($old, LockMode::PESSIMISTIC_WRITE);
                     foreach ($this->dependents as $dependent) {
                         if ($dependent->countUsing($old->version()) > 0) {
                             throw new \RuntimeException(\sprintf('Key version %d is still in use; run the rotation again.', $old->version()));
@@ -69,18 +92,30 @@ final readonly class TenantKeyRotation
                 $deleted[] = $old->version();
             }
 
-            return new RotationResult($this->keys->activeKey()->version(), $resumed, $reencrypted, $deleted);
+            return new RotationResult($this->keys->activeKey()->version(), $resumed, $reencrypted, $deleted, $pending, $this->graceSeconds);
         });
+    }
+
+    private function graceOver(TenantKey $key): bool
+    {
+        $retiredAt = $key->retiredAt() ?? $key->createdAt();
+
+        return $this->clock->now()->getTimestamp() - $retiredAt->getTimestamp() >= $this->graceSeconds;
     }
 
     private function reencryptAll(int $version): int
     {
         $total = 0;
         foreach ($this->dependents as $dependent) {
-            do {
-                $changed = $dependent->reencrypt($version, self::BATCH_SIZE);
-                $total += $changed;
-            } while ($changed > 0);
+            $remaining = $dependent->countUsing($version);
+            while ($remaining > 0) {
+                $total += $dependent->reencrypt($version, self::BATCH_SIZE);
+                $now = $dependent->countUsing($version);
+                if ($now >= $remaining) {
+                    throw new \RuntimeException(\sprintf('%s made no progress re-encrypting key version %d.', $dependent::class, $version));
+                }
+                $remaining = $now;
+            }
         }
 
         return $total;

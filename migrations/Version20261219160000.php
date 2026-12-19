@@ -29,6 +29,7 @@ final class Version20261219160000 extends AbstractMigration
         $table->addColumn('wrapped_key', Types::STRING, ['length' => 255]);
         $table->addColumn('root_key_id', Types::STRING, ['length' => 16]);
         $table->addColumn('created_at', Types::DATETIME_IMMUTABLE);
+        $table->addColumn('retired_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
         $table->setPrimaryKey(['id']);
         $table->addUniqueIndex(['tenant_id', 'version'], 'uniq_tenant_keys_version');
         $table->addForeignKeyConstraint('tenants', ['tenant_id'], ['id'], ['onDelete' => 'CASCADE'], 'fk_tenant_keys_tenant');

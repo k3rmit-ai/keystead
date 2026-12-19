@@ -25,8 +25,9 @@ that exist from 0.2: root key, tenant keys and the ciphertext format.
   prefixes. Data encrypted with a tenant key always includes the tenant ID,
   so ciphertexts cannot move between tenants, items, fields or versions.
 - **Root key file:** text, one `ks-root-v1:<base64>` line per key, primary
-  first. Refused unless private to its owner and group (at most 0640) and
-  owned outside the web root and database. Several keys allow rotating the
+  first. Refused unless it is a regular file owned by root or the process
+  user and private to owner and group (at most 0640); checks and reading use
+  the same file handle. It lives outside the web root and the database. Several keys allow rotating the
   root key online: new key first, `keystead:key:rewrap`, old key removed.
   It can be generated with `openssl`, so no Keystead code needs to run as
   root.
@@ -34,12 +35,18 @@ that exist from 0.2: root key, tenant keys and the ciphertext format.
   version, wrapped with a subkey of the root key and bound to tenant and
   version. Exactly one version is active; during a rotation the previous
   one is "retiring" and still decrypts. Rotation re-encrypts all data of
-  registered `TenantKeyDependent`s in batches, then deletes the old version;
-  an interrupted rotation is finished by running it again. Each row records
+  registered `TenantKeyDependent`s in batches. The old version is deleted
+  only after a grace period (default 300 s, longer than any request or job
+  may hold a key), a final re-encryption pass and a recount under a row
+  lock, so a writer that picked the old key just before the switch loses
+  nothing. Dependents derive the stored version from the ciphertext and
+  update with compare-and-set; rotation stops when a dependent makes no
+  progress. An interrupted rotation is finished by running it again. Each row records
   which root key wraps it, so a missing root key is reported by ID.
 - **Operations:** `keystead:key:generate-root`, `keystead:key:status`,
   `keystead:key:rotate`, `keystead:key:rewrap`. `keystead:release:health`
-  fails when tenant keys exist that the root key file cannot unwrap.
+  unwraps every stored tenant key and fails when one cannot be unwrapped or
+  a tenant does not have exactly one active key.
 - **Provisioning:** `install.sh` creates `/etc/keystead/root.key` (root,
   group `keystead`, 0640): both application users can read it, since the
   deploy user can change the code the web user runs anyway. Docker mounts it
@@ -63,7 +70,12 @@ but needs write access to the key store at runtime; we do not do that now.
 
 - Losing the root key loses all data. Setup and installation insist on an
   offline copy.
-- The server process can decrypt everything (accepted in ADR 0002).
+- The server process can decrypt everything (accepted in ADR 0002). The
+  deploy user can read the root key as well; it can already change the code
+  the web user runs, so this adds no new capability (residual risk noted for
+  ASVS V13 least privilege).
+- `state` and `root_key_id` in `tenant_keys` are not authenticated; changing
+  them can only make keys unavailable, which the health check reports.
 - Principal key pairs, item data keys and key shares follow in milestone
   0.3, when users, groups and items exist; they build on these primitives
   and register as `TenantKeyDependent` where they use tenant keys.

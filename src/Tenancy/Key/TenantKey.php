@@ -41,6 +41,9 @@ class TenantKey implements TenantOwned
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $retiredAt = null;
+
     public function __construct(TenantId $tenantId, int $version, string $wrappedKey, string $rootKeyId, \DateTimeImmutable $createdAt)
     {
         if ($version < 1) {
@@ -90,9 +93,15 @@ class TenantKey implements TenantOwned
         return $this->createdAt;
     }
 
-    public function retire(): void
+    public function retiredAt(): ?\DateTimeImmutable
+    {
+        return $this->retiredAt;
+    }
+
+    public function retire(\DateTimeImmutable $at): void
     {
         $this->state = TenantKeyState::Retiring;
+        $this->retiredAt = $at;
     }
 
     public function rewrap(string $wrappedKey, string $rootKeyId): void

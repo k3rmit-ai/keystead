@@ -1,0 +1,41 @@
+# Keystead with Docker Compose. See docs/ops/docker.md.
+#
+#   cp .env.example .env   # set KEYSTEAD_VERSION and APP_SECRET
+#   docker compose up -d
+#
+# Updating: change KEYSTEAD_VERSION in .env, then
+#   docker compose pull && docker compose up -d
+
+x-keystead: &keystead
+  image: ghcr.io/k3rmit-ai/keystead:${KEYSTEAD_VERSION:?set KEYSTEAD_VERSION in .env}
+  env_file: .env
+  read_only: true
+  tmpfs:
+    - /tmp
+  volumes:
+    - keystead-data:/data
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  # Runs before every start of the app: backup and database migrations
+  # (from Phase 1). The app only starts when this succeeded.
+  migrate:
+    <<: *keystead
+    command: ["php", "bin/console", "keystead:release:prepare", "--no-warmup", "--no-interaction"]
+    restart: "no"
+
+  app:
+    <<: *keystead
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      # Bind to localhost; put a TLS-terminating reverse proxy in front.
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+volumes:
+  keystead-data:

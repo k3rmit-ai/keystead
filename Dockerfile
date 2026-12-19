@@ -26,7 +26,7 @@ FROM base AS dev
 
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends git $PHPIZE_DEPS; \
+    apt-get install -y --no-install-recommends git jq $PHPIZE_DEPS; \
     pecl install pcov; \
     docker-php-ext-enable pcov; \
     apt-get purge -y --auto-remove $PHPIZE_DEPS; \

@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.4...v0.2.0-alpha.1) (2026-12-19)
+
+
+### Features
+
+* **admin:** keystead:setup for new installations ([#25](https://github.com/k3rmit-ai/keystead/issues/25)) ([37764ce](https://github.com/k3rmit-ai/keystead/commit/37764ceadefd5d5110bc958bfa6a72ea0800ed1f))
+* **audit:** hash-chained audit log per tenant and for the platform ([#23](https://github.com/k3rmit-ai/keystead/issues/23)) ([e132e53](https://github.com/k3rmit-ai/keystead/commit/e132e5342ee565cfd3e4484c262bab009932786f))
+* **crypto:** root key file, tenant keys, rotation and ciphertext format ([#22](https://github.com/k3rmit-ai/keystead/issues/22)) ([f6916d9](https://github.com/k3rmit-ai/keystead/commit/f6916d9b0a68f54c8e6f6557b32e4adf48057d65))
+* **identity:** local sign-in with TOTP, lockout and platform sign-in ([#24](https://github.com/k3rmit-ai/keystead/issues/24)) ([b52f384](https://github.com/k3rmit-ai/keystead/commit/b52f384a3b387798ee7d2dac09fefab327a3470e))
+* **tenancy:** tenants, tenant context and isolation in ORM and worker ([#21](https://github.com/k3rmit-ai/keystead/issues/21)) ([bd69a07](https://github.com/k3rmit-ai/keystead/commit/bd69a076e53fa9a44e714a58ae2107caf51a9350))
+* **ui:** frontend foundation with AssetMapper, Stimulus, Turbo and TypeScript ([#19](https://github.com/k3rmit-ai/keystead/issues/19)) ([9c43060](https://github.com/k3rmit-ai/keystead/commit/9c43060d74dcd8564cc9de8a7e7129516fbc3d0a))
+* **update:** background jobs with Messenger and a release-aware worker ([#20](https://github.com/k3rmit-ai/keystead/issues/20)) ([000df6d](https://github.com/k3rmit-ai/keystead/commit/000df6d9463f86a521b765f3f150b94dff3e2ec8))
+* **update:** database foundation with pre-migration backup and restore ([#17](https://github.com/k3rmit-ai/keystead/issues/17)) ([132cfd8](https://github.com/k3rmit-ai/keystead/commit/132cfd803a8bddcf1edd9d3c0dc68f9631bf6148))
+
+
+### Miscellaneous
+
+* release 0.2.0-alpha.1 ([#27](https://github.com/k3rmit-ai/keystead/issues/27)) ([a872306](https://github.com/k3rmit-ai/keystead/commit/a8723064892737db9693645c10684bca3d73f738))
+
 ## [0.1.0-alpha.4](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.3...v0.1.0-alpha.4) (2026-12-19)
 
 

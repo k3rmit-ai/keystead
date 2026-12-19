@@ -7,6 +7,8 @@ name: Publish release
 #   publish -> attaches the signature and publishes the release
 #   verify  -> downloads the published release and verifies it with the
 #              public key from the repository
+#   image   -> builds the container image from the same package, pushes it
+#              by digest and signs it with cosign; tags follow after publish
 # See docs/ops/signing.md and ADR 0007.
 
 on:
@@ -165,3 +167,130 @@ jobs:
           (cd dl && sha256sum --check --strict SHA256SUMS)
           test "$(jq -r .version dl/release-manifest.json)" = "$VERSION"
           test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "false"
+
+  # --- Container image (ghcr.io) ---------------------------------------------
+  # Built from the same package as the release, pushed by digest only (no tag)
+  # and signed with cosign (keyless, GitHub OIDC). Tags are added only after
+  # the release has been approved and published.
+
+  image:
+    name: Build and sign image
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: deploy/docker
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-unsigned
+          path: build
+
+      - name: Verify the package before building
+        working-directory: build
+        run: sha256sum --check --strict SHA256SUMS
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: build
+          file: deploy/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: |
+            VERSION=${{ needs.build.outputs.version }}
+            REVISION=${{ github.sha }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          provenance: mode=max
+          sbom: true
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the image
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+
+  image-tags:
+    name: Tag image
+    needs: [build, image, publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Add version tags
+        run: |
+          tags=(--tag "$IMAGE:$VERSION")
+          if [[ "$VERSION" != *-* ]]; then
+            tags+=(--tag "$IMAGE:${VERSION%.*}" --tag "$IMAGE:latest")
+          fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE@$DIGEST"
+
+  verify-image:
+    name: Verify published image
+    needs: [build, image-tags]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci
+          persist-credentials: false
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Verify the cosign signature
+        run: |
+          cosign verify "$IMAGE:$VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/publish-release.yml@refs/tags/v${VERSION}" \
+            > /dev/null
+
+      - name: Smoke test the published image
+        run: |
+          docker pull "$IMAGE:$VERSION"
+          tools/ci/docker-smoke-test.sh "$IMAGE:$VERSION"

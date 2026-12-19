@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Smoke test of a Keystead production image, run in CI for every pull request
+# and against every published image.
+#
+# Usage: tools/ci/docker-smoke-test.sh <image>
+set -euo pipefail
+
+image="${1:?usage: docker-smoke-test.sh <image>}"
+name="keystead-smoke-$$"
+volume="$name"
+port="${SMOKE_PORT:-18080}"
+secret="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+base_url="http://127.0.0.1:$port"
+run=(docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true
+  -v "$volume:/data" -e "APP_SECRET=$secret")
+
+fail() {
+  echo "FAIL: $*" >&2
+  docker logs "$name" 2>&1 | tail -30 >&2 || true
+  exit 1
+}
+cleanup() {
+  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker volume rm -f "$volume" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+echo "- refuses to start without APP_SECRET"
+if docker run --rm --read-only --tmpfs /tmp "$image" >/dev/null 2>&1; then
+  fail "container started without APP_SECRET"
+fi
+
+echo "- migrate service succeeds"
+"${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --no-interaction >/dev/null \
+  || fail "migrate service failed"
+
+echo "- app starts and answers"
+"${run[@]}" -d --name "$name" -p "127.0.0.1:$port:8080" "$image" >/dev/null
+for _ in $(seq 1 60); do
+  curl -fsS -m 2 "$base_url/health" >/dev/null 2>&1 && break
+  sleep 1
+done
+[[ "$(curl -fsS -m 5 "$base_url/health")" == '{"status":"ok"}' ]] || fail "/health"
+page="$(curl -fsS -m 5 -H 'Accept-Language: de' "$base_url/")"
+grep -q 'Ihr selbst gehosteter Passwortmanager' <<<"$page" || fail "German start page"
+[[ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$base_url/index.php.bak")" == 404 ]] \
+  || fail "other PHP files must return 404"
+headers="$(curl -fsSI -m 5 "$base_url/")"
+grep -qi '^content-security-policy:' <<<"$headers" || fail "missing Content-Security-Policy"
+if grep -qi '^x-powered-by:' <<<"$headers"; then fail "X-Powered-By must not be sent"; fi
+
+echo "- runs as non-root and cannot modify code"
+[[ "$(docker exec "$name" id -u)" == 10001 ]] || fail "container must run as uid 10001"
+if docker exec "$name" touch /app/src/probe 2>/dev/null; then fail "code is writable"; fi
+docker exec "$name" touch /data/share/probe || fail "/data is not writable"
+
+echo "- updater only prints Docker instructions"
+updater="$(docker exec "$name" php bin/console keystead:update --check)"
+grep -q 'docker compose pull' <<<"$updater" || fail "updater must not patch a container"
+
+echo "- stops gracefully"
+docker stop -t 20 "$name" >/dev/null
+code="$(docker inspect -f '{{.State.ExitCode}}' "$name")"
+[[ "$code" == 143 || "$code" == 0 ]] || fail "exit code $code after SIGTERM"
+
+echo "OK: $image"

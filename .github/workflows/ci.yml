@@ -101,10 +101,10 @@ jobs:
           docker exec "$DB_CONTAINER" mariadb -uroot -pci-only-root -e \
             "CREATE DATABASE keystead_scratch; GRANT ALL PRIVILEGES ON keystead_scratch.* TO 'keystead'@'%';"
 
-      # Tests that run the dump tools need matching client versions; they run
-      # in the "Database" jobs inside the development image.
+      # The runner's preinstalled Oracle MySQL client (mysqldump) talks to
+      # MariaDB here, which also covers that tool combination.
       - name: Run PHPUnit
-        run: vendor/bin/phpunit --exclude-group database-tools --coverage-clover var/coverage.xml --log-junit var/junit.xml
+        run: vendor/bin/phpunit --coverage-clover var/coverage.xml --log-junit var/junit.xml
 
       - name: Enforce coverage minimum
         run: php tools/ci/coverage-check.php "$COVERAGE_MINIMUM"

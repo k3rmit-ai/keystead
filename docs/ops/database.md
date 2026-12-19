@@ -37,6 +37,8 @@ mysql://keystead:PASSWORD@127.0.0.1:3306/keystead?charset=utf8mb4
 postgresql://keystead:PASSWORD@127.0.0.1:5432/keystead?charset=utf8
 ```
 
+- Keep the `charset` parameter (`utf8mb4` for MySQL/MariaDB, `utf8` for
+  PostgreSQL); the install script adds it if it is missing.
 - URL-encode special characters in the password (`@` → `%40`, `/` → `%2F`,
   `:` → `%3A`, …). Quotes and line breaks are not accepted.
 - Optional: `serverVersion=11.8.2-MariaDB`, `serverVersion=8.4.0` or

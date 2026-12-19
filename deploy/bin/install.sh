@@ -136,6 +136,14 @@ elif [[ -z "$DATABASE_URL_VALUE" && -t 0 ]]; then
 fi
 [[ -n "$DATABASE_URL_VALUE" ]] || die "set KEYSTEAD_DATABASE_URL (see docs/ops/database.md)"
 [[ "$DATABASE_URL_VALUE" != *"'"* && "$DATABASE_URL_VALUE" != *$'\n'* ]] || die "the database URL must not contain quotes or line breaks (URL-encode them)"
+# Doctrine needs the charset in the URL (otherwise it must ask the server).
+if [[ "$DATABASE_URL_VALUE" != *charset=* ]]; then
+  case "$DATABASE_URL_VALUE" in
+    mysql://*|mariadb://*) charset=utf8mb4 ;;
+    *) charset=utf8 ;;
+  esac
+  [[ "$DATABASE_URL_VALUE" == *\?* ]] && DATABASE_URL_VALUE+="&charset=$charset" || DATABASE_URL_VALUE+="?charset=$charset"
+fi
 case "$DATABASE_URL_VALUE" in
   mysql://*|mariadb://*)
     grep -qix pdo_mysql <<<"$modules" || die "PHP extension pdo_mysql is required for MySQL/MariaDB"

@@ -118,11 +118,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build base image and check extensions
+      - name: Build development image
+        run: docker build --target dev --tag keystead-dev:ci .
+
+      - name: Build a release package inside the development image
         run: |
-          docker build --target base --tag keystead:ci .
-          docker run --rm keystead:ci php -m | grep -qiE '^sodium$'
-          docker run --rm keystead:ci php -r 'exit(ini_get("expose_php") ? 1 : 0);'
+          docker run --rm -v "$PWD:/app" -w /app keystead-dev:ci sh -c \
+            'git config --global --add safe.directory /app && composer install --no-interaction --no-progress && tools/release/build-package.sh 0.0.0-rc.0'
+
+      - name: Build the production image from the package
+        run: |
+          docker build -f deploy/docker/Dockerfile --build-arg VERSION=0.0.0-rc.0 \
+            --build-arg REVISION="$GITHUB_SHA" --tag keystead:ci build/
+
+      - name: Smoke test the production container
+        run: tools/ci/docker-smoke-test.sh keystead:ci
 
   package:
     name: Release package builds
@@ -173,7 +183,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint shell scripts
-        run: shellcheck deploy/bin/*.sh tools/release/*.sh
+        run: shellcheck deploy/bin/*.sh deploy/docker/*.sh tools/release/*.sh tools/ci/*.sh
 
       - name: Create a throwaway TLS certificate
         run: |
@@ -208,3 +218,10 @@ jobs:
               "deploy/systemd/$unit" > "$RUNNER_TEMP/units/$unit"
           done
           systemd-analyze verify "$RUNNER_TEMP/units/keystead-update.service" "$RUNNER_TEMP/units/keystead-update.timer"
+
+      - name: docker compose config
+        run: |
+          mkdir -p "$RUNNER_TEMP/compose"
+          cp deploy/docker/compose.yaml "$RUNNER_TEMP/compose/"
+          cp deploy/docker/.env.example "$RUNNER_TEMP/compose/.env"
+          docker compose --project-directory "$RUNNER_TEMP/compose" config --quiet

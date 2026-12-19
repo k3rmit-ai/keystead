@@ -5,8 +5,10 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
-    #esi: true
-    #fragments: true
+    # Behind a TLS-terminating reverse proxy (e.g. Docker), list its address or
+    # network in TRUSTED_PROXIES. Forwarded headers from anyone else are ignored.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
 
 when@test:
     framework:

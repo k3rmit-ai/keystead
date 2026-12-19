@@ -45,6 +45,15 @@ final class ReleaseCommandsTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->execute([]));
     }
 
+    public function testPrepareCanSkipTheCacheWarmup(): void
+    {
+        $application = new Application(self::bootKernel());
+        $tester = new CommandTester($application->find('keystead:release:prepare'));
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['--no-warmup' => true]));
+        self::assertStringContainsString('Cache warm-up skipped', $tester->getDisplay());
+    }
+
     public function testPrepareNeedsAnApplication(): void
     {
         self::assertSame(Command::FAILURE, new CommandTester(new ReleasePrepareCommand())->execute([]));

@@ -51,6 +51,9 @@ curl -fsSLO https://raw.githubusercontent.com/k3rmit-ai/keystead/main/deploy/doc
 curl -fsSL -o .env https://raw.githubusercontent.com/k3rmit-ai/keystead/main/deploy/docker/.env.example
 # edit .env: KEYSTEAD_VERSION, APP_SECRET (openssl rand -hex 32),
 # KEYSTEAD_DB_PASSWORD (openssl rand -hex 24), TRUSTED_PROXIES
+# root key, owned by the container user (keys.md); copy it offline:
+printf 'ks-root-v1:%s\n' "$(openssl rand -base64 32)" \
+  | sudo install -o 10001 -g 10001 -m 0400 /dev/stdin root.key
 docker compose up -d
 ```
 
@@ -68,7 +71,8 @@ The compose file runs these services:
 
 `migrate` and `app` run from the same image with `read_only`,
 `cap_drop: ALL` and `no-new-privileges`. Both refuse to start without
-`APP_SECRET` and `DATABASE_URL`.
+`APP_SECRET` and `DATABASE_URL`. The root key is mounted read-only as the
+Compose secret `root_key` (`/run/secrets/root_key`); see [keys.md](keys.md).
 
 ### Using an existing database server
 
@@ -134,4 +138,5 @@ database.
 Everything that must survive a container restart lives in the
 `keystead-data` volume (runtime data, sessions, pre-migration backups) and
 the database (`keystead-db` volume with the bundled MariaDB). Back up both
-regularly; the pre-migration backups do not replace that.
+regularly; the pre-migration backups do not replace that. Keep the root key
+(`root.key`) out of those backups and store an offline copy separately.

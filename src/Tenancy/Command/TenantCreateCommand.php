@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Keystead\Tenancy\Command;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Keystead\Crypto\RootKey\RootKeyUnavailable;
 use Keystead\Tenancy\Domain\AdminVisibility;
 use Keystead\Tenancy\Domain\InvalidTenantPrefix;
-use Keystead\Tenancy\Domain\Tenant;
-use Keystead\Tenancy\Domain\TenantId;
 use Keystead\Tenancy\Domain\TenantPrefix;
+use Keystead\Tenancy\TenantProvisioner;
 use Keystead\Tenancy\TenantRepository;
-use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -26,7 +25,7 @@ final class TenantCreateCommand extends Command
 {
     public function __construct(
         private readonly TenantRepository $tenants,
-        private readonly ClockInterface $clock,
+        private readonly TenantProvisioner $provisioner,
         private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
@@ -39,7 +38,8 @@ final class TenantCreateCommand extends Command
             ->addArgument('name', InputArgument::REQUIRED, 'Display name')
             ->addOption('admin-visibility', null, InputOption::VALUE_REQUIRED, 'Whether tenant admins can read all secrets: allow or deny', AdminVisibility::Deny->value)
             ->setHelp(<<<'HELP'
-                Creates an active tenant. Users of the tenant sign in as <info>PREFIX\username</info>.
+                Creates an active tenant and its first key. Users of the tenant sign in as
+                <info>PREFIX\username</info>. Needs the root key (docs/ops/keys.md).
 
                 <info>--admin-visibility=allow</info> gives the tenant's administrators read access to
                 every secret of the tenant (each access is audited). It can only be changed
@@ -70,15 +70,15 @@ final class TenantCreateCommand extends Command
         }
 
         try {
-            $tenant = new Tenant(TenantId::generate(), $prefix, self::stringArgument($input, 'name'), $visibility, $this->clock->now());
+            $tenant = $this->provisioner->create($prefix, self::stringArgument($input, 'name'), $visibility);
+        } catch (RootKeyUnavailable $e) {
+            $output->writeln('<error>'.$e->getMessage().'</error>');
+
+            return Command::FAILURE;
         } catch (\InvalidArgumentException $e) {
             $output->writeln('<error>'.$e->getMessage().'</error>');
 
             return Command::INVALID;
-        }
-
-        try {
-            $this->tenants->add($tenant);
         } catch (UniqueConstraintViolationException) {
             $output->writeln(\sprintf('<error>A tenant with prefix %s already exists.</error>', $prefix));
 

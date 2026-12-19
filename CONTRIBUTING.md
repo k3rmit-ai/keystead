@@ -35,6 +35,16 @@ builds need no Node.js. CI fails if `assets/build/` does not match the
 sources. Third-party modules come through the import map (`importmap.php`,
 `assets/vendor/`); do not load scripts from CDNs.
 
+## Root key in development
+
+Tests create a throwaway root key per run. To create tenants in the
+development environment, create its root key once (it lives in the
+`dev-keys` volume):
+
+```sh
+docker compose run --rm php bin/console keystead:key:generate-root --output=/etc/keystead/root.key
+```
+
 ## Database migrations
 
 Migrations must stay compatible with the previous release (expand/contract),

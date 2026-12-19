@@ -20,11 +20,11 @@ docker compose exec app php bin/console keystead:tenant:list
 
 | Command | Effect |
 |---|---|
-| `keystead:tenant:create PREFIX "Name" [--admin-visibility=deny\|allow]` | Creates an active tenant. |
+| `keystead:tenant:create PREFIX "Name" [--admin-visibility=deny\|allow]` | Creates an active tenant and its key (needs the root key, see [keys.md](keys.md)). |
 | `keystead:tenant:list` | Lists all tenants with status and admin visibility. |
 | `keystead:tenant:disable PREFIX` | Nobody of the tenant can sign in; its queued background jobs are rejected. Data is kept. |
 | `keystead:tenant:enable PREFIX` | Undoes `disable`. |
-| `keystead:tenant:delete PREFIX --confirm=PREFIX` | Deletes a **disabled** tenant permanently. |
+| `keystead:tenant:delete PREFIX --confirm=PREFIX` | Deletes a **disabled** tenant permanently, with its data and keys. |
 
 Prefixes have 1 to 15 characters (letters, digits, `.`, `-`, `_`, starting
 with a letter or digit), are unique and are compared without regard to

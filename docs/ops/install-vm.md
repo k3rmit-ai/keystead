@@ -141,7 +141,8 @@ It asks for the database URL (without echoing it; for unattended
 installations it reads `KEYSTEAD_DATABASE_URL` from the environment), checks
 the PHP extension and client tools for that database, creates the users and
 directories, writes `shared/config/.env.local` with a random `APP_SECRET`
-and the database URL, extracts and seals the release, lets it prepare itself
+and the database URL, creates the root key `/etc/keystead/root.key` unless it
+exists, extracts and seals the release, lets it prepare itself
 (including database migrations), switches `current` and enables the hourly
 `keystead-update.timer` and the `keystead-worker` service.
 
@@ -150,7 +151,11 @@ the database. It stops itself while an update runs and whenever `current`
 points to a new release; systemd starts it again from the new release, so
 the deploy user needs no right to restart services. Logs:
 `journalctl -u keystead-worker`.
-Run it with `--help` for options (`--base`, user names, `--no-systemd`).
+Run it with `--help` for options (`--base`, user names, `--root-key`,
+`--no-systemd`).
+
+**Copy `/etc/keystead/root.key` to an offline place now.** It is in no
+backup, and without it every stored secret is lost. See [keys.md](keys.md).
 
 ## 4. PHP-FPM
 
@@ -195,7 +200,8 @@ PHP picks up a new release quickly.
 ```sh
 semanage fcontext -a -t httpd_sys_content_t    "/srv/keystead(/.*)?"
 semanage fcontext -a -t httpd_sys_rw_content_t "/srv/keystead/shared/var(/.*)?"
-restorecon -Rv /srv/keystead
+semanage fcontext -a -t httpd_sys_content_t    "/etc/keystead(/.*)?"
+restorecon -Rv /srv/keystead /etc/keystead
 # database server over the network (and, later, directory servers):
 setsebool -P httpd_can_network_connect_db on
 setsebool -P httpd_can_network_connect on

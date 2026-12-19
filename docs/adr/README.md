@@ -19,3 +19,4 @@ that supersedes the old one.
 | [0011](0011-platform-baseline.md) | Platform baseline: PHP, Symfony and databases | Accepted |
 | [0012](0012-pre-migration-database-backup.md) | Pre-migration database backup with the databases' own dump tools | Accepted |
 | [0013](0013-tenant-isolation-in-the-orm.md) | Tenant isolation in the ORM and in background jobs | Accepted |
+| [0014](0014-key-management.md) | Key management: root key file, tenant keys and ciphertext format | Accepted |

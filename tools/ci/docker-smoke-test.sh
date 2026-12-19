@@ -15,8 +15,10 @@ secret="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 db_password="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 database_url="mysql://keystead:$db_password@$db:3306/keystead?charset=utf8mb4"
 base_url="http://127.0.0.1:$port"
+key_dir="$(mktemp -d)"
 run=(docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true
-  --network "$network" -v "$volume:/data" -e "APP_SECRET=$secret" -e "DATABASE_URL=$database_url")
+  --network "$network" -v "$volume:/data" -v "$key_dir/root_key:/run/secrets/root_key:ro"
+  -e "APP_SECRET=$secret" -e "DATABASE_URL=$database_url")
 
 fail() {
   echo "FAIL: $*" >&2
@@ -27,10 +29,20 @@ cleanup() {
   docker rm -f "$name" "$db" >/dev/null 2>&1 || true
   docker volume rm -f "$volume" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
+  rm -rf "$key_dir" 2>/dev/null || true
 }
 trap cleanup EXIT
 
 docker network create "$network" >/dev/null
+
+echo "- root key is created by the container user with mode 0600"
+# The documented host-side way needs root (install -o 10001); here the
+# container user writes it into a temporary directory instead.
+chmod 0777 "$key_dir"
+docker run --rm --read-only --tmpfs /tmp --user 10001 -v "$key_dir:/out" -e "APP_SECRET=$secret" -e "DATABASE_URL=$database_url" \
+  "$image" php bin/console keystead:key:generate-root --output=/out/root_key --no-interaction >/dev/null \
+  || fail "generate root key"
+[[ "$(stat -c '%a %u' "$key_dir/root_key")" == "600 10001" ]] || fail "root key mode/owner: $(stat -c '%a %u' "$key_dir/root_key")"
 docker run -d --name "$db" --network "$network" -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
   -e MARIADB_DATABASE=keystead -e MARIADB_USER=keystead -e "MARIADB_PASSWORD=$db_password" \
   "${SMOKE_DB_IMAGE:-mariadb:12.3}" >/dev/null
@@ -58,6 +70,16 @@ grep -q 'up to date' <<<"$second" || fail "second migrate run: $second"
   || fail "release health"
 "${run[@]}" --rm "$image" php bin/console messenger:consume async --time-limit=3 --no-interaction >/dev/null 2>&1 \
   || fail "worker cannot consume the queue"
+
+echo "- tenants get keys; rotation and key status work"
+"${run[@]}" --rm "$image" php bin/console keystead:tenant:create SMOKE "Smoke test" --no-interaction >/dev/null \
+  || fail "tenant create"
+rotation="$("${run[@]}" --rm "$image" php bin/console keystead:key:rotate SMOKE --no-interaction)" || fail "key rotation"
+grep -q 'active key version 2' <<<"$rotation" || fail "key rotation: $rotation"
+"${run[@]}" --rm "$image" php bin/console keystead:key:status --no-interaction >/dev/null \
+  || fail "key status"
+"${run[@]}" --rm "$image" php bin/console keystead:release:health --no-interaction >/dev/null \
+  || fail "release health with tenant keys"
 
 echo "- app starts and answers"
 "${run[@]}" -d --name "$name" -p "127.0.0.1:$port:8080" "$image" >/dev/null

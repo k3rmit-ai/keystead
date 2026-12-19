@@ -6,3 +6,6 @@ services:
 
     Keystead\Tests\Fixtures\Tenancy\TenantProbeHandler:
         public: true
+
+    Keystead\Tests\Fixtures\Tenancy\SecretStore:
+        public: true

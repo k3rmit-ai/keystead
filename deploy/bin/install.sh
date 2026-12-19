@@ -19,6 +19,9 @@
 #   --web-user NAME         PHP-FPM user (default keystead-web)
 #   --group NAME            shared group of both users (default keystead)
 #   --php PATH              PHP CLI binary (default: php from PATH)
+#   --root-key FILE         root key file (default /etc/keystead/root.key);
+#                           created if it does not exist. Back it up offline:
+#                           without it all data is lost (docs/ops/keys.md)
 #   --no-systemd            do not install the update timer
 #   --i-verified-manually   minisign is not available and the release was
 #                           verified by other means (see docs/ops/install-vm.md)
@@ -41,6 +44,7 @@ PHP_BIN="$(command -v php || true)"
 PACKAGE=""
 SYSTEMD=1
 VERIFIED_MANUALLY=0
+ROOT_KEY=/etc/keystead/root.key
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -54,6 +58,7 @@ while [[ $# -gt 0 ]]; do
     --web-user) WEB_USER="${2:?}"; shift 2 ;;
     --group) GROUP="${2:?}"; shift 2 ;;
     --php) PHP_BIN="${2:?}"; shift 2 ;;
+    --root-key) ROOT_KEY="${2:?}"; shift 2 ;;
     --no-systemd) SYSTEMD=0; shift ;;
     --i-verified-manually) VERIFIED_MANUALLY=1; shift ;;
     -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
@@ -204,6 +209,38 @@ if ! grep -q '^DATABASE_URL=.' "$ENV_LOCAL"; then
   printf "DATABASE_URL='%s'\n" "$DATABASE_URL_VALUE" >> "$ENV_LOCAL"
 fi
 
+# --- 4b. Root key -----------------------------------------------------------
+# Outside the installation directory, the database and its backups. Owner
+# root, readable by the group of the deploy and web users (both run the
+# application), writable by nobody else.
+[[ "$ROOT_KEY" == /* && "$ROOT_KEY" != "$BASE"/* ]] || die "--root-key must be an absolute path outside $BASE"
+[[ "$ROOT_KEY" != *"'"* && "$ROOT_KEY" != *$'\n'* && "$ROOT_KEY" != *" "* ]] || die "--root-key must not contain quotes, spaces or line breaks"
+if [[ -e "$ROOT_KEY" ]]; then
+  info "Using the existing root key $ROOT_KEY"
+else
+  info "Creating the root key $ROOT_KEY"
+  root_key_dir="$(dirname "$ROOT_KEY")"
+  if [[ ! -d "$root_key_dir" ]]; then
+    install -d -o root -g "$GROUP" -m 0750 "$root_key_dir"
+  fi
+  (
+    umask 077
+    tmp_key="$(mktemp "$root_key_dir/.root-key-XXXXXX")"
+    {
+      echo "# Keystead root key. Keep an offline copy; without it all data is lost."
+      "$PHP_BIN" -r 'echo "ks-root-v1:", base64_encode(random_bytes(32)), PHP_EOL;'
+    } > "$tmp_key"
+    chown "root:$GROUP" "$tmp_key"
+    chmod 0640 "$tmp_key"
+    mv -n "$tmp_key" "$ROOT_KEY"
+  )
+  [[ -f "$ROOT_KEY" ]] || die "could not create $ROOT_KEY"
+fi
+if [[ "$ROOT_KEY" != /etc/keystead/root.key ]] && ! grep -q '^KEYSTEAD_ROOT_KEY_FILE=' "$ENV_LOCAL"; then
+  if [[ -s "$ENV_LOCAL" && -n "$(tail -c1 "$ENV_LOCAL")" ]]; then echo >> "$ENV_LOCAL"; fi
+  printf "KEYSTEAD_ROOT_KEY_FILE='%s'\n" "$ROOT_KEY" >> "$ENV_LOCAL"
+fi
+
 # --- 5. Extract the release -------------------------------------------------
 info "Extracting $VERSION to $RELEASE"
 [[ -e "$RELEASE" ]] && die "$RELEASE already exists"
@@ -265,7 +302,10 @@ cat <<EOF
 Keystead $VERSION is installed in $BASE.
 
 Next steps (docs/ops/install-vm.md):
+  0. Copy the root key $ROOT_KEY to an offline place NOW. Without it every
+     secret stored in Keystead is lost; it is not part of any backup.
   1. Install the PHP-FPM pool:  $RELEASE/deploy/php-fpm/keystead.conf
+     (its open_basedir must include the directory of $ROOT_KEY)
   2. Install the web server config: $RELEASE/deploy/nginx/keystead-vm.conf
      (or deploy/apache/keystead.conf) and your TLS certificate.
   3. Optionally set KEYSTEAD_HEALTH_URL and KEYSTEAD_UPDATE_MODE in $ENV_LOCAL.

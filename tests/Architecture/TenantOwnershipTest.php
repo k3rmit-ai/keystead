@@ -95,7 +95,10 @@ final class TenantOwnershipTest extends KernelTestCase
     }
 
     /**
-     * The migrations create exactly the schema the mapping describes.
+     * The migrations create exactly the schema the mapping describes. The
+     * one intended difference: the tenant foreign key (and the index DBAL
+     * adds for it) exists only in the migrations, because entities keep
+     * tenant_id as a plain field.
      */
     #[Group('database')]
     public function testMigrationsMatchTheMapping(): void
@@ -105,7 +108,21 @@ final class TenantOwnershipTest extends KernelTestCase
         $tables = array_map(static fn (ClassMetadata $m): string => $m->getTableName(), $metadata);
 
         $statements = new SchemaTool($em)->getUpdateSchemaSql($metadata);
-        $relevant = array_values(array_filter($statements, static function (string $sql) use ($tables): bool {
+        $tenantIndexes = [];
+        foreach ($em->getConnection()->createSchemaManager()->introspectSchema()->getTables() as $table) {
+            foreach ($table->getIndexes() as $index) {
+                if (!$index->isUnique() && ['tenant_id'] === array_map(strtolower(...), $index->getColumns())) {
+                    $tenantIndexes[] = strtolower($index->getName());
+                }
+            }
+        }
+        $relevant = array_values(array_filter($statements, static function (string $sql) use ($tables, $tenantIndexes): bool {
+            if (1 === preg_match('/\bDROP (FOREIGN KEY|CONSTRAINT) [`"]?fk_[a-z0-9_]+_tenant[`"]?$/i', $sql)) {
+                return false;
+            }
+            if (1 === preg_match('/^DROP INDEX (?:[a-z0-9_]+\.)?[`"]?([a-z0-9_]+)[`"]?/i', $sql, $m) && \in_array(strtolower($m[1]), $tenantIndexes, true)) {
+                return false;
+            }
             foreach ($tables as $table) {
                 if (1 === preg_match('/\b'.preg_quote($table, '/').'\b/i', $sql)) {
                     return true;

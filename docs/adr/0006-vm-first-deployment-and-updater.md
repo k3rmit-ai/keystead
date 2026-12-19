@@ -24,7 +24,7 @@ web server process must not be able to modify application code.
 - **Flow:** the web UI (after step-up 2FA) only creates an update job. The
   runner treats the job as untrusted input and only acts on a release whose
   signature and checksums verify (ADR 0007). Steps: preflight, maintenance
-  mode, encrypted database backup, download and verify, unpack, link
+  mode, database backup (refined in ADR 0012), download and verify, unpack, link
   shared directories, migrations, cache warm-up, atomic symlink switch,
   health check, automatic rollback on failure, audit entry, notification.
 - **Rollback:** switch the symlink back. If migrations had started, restore

@@ -17,3 +17,4 @@ that supersedes the old one.
 | [0009](0009-admin-visibility-of-secrets.md) | Configurable admin visibility of secrets | Accepted |
 | [0010](0010-searchable-metadata.md) | Searchable item metadata stored unencrypted | Accepted |
 | [0011](0011-platform-baseline.md) | Platform baseline: PHP, Symfony and databases | Accepted |
+| [0012](0012-pre-migration-database-backup.md) | Pre-migration database backup with the databases' own dump tools | Accepted |

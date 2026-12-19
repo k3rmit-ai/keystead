@@ -40,7 +40,7 @@ final class ReleaseHealthCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $problems = [];
-        foreach (['sodium', 'intl'] as $extension) {
+        foreach (['sodium', 'intl', 'dom'] as $extension) {
             if (!\extension_loaded($extension)) {
                 $problems[] = \sprintf('PHP extension "%s" is not loaded.', $extension);
             }

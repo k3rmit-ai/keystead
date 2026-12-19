@@ -34,6 +34,8 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 
 ## Documentation
 
+- [Installing on a Linux VM](docs/ops/install-vm.md)
+- [Release signing](docs/ops/signing.md) and [release keys](docs/security/release-keys.md)
 - [Architecture decision records](docs/adr/)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)

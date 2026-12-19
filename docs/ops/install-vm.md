@@ -1,0 +1,224 @@
+# Installing Keystead on a Linux VM
+
+This guide installs Keystead with nginx (recommended) or Apache and PHP-FPM.
+Updates afterwards are done by Keystead itself (`keystead:update`), see
+[Updating](#updating).
+
+> Keystead is in early development. Do not store real credentials yet.
+
+## How the installation is laid out
+
+```
+/srv/keystead/
+├── current -> releases/1.2.3        active release (atomic symlink)
+├── releases/
+│   ├── 1.2.2/                       previous release (rollback target)
+│   └── 1.2.3/                       read-only for the web server
+│       ├── .env.local -> ../../shared/config/.env.local
+│       └── var/{log,share} -> ../../shared/var/...
+└── shared/
+    ├── config/.env.local            secrets and settings (0640)
+    ├── var/{log,share,sessions}     runtime data, writable by both users
+    └── update/                      update state, downloads, backups (0700)
+```
+
+| Account | Purpose | Can write |
+|---|---|---|
+| `keystead-deploy` | owns the code, runs updates (CLI, systemd timer) | `releases/`, `current`, `shared/` |
+| `keystead-web` | runs PHP-FPM | only `shared/var/` |
+| group `keystead` | shared by both | — |
+
+The web server process can never modify code, the compiled cache or the
+update state. Releases are sealed (no group/world write) after they prepare
+themselves.
+
+## 1. Requirements
+
+- 64-bit Linux with systemd
+- PHP **8.4 or newer** (CLI and FPM) with `ctype`, `iconv`, `intl`, `sodium`,
+  `ldap`, `zip`, OPcache and `pdo_mysql` or `pdo_pgsql`
+- MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+ (required from Phase 1)
+- nginx or Apache httpd 2.4
+- `minisign` to verify releases, `acl` (`setfacl`) recommended
+- 1 GB free disk space for releases, backups and downloads
+
+### Debian 13 (trixie)
+
+PHP 8.4 is included:
+
+```sh
+apt install nginx minisign acl \
+  php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
+```
+
+PHP-FPM pool directory: `/etc/php/8.4/fpm/pool.d/`, socket directory
+`/run/php/`, web server user `www-data`.
+
+### Ubuntu 24.04 LTS
+
+Ubuntu 24.04 ships PHP 8.3. Use the widely used `ondrej/php` PPA for 8.4
+(newer Ubuntu releases that ship PHP 8.4 or later natively do not need it):
+
+```sh
+add-apt-repository universe
+add-apt-repository ppa:ondrej/php
+apt update
+apt install nginx minisign acl \
+  php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
+```
+
+Paths as for Debian.
+
+### RHEL, AlmaLinux, Rocky Linux 9/10
+
+Use EPEL (for minisign) and the Remi repository for PHP 8.4. Follow Remi's
+configuration wizard for your exact version; for EL 9 it is:
+
+```sh
+dnf install epel-release
+dnf install https://rpms.remirepo.net/enterprise/remi-release-9.rpm
+dnf module reset php && dnf module enable php:remi-8.4
+dnf install nginx minisign acl \
+  php-fpm php-cli php-intl php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql
+```
+
+PHP-FPM pool directory: `/etc/php-fpm.d/`, socket directory
+`/run/php-fpm/`, web server user `nginx` (or `apache`). Adjust `listen`,
+`listen.owner` and `listen.group` in the pool file and `fastcgi_pass` in the
+nginx file accordingly.
+
+## 2. Download and verify the release
+
+Download the four files of a release from
+<https://github.com/k3rmit-ai/keystead/releases>:
+
+```sh
+V=1.2.3
+for f in keystead-$V.tar.gz SHA256SUMS SHA256SUMS.minisig release-manifest.json; do
+  curl -fsSLO "https://github.com/k3rmit-ai/keystead/releases/download/v$V/$f"
+done
+```
+
+Verify the signature with the Keystead release key and compare the key ID
+with [docs/security/release-keys.md](../security/release-keys.md):
+
+```sh
+minisign -V -P RWQB3AEKa6JXyK+csfpNHUwwFZ8yBRVlE0XjVSp1V8nCucumb/9ID7+X -m SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The output must show `Trusted comment: keystead v1.2.3 SHA256SUMS` for the
+version you downloaded. The install script repeats both checks.
+
+## 3. Run the install script
+
+The script is part of the verified package:
+
+```sh
+tar -xzf keystead-$V.tar.gz keystead-$V/deploy
+sudo keystead-$V/deploy/bin/install.sh --package "$PWD/keystead-$V.tar.gz"
+```
+
+It creates the users and directories, writes `shared/config/.env.local`
+with a random `APP_SECRET`, extracts and seals the release, lets it prepare
+itself, switches `current` and enables the hourly `keystead-update.timer`.
+Run it with `--help` for options (`--base`, user names, `--no-systemd`).
+
+## 4. PHP-FPM
+
+```sh
+cp /srv/keystead/current/deploy/php/keystead.ini /etc/php/8.4/fpm/conf.d/99-keystead.ini
+cp /srv/keystead/current/deploy/php/keystead.ini /etc/php/8.4/cli/conf.d/99-keystead.ini
+cp /srv/keystead/current/deploy/php-fpm/keystead.conf /etc/php/8.4/fpm/pool.d/keystead.conf
+systemctl restart php8.4-fpm
+```
+
+The pool runs as `keystead-web`, disables process functions
+(`exec`, `proc_open`, …) and restricts file access with `open_basedir`.
+
+OPcache does not check file timestamps. New releases live in new
+directories, so they are always compiled fresh; reload PHP-FPM weekly (for
+example from logrotate) to free memory used by old releases.
+
+## 5. Web server
+
+### nginx (recommended)
+
+```sh
+cp /srv/keystead/current/deploy/nginx/keystead-vm.conf /etc/nginx/sites-available/keystead.conf
+ln -s ../sites-available/keystead.conf /etc/nginx/sites-enabled/keystead.conf
+# set server_name and the certificate paths, then:
+nginx -t && systemctl reload nginx
+```
+
+Use a certificate from your internal CA or ACME (for example certbot). The
+configuration passes the resolved release path (`$realpath_root`) to PHP, so
+a release switch needs no PHP-FPM reload.
+
+### Apache
+
+Enable `ssl`, `proxy`, `proxy_fcgi` and `socache_shmcb`, then use
+`deploy/apache/keystead.conf`. Apache passes the symlinked script path to
+PHP-FPM, therefore the pool keeps `realpath_cache_ttl` at 5 seconds so that
+PHP picks up a new release quickly.
+
+### SELinux (RHEL family)
+
+```sh
+semanage fcontext -a -t httpd_sys_content_t    "/srv/keystead(/.*)?"
+semanage fcontext -a -t httpd_sys_rw_content_t "/srv/keystead/shared/var(/.*)?"
+restorecon -Rv /srv/keystead
+# from Phase 1 on (database and directory servers):
+setsebool -P httpd_can_network_connect_db on
+setsebool -P httpd_can_network_connect on
+```
+
+Open port 443 in the firewall (`firewall-cmd --add-service=https --permanent`).
+
+## 6. Configuration
+
+Settings go into `/srv/keystead/shared/config/.env.local` (owned by
+`keystead-deploy`, mode 0640):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KEYSTEAD_UPDATE_MODE` | `notify` | `notify`: timer only reports; `patch`: install patch releases automatically |
+| `KEYSTEAD_UPDATE_WINDOW` | empty | e.g. `02:00-04:00`; automatic installs only inside the window |
+| `KEYSTEAD_UPDATE_CHANNEL` | `stable` | `stable`, `beta` or `alpha` |
+| `KEYSTEAD_HEALTH_URL` | empty | e.g. `https://keystead.example.com/health`; checked after each switch |
+| `KEYSTEAD_UPDATE_REPOSITORY` | `k3rmit-ai/keystead` | for forks |
+| `KEYSTEAD_UPDATE_TOKEN` | empty | GitHub token for private forks or higher API limits |
+
+Setting `KEYSTEAD_HEALTH_URL` is strongly recommended: a release that does
+not answer `/health` after the switch is rolled back automatically.
+
+## Updating
+
+Always run update commands as `keystead-deploy`, never as root or the web
+server user:
+
+```sh
+sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:update --check
+sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:update
+```
+
+The update verifies the signature and checksums, runs a preflight, enables
+maintenance mode, backs up the database, installs the new release next to
+the current one, lets it prepare itself, switches `current` atomically and
+checks health. Any failure rolls back automatically. Logs of scheduled runs:
+`journalctl -u keystead-update`.
+
+**Offline:** download and verify the four release files as in step 2, copy
+them to a directory on the server and run
+`keystead:update --from-dir=/path/to/dir`. The same checks apply.
+
+### Manual rollback
+
+If you need to return to the previous release by hand (for example after a
+problem noticed later), switch the symlink back and, if the release had
+database migrations, restore the backup from `shared/update/backups`:
+
+```sh
+sudo -u keystead-deploy ln -sfn /srv/keystead/releases/1.2.2 /srv/keystead/current.new
+sudo -u keystead-deploy mv -T /srv/keystead/current.new /srv/keystead/current
+```

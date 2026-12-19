@@ -86,6 +86,27 @@ final class UpdateRunnerTest extends TestCase
         $this->assertCleanState();
     }
 
+    public function testReleaseIsSealedAfterPreparation(): void
+    {
+        ReleaseFixture::build($this->releaseDir, '0.3.0', $this->signer);
+        $this->commands->onPrepare = static function (string $releaseDir): void {
+            $old = umask(0o002);
+            mkdir($releaseDir.'/var/cache/prod', 0o775, true);
+            file_put_contents($releaseDir.'/var/cache/prod/Container.php', '<?php');
+            chmod($releaseDir.'/var/cache/prod/Container.php', 0o664);
+            umask($old);
+        };
+
+        $this->runner()->installFromDirectory($this->releaseDir);
+
+        $release = $this->install->base.'/releases/0.3.0';
+        self::assertSame(0o644, fileperms($release.'/var/cache/prod/Container.php') & 0o777);
+        self::assertSame(0o755, fileperms($release.'/var/cache/prod') & 0o777);
+        self::assertSame(0o755, fileperms($release.'/bin/console') & 0o777);
+        self::assertTrue(is_link($release.'/var/share'));
+        self::assertSame(0o755, fileperms($this->install->base.'/shared/var/share') & 0o777, 'shared data behind links must not be touched');
+    }
+
     public function testDownloadsArePrunedAndOldReleasesRemoved(): void
     {
         foreach (['0.1.0', '0.1.1', '0.1.2'] as $v) {
@@ -368,11 +389,16 @@ final class FakeCommands implements ReleaseCommandRunner
     /** @var list<array{string, string}> */
     public array $calls = [];
     public ?string $failOn = null;
+    /** @var (\Closure(string): void)|null */
+    public ?\Closure $onPrepare = null;
 
     public function run(string $releaseDir, array $arguments, int $timeoutSeconds): void
     {
         $command = $arguments[0] ?? '';
         $this->calls[] = [$releaseDir, $command];
+        if ('keystead:release:prepare' === $command && null !== $this->onPrepare) {
+            ($this->onPrepare)($releaseDir);
+        }
         if ($command === $this->failOn) {
             throw UpdateFailed::at('command', $command.' failed');
         }

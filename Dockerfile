@@ -15,7 +15,7 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*; \
     php -m | grep -qi '^sodium$'
 
-COPY docker/php/conf.d/keystead.ini "$PHP_INI_DIR/conf.d/zz-keystead.ini"
+COPY deploy/php/keystead.ini "$PHP_INI_DIR/conf.d/zz-keystead.ini"
 
 WORKDIR /app
 

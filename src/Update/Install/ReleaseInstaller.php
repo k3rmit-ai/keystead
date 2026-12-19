@@ -88,4 +88,29 @@ final readonly class ReleaseInstaller
 
         return $target;
     }
+
+    /**
+     * Removes group and world write permission from every file and directory
+     * of a release without following symlinks (the links into shared/ stay
+     * untouched). Run after the release prepared itself: the deploy user
+     * works with umask 0002 for shared data, but the web user (same group)
+     * must never be able to change code, including the compiled cache.
+     */
+    public function seal(string $releaseDir): void
+    {
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($releaseDir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST,
+        );
+
+        foreach ([new \SplFileInfo($releaseDir), ...$iterator] as $item) {
+            if (!$item instanceof \SplFileInfo || $item->isLink()) {
+                continue;
+            }
+            $mode = $item->getPerms() & 0o7777;
+            if (0 !== ($mode & 0o022) && !chmod($item->getPathname(), $mode & ~0o022)) {
+                throw UpdateFailed::at('seal', \sprintf('Cannot remove write permission from %s.', $item->getPathname()));
+            }
+        }
+    }
 }

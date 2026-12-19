@@ -48,6 +48,7 @@ class TenantUser extends Account implements TenantOwned
     public function changeRole(TenantRole $role): void
     {
         $this->role = $role;
+        $this->endSessions();
     }
 
     public function totpKeyVersion(): ?int

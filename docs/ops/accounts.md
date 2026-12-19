@@ -21,13 +21,15 @@ Roles: `tenant_admin`, `manager`, `user` (default), `read_only`. Passwords
 need 12 to 128 characters and must not contain the user name.
 
 Tenant and platform administrators set up two-step verification (TOTP) at
-their first sign-in: they scan a QR code with an authenticator app and
+their first sign-in: they enter the setup code printed by
+`keystead:account:create` (valid 24 hours; hand it over through another
+channel than the password), scan a QR code with an authenticator app and
 receive ten one-time recovery codes. Other users can set it up at
 `/account/second-factor`.
 
 ## Locked out or lost the authenticator
 
-After 10 failed sign-ins in a row an account is locked for 15 minutes
+After 10 failed sign-ins within an hour an account is locked for 15 minutes
 (longer after repeated locks). Verify the person's identity, then:
 
 ```sh
@@ -36,7 +38,9 @@ bin/console keystead:account:recover 'ACME\jdoe' --reset-second-factor
 bin/console keystead:account:recover admin --platform --reset-second-factor
 ```
 
-Every action is recorded in the audit log.
+Resetting the second factor ends the account's sessions and, for
+administrators, prints a new setup code. Every action is recorded in the
+audit log.
 
 ## Sessions
 

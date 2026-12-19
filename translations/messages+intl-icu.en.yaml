@@ -27,12 +27,14 @@ second_factor:
   intro: Scan this code with an authenticator app (for example Aegis, FreeOTP, Google or Microsoft Authenticator), then enter the 6-digit code it shows.
   manual: "Or enter this key by hand:"
   code: Code from the app
+  setup_code: Setup code from your administrator
   submit: Turn on
   enabled: Two-step verification is on.
   remaining: "{count, plural, one {# recovery code left.} other {# recovery codes left.}}"
   error:
     code: That code is not right. Check the time on your device and try again.
     expired: The form has expired. Please try again.
+    setup_code: The setup code is wrong or has expired. Ask for a new one.
 recovery:
   title: Your recovery codes
   intro: Store these codes somewhere safe, for example in a printed copy. Each code works once if you lose your authenticator. They are shown only now.

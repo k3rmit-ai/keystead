@@ -106,6 +106,7 @@ final class AccountCreateCommand extends Command
             sodium_memzero($password);
         }
 
+        $setupCode = $platform || $role->requiresSecondFactor() ? $account->issueSetupCode($now) : null;
         try {
             $this->entityManager->wrapInTransaction(function () use ($account, $platform, $role): void {
                 $this->entityManager->persist($account);
@@ -119,6 +120,9 @@ final class AccountCreateCommand extends Command
         }
 
         $output->writeln(\sprintf('Created %s %s.', $platform ? 'platform administrator' : $role->value, $platform ? $username : $tenant->prefix()->value.'\\'.$username));
+        if (null !== $setupCode) {
+            $output->writeln(\sprintf('Setup code for two-step verification (valid 24 hours, give it to the person through another channel than the password): %s', $setupCode));
+        }
 
         return Command::SUCCESS;
     }

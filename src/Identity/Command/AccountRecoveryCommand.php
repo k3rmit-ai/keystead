@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Account\AccountDirectory;
+use Keystead\Identity\Account\TenantUser;
 use Keystead\Tenancy\Login\InvalidLoginName;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -61,7 +62,8 @@ final class AccountRecoveryCommand extends Command
             return Command::FAILURE;
         }
 
-        $this->entityManager->wrapInTransaction(function () use ($account, $unlock, $reset, $platform): void {
+        $setupCode = null;
+        $this->entityManager->wrapInTransaction(function () use ($account, $unlock, $reset, $platform, &$setupCode): void {
             $actions = [];
             if ($unlock) {
                 $account->unlock();
@@ -69,6 +71,9 @@ final class AccountRecoveryCommand extends Command
             }
             if ($reset) {
                 $account->disableSecondFactor();
+                if ($platform || ($account instanceof TenantUser && $account->role()->requiresSecondFactor())) {
+                    $setupCode = $account->issueSetupCode(new \DateTimeImmutable());
+                }
                 $actions[] = 'second_factor.reset';
             }
             $this->entityManager->flush();
@@ -81,7 +86,10 @@ final class AccountRecoveryCommand extends Command
             }
         });
 
-        $output->writeln(\sprintf('Done: %s.', implode(', ', array_filter([$unlock ? 'unlocked' : null, $reset ? 'second factor removed' : null]))));
+        $output->writeln(\sprintf('Done: %s.', implode(', ', array_filter([$unlock ? 'unlocked' : null, $reset ? 'second factor removed, sessions ended' : null]))));
+        if (\is_string($setupCode)) {
+            $output->writeln(\sprintf('New setup code (valid 24 hours): %s', $setupCode));
+        }
 
         return Command::SUCCESS;
     }

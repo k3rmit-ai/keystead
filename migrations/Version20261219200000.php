@@ -51,6 +51,10 @@ final class Version20261219200000 extends AbstractMigration
         $table->addColumn('totp_last_step', Types::BIGINT, ['notnull' => false]);
         $table->addColumn('recovery_codes', Types::TEXT, ['notnull' => false]);
         $table->addColumn('failed_logins', Types::INTEGER);
+        $table->addColumn('last_failed_login_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
+        $table->addColumn('security_stamp', Types::STRING, ['length' => 32]);
+        $table->addColumn('setup_code_hash', Types::STRING, ['length' => 64, 'notnull' => false]);
+        $table->addColumn('setup_code_expires_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
         $table->addColumn('locked_until', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
         $table->addColumn('last_login_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
         $table->addColumn('created_at', Types::DATETIME_IMMUTABLE);

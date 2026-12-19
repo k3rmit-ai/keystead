@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Keystead\Tests\Functional\Identity;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Identity\Account\TenantRole;
+use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Http\LoginController;
 use Keystead\Identity\Http\SecondFactorController;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Identity\Security\TenantAccountProvider;
 use Keystead\Identity\Security\TenantLoginAuthenticator;
 use Keystead\Identity\Security\TwoStepLoginAuthenticator;
+use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tests\Support\AccountFixtures;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -97,7 +100,8 @@ final class TenantLoginTest extends WebTestCase
 
         self::assertCount(1, array_unique($messages), implode(' | ', $messages));
         self::assertStringContainsString('Sign-in failed', $messages[0]);
-        self::assertSame(['login.failed', 'login.failed'], $this->auditActions('login.%'));
+        // Only the failure of the known account is audited (unknown names cost no extra time).
+        self::assertSame(['login.failed'], $this->auditActions('login.%'));
         self::assertSame(1, $this->failedLogins('jdoe'));
     }
 
@@ -109,6 +113,60 @@ final class TenantLoginTest extends WebTestCase
         self::assertResponseRedirects('/login');
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('form.logout');
+    }
+
+    public function testForgedRequestDoesNotStartASecondStepOrCountAsFailure(): void
+    {
+        $user = $this->fixtures->user($this->tenant);
+        $this->fixtures->enableTotp($user, $this->tenant);
+
+        $this->client->request('POST', '/login', ['_username' => $this->tenant->prefix()->value.'\\jdoe', '_password' => AccountFixtures::PASSWORD, '_csrf_token' => 'forged']);
+        self::assertResponseRedirects('/login');
+        $this->client->request('GET', '/login/code');
+        self::assertResponseRedirects('/login', null, 'no pending second step');
+        self::assertSame(0, $this->failedLogins('jdoe'));
+    }
+
+    public function testSignedInSessionCannotSignInToAnotherTenant(): void
+    {
+        $this->fixtures->user($this->tenant);
+        $other = $this->fixtures->tenant('OTHER');
+        $this->fixtures->user($other);
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+
+        $this->login($other->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        self::assertResponseRedirects('/login', null, 'a normal failure, not a server error');
+    }
+
+    public function testResettingTheSecondFactorEndsSessions(): void
+    {
+        $this->fixtures->user($this->tenant);
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        $this->console('keystead:account:recover', ['login' => $this->tenant->prefix()->value.'\\jdoe', '--reset-second-factor' => true]);
+
+        $this->client->request('GET', '/');
+        self::assertSelectorNotExists('form.logout');
+    }
+
+    public function testAdministratorsNeedTheSetupCodeFromTheCommandLine(): void
+    {
+        $application = new \Symfony\Bundle\FrameworkBundle\Console\Application(self::$kernel ?? self::bootKernel());
+        $tester = new \Symfony\Component\Console\Tester\CommandTester($application->find('keystead:account:create'));
+        $tester->setInputs([AccountFixtures::PASSWORD]);
+        self::assertSame(0, $tester->execute(['login' => $this->tenant->prefix()->value.'\\boss', '--role' => 'tenant_admin', '--password-stdin' => true]));
+        self::assertSame(1, preg_match('/Setup code .*: ([0-9A-F]{5}-[0-9A-F]{5})/', $tester->getDisplay(), $m), $tester->getDisplay());
+        $setupCode = $m[1];
+
+        $this->login($this->tenant->prefix()->value.'\\boss', AccountFixtures::PASSWORD);
+        $crawler = $this->client->request('GET', '/account/second-factor');
+        $secret = str_replace(' ', '', $crawler->filter('code.secret')->text());
+
+        $this->client->submitForm('Turn on', ['_setup_code' => '00000-00000', '_code' => AccountFixtures::code($secret)]);
+        self::assertSelectorTextContains('[role=alert]', 'setup code');
+        self::assertSame($secret, str_replace(' ', '', $this->client->getCrawler()->filter('code.secret')->text()), 'same secret kept');
+
+        $this->client->submitForm('Turn on', ['_setup_code' => strtolower($setupCode), '_code' => AccountFixtures::code($secret)]);
+        self::assertSelectorCount(10, 'ol.recovery-codes li');
     }
 
     public function testRepeatedAttemptsAreThrottled(): void
@@ -244,7 +302,14 @@ final class TenantLoginTest extends WebTestCase
     {
         $this->fixtures->user($this->tenant);
         $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
-        self::getContainer()->get(Connection::class)->update('users', ['password_hash' => password_hash('other', \PASSWORD_ARGON2ID)], ['tenant_id' => $this->tenant->id()->value]);
+        $container = self::getContainer();
+        $container->get(TenantContext::class)->runAs($this->tenant->id(), static function () use ($container): void {
+            $em = $container->get(EntityManagerInterface::class);
+            $user = $em->getRepository(TenantUser::class)->findOneBy(['usernameCanonical' => 'jdoe']);
+            self::assertInstanceOf(TenantUser::class, $user);
+            $user->changePassword(password_hash('another password', \PASSWORD_ARGON2ID), new \DateTimeImmutable());
+            $em->flush();
+        });
 
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('form.logout');

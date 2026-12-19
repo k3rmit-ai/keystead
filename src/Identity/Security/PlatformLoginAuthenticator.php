@@ -11,12 +11,14 @@ use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\AccountSecrets;
 use Keystead\Identity\Account\PlatformAdmin;
+use Keystead\Identity\Account\SecondFactorClaims;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Totp\TotpVerifier;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Sign-in of platform administrators at /platform/login, without a prefix.
@@ -34,9 +36,11 @@ final class PlatformLoginAuthenticator extends TwoStepLoginAuthenticator
         RateLimiterFactoryInterface $loginLimiter,
         #[Autowire(service: 'limiter.keystead_login_address')]
         RateLimiterFactoryInterface $addressLimiter,
+        CsrfTokenManagerInterface $csrf,
+        SecondFactorClaims $claims,
         private readonly AuditTrail $trail,
     ) {
-        parent::__construct($entityManager, $passwords, $totp, $secrets, $clock, $urls, $loginLimiter, $addressLimiter);
+        parent::__construct($entityManager, $passwords, $totp, $secrets, $clock, $urls, $loginLimiter, $addressLimiter, $csrf, $claims);
     }
 
     protected function route(string $name): string

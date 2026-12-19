@@ -10,6 +10,7 @@ use Keystead\Audit\ActorType;
 use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\AccountSecrets;
+use Keystead\Identity\Account\SecondFactorClaims;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Totp\TotpVerifier;
@@ -23,6 +24,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Sign-in of tenant users as DOMAIN\user at /login.
@@ -42,12 +44,14 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         RateLimiterFactoryInterface $loginLimiter,
         #[Autowire(service: 'limiter.keystead_login_address')]
         RateLimiterFactoryInterface $addressLimiter,
+        CsrfTokenManagerInterface $csrf,
+        SecondFactorClaims $claims,
         private readonly TenantResolver $resolver,
         private readonly TenantRepository $tenants,
         private readonly TenantContext $context,
         private readonly AuditTrail $trail,
     ) {
-        parent::__construct($entityManager, $passwords, $totp, $secrets, $clock, $urls, $loginLimiter, $addressLimiter);
+        parent::__construct($entityManager, $passwords, $totp, $secrets, $clock, $urls, $loginLimiter, $addressLimiter, $csrf, $claims);
     }
 
     protected function route(string $name): string
@@ -68,17 +72,17 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
             return null;
         }
         $tenant = $this->resolver->resolve($name);
-        if (null === $tenant) {
+        // A session that already belongs to another tenant cannot sign in
+        // here; it fails like any other attempt (sign out first).
+        if (null === $tenant || ($this->context->has() && !$this->context->current()->equals($tenant->id()))) {
             return null;
         }
         $this->context->enter($tenant->id());
         $this->prefix = $tenant->prefix()->value;
-        $user = $this->entityManager->getRepository(TenantUser::class)->findOneBy(['usernameCanonical' => Account::canonical($name->username)]);
-        if (null === $user) {
-            $this->trail->recordTenantEvent('login.failed', Actor::of(ActorType::User, null, mb_substr($name->username, 0, 190)), ['reason' => 'unknown_user']);
-        }
 
-        return $user;
+        // Unknown user names are not audited: the record would cost time the
+        // unknown-tenant path does not spend, and could flood the log.
+        return $this->entityManager->getRepository(TenantUser::class)->findOneBy(['usernameCanonical' => Account::canonical($name->username)]);
     }
 
     protected function loadPendingAccount(array $pending): ?Account
@@ -93,7 +97,7 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         } catch (\InvalidArgumentException) {
             return null;
         }
-        if (null === $tenant || !$tenant->isActive()) {
+        if (null === $tenant || !$tenant->isActive() || ($this->context->has() && !$this->context->current()->equals($tenant->id()))) {
             return null;
         }
         $this->context->enter($tenant->id());

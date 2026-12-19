@@ -26,6 +26,8 @@ abstract class Account
     public const int LOCK_THRESHOLD = 10;
     public const int LOCK_MINUTES = 15;
     public const int MAX_LOCK_MINUTES = 24 * 60;
+    /** Failures older than this no longer count towards a lock. */
+    public const int FAILURE_WINDOW_MINUTES = 60;
 
     #[ORM\Id]
     #[ORM\Column(type: Types::GUID)]
@@ -62,6 +64,23 @@ abstract class Account
     protected int $failedLogins = 0;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    protected ?\DateTimeImmutable $lastFailedLoginAt = null;
+
+    /**
+     * Changes whenever existing sessions must end: new password, second
+     * factor removed, role or status changed.
+     */
+    #[ORM\Column(length: 32)]
+    protected string $securityStamp;
+
+    /** Hash of the one-time code an administrator needs to set up the second factor. */
+    #[ORM\Column(length: 64, nullable: true)]
+    protected ?string $setupCodeHash = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    protected ?\DateTimeImmutable $setupCodeExpiresAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     protected ?\DateTimeImmutable $lockedUntil = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -82,6 +101,7 @@ abstract class Account
         $this->passwordHash = $passwordHash;
         $this->createdAt = $now;
         $this->passwordChangedAt = $now;
+        $this->securityStamp = bin2hex(random_bytes(16));
     }
 
     /**
@@ -114,6 +134,16 @@ abstract class Account
         return $this->passwordHash;
     }
 
+    public function securityStamp(): string
+    {
+        return $this->securityStamp;
+    }
+
+    public function endSessions(): void
+    {
+        $this->securityStamp = bin2hex(random_bytes(16));
+    }
+
     public function isActive(): bool
     {
         return AccountStatus::Active === $this->status;
@@ -122,6 +152,7 @@ abstract class Account
     public function disable(): void
     {
         $this->status = AccountStatus::Disabled;
+        $this->endSessions();
     }
 
     public function enable(): void
@@ -133,6 +164,15 @@ abstract class Account
     {
         $this->passwordHash = $hash;
         $this->passwordChangedAt = $now;
+        $this->endSessions();
+    }
+
+    /**
+     * Stores a re-hashed password (new hashing parameters); sessions stay.
+     */
+    public function upgradePasswordHash(string $hash): void
+    {
+        $this->passwordHash = $hash;
     }
 
     public function passwordChangedAt(): \DateTimeImmutable
@@ -163,6 +203,10 @@ abstract class Account
      */
     public function registerFailure(\DateTimeImmutable $now): bool
     {
+        if (null !== $this->lastFailedLoginAt && $this->lastFailedLoginAt < $now->modify(\sprintf('-%d minutes', self::FAILURE_WINDOW_MINUTES))) {
+            $this->failedLogins = 0;
+        }
+        $this->lastFailedLoginAt = $now;
         ++$this->failedLogins;
         if (0 !== $this->failedLogins % self::LOCK_THRESHOLD) {
             return false;
@@ -216,6 +260,55 @@ abstract class Account
         $this->totpSecret = null;
         $this->totpLastStep = null;
         $this->recoveryCodes = null;
+        $this->endSessions();
+    }
+
+    public function totpLastStep(): ?int
+    {
+        return null === $this->totpLastStep ? null : (int) $this->totpLastStep;
+    }
+
+    public function encodedRecoveryCodes(): ?string
+    {
+        return $this->recoveryCodes;
+    }
+
+    /**
+     * Issues a one-time code (shown once on the command line) that the
+     * account needs to set up its second factor. Valid for 24 hours.
+     */
+    public function issueSetupCode(\DateTimeImmutable $now): string
+    {
+        $code = implode('-', str_split(strtoupper(bin2hex(random_bytes(5))), 5));
+        $this->setupCodeHash = self::setupCodeHash($this->id, $code);
+        $this->setupCodeExpiresAt = $now->modify('+24 hours');
+
+        return $code;
+    }
+
+    public function needsSetupCode(): bool
+    {
+        return null !== $this->setupCodeHash;
+    }
+
+    public function checkSetupCode(#[\SensitiveParameter] string $code, \DateTimeImmutable $now): bool
+    {
+        if (null === $this->setupCodeHash || null === $this->setupCodeExpiresAt || $this->setupCodeExpiresAt < $now) {
+            return false;
+        }
+
+        return hash_equals($this->setupCodeHash, self::setupCodeHash($this->id, $code));
+    }
+
+    public function clearSetupCode(): void
+    {
+        $this->setupCodeHash = null;
+        $this->setupCodeExpiresAt = null;
+    }
+
+    private static function setupCodeHash(string $id, string $code): string
+    {
+        return hash('sha256', 'keystead-setup-code-v1:'.$id.':'.strtoupper((string) preg_replace('/[\s-]+/', '', $code)));
     }
 
     /**
@@ -285,8 +378,8 @@ abstract class Account
     private static function validUsername(string $username): string
     {
         if ('' === $username || !mb_check_encoding($username, 'UTF-8') || mb_strlen($username) > self::MAX_USERNAME_LENGTH
-            || 0 !== preg_match('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\\\\]/u', $username) || trim($username) !== $username) {
-            throw new \InvalidArgumentException(\sprintf('A user name has 1 to %d characters, no backslash, no control characters and no leading or trailing spaces.', self::MAX_USERNAME_LENGTH));
+            || 0 !== preg_match('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\\\\:]/u', $username) || trim($username) !== $username) {
+            throw new \InvalidArgumentException(\sprintf('A user name has 1 to %d characters, no backslash or colon, no control characters and no leading or trailing spaces.', self::MAX_USERNAME_LENGTH));
         }
 
         return $username;

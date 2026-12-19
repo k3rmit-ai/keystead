@@ -17,6 +17,7 @@ use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 
 #[CoversClass(Account::class)]
@@ -54,6 +55,7 @@ final class IdentityValuesTest extends TestCase
         yield 'control' => ["a\x00b"];
         yield 'bidi' => ["a\u{202E}b"];
         yield 'too long' => [str_repeat('a', 257)];
+        yield 'colon' => ['a:b'];
     }
 
     public function testLockoutGrowsAndResets(): void
@@ -82,6 +84,58 @@ final class IdentityValuesTest extends TestCase
         self::assertSame(0, $account->failedLogins());
         self::assertFalse($account->isLocked($now));
         self::assertEquals($now, $account->lastLoginAt());
+    }
+
+    public function testFailuresExpireAfterAnHour(): void
+    {
+        $now = new \DateTimeImmutable('2026-12-19 12:00:00');
+        $account = new PlatformAdmin('admin', 'Admin', 'hash', $now);
+        for ($i = 0; $i < Account::LOCK_THRESHOLD - 1; ++$i) {
+            $account->registerFailure($now);
+        }
+        self::assertFalse($account->registerFailure($now->modify('+61 minutes')), 'old failures no longer count');
+        self::assertSame(1, $account->failedLogins());
+    }
+
+    public function testSecurityStampEndsSessionsOnlyWhenItMatters(): void
+    {
+        $user = new TenantUser(TenantId::generate(), 'jdoe', 'John', 'hash', TenantRole::User, new \DateTimeImmutable());
+        $stamp = $user->securityStamp();
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $stamp);
+
+        $user->upgradePasswordHash('rehashed');
+        $user->enableTenantSecondFactor('cipher', 1, 1, []);
+        $user->registerFailure(new \DateTimeImmutable());
+        self::assertSame($stamp, $user->securityStamp(), 'rehash, enrolment and failures keep sessions');
+
+        foreach ([
+            static fn () => $user->changePassword('new', new \DateTimeImmutable()),
+            static fn () => $user->disableSecondFactor(),
+            static fn () => $user->changeRole(TenantRole::Manager),
+            static fn () => $user->disable(),
+        ] as $change) {
+            $change();
+            self::assertNotSame($stamp, $user->securityStamp());
+            $stamp = $user->securityStamp();
+        }
+    }
+
+    public function testSetupCodes(): void
+    {
+        $now = new \DateTimeImmutable('2026-12-19 12:00:00');
+        $account = new PlatformAdmin('admin', 'Admin', 'hash', $now);
+        self::assertFalse($account->needsSetupCode());
+        self::assertFalse($account->checkSetupCode('anything', $now));
+
+        $code = $account->issueSetupCode($now);
+        self::assertMatchesRegularExpression('/^[0-9A-F]{5}-[0-9A-F]{5}$/', $code);
+        self::assertTrue($account->needsSetupCode());
+        self::assertTrue($account->checkSetupCode(strtolower(str_replace('-', ' ', $code)), $now));
+        self::assertFalse($account->checkSetupCode('00000-00000', $now));
+        self::assertFalse($account->checkSetupCode($code, $now->modify('+25 hours')), 'expired');
+
+        $account->clearSetupCode();
+        self::assertFalse($account->needsSetupCode());
     }
 
     public function testTotpStepsAreAcceptedOnlyOnceAndInOrder(): void
@@ -164,15 +218,20 @@ final class IdentityValuesTest extends TestCase
 
     public function testHasherUsesArgon2idAndDummyVerification(): void
     {
-        $hasher = new PasswordHasher(64, 3);
+        $cache = new ArrayAdapter();
+        $hasher = new PasswordHasher($cache, 64, 3);
         $hash = $hasher->hash('secret password');
 
         self::assertStringStartsWith('$argon2id$', $hash);
         self::assertTrue($hasher->verify($hash, 'secret password'));
         self::assertFalse($hasher->verify($hash, 'other'));
         self::assertFalse($hasher->needsRehash($hash));
-        self::assertTrue(new PasswordHasher(128, 3)->needsRehash($hash));
+        self::assertTrue(new PasswordHasher($cache, 128, 3)->needsRehash($hash));
         $hasher->verifyDummy('anything');
+        // One dummy hash per parameter set, shared by all instances (requests).
+        self::assertSame($hasher->dummyHash(), new PasswordHasher($cache, 64, 3)->dummyHash());
+        self::assertNotSame($hasher->dummyHash(), new PasswordHasher($cache, 128, 3)->dummyHash());
+        self::assertStringStartsWith('$argon2id$v=19$m=64,t=3', $hasher->dummyHash());
     }
 
     public function testRolesMapToSecurityRoles(): void

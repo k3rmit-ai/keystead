@@ -14,8 +14,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * The signed-in account as the security layer and the session see it: ids,
  * label and roles, never the password hash or secrets.
  *
- * The fingerprint changes when the password, status or role change; a
- * session whose fingerprint no longer matches the stored account is ended
+ * The fingerprint changes with the account's security stamp (new password,
+ * second factor removed, role or status changed); a session whose
+ * fingerprint no longer matches the stored account is ended
  * (EquatableInterface).
  */
 final readonly class AuthenticatedAccount implements UserInterface, EquatableInterface
@@ -89,6 +90,6 @@ final readonly class AuthenticatedAccount implements UserInterface, EquatableInt
 
     private static function fingerprintOf(Account $account, string $role): string
     {
-        return hash('sha256', implode("\0", [$account->id(), $account->passwordHash(), $account->isActive() ? 'active' : 'disabled', $role]));
+        return hash('sha256', implode("\0", [$account->id(), $account->securityStamp(), $account->isActive() ? 'active' : 'disabled', $role]));
     }
 }

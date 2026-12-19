@@ -7,6 +7,7 @@ namespace Keystead\Identity\Security;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\AccountSecrets;
+use Keystead\Identity\Account\SecondFactorClaims;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Totp\RecoveryCodes;
 use Keystead\Identity\Totp\TotpVerifier;
@@ -20,6 +21,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
@@ -58,6 +61,8 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         private readonly UrlGeneratorInterface $urls,
         private readonly RateLimiterFactoryInterface $loginLimiter,
         private readonly RateLimiterFactoryInterface $addressLimiter,
+        private readonly CsrfTokenManagerInterface $csrf,
+        private readonly SecondFactorClaims $claims,
     ) {
     }
 
@@ -142,11 +147,14 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
 
     private function firstStep(Request $request): Passport
     {
+        // CSRF before anything else: a forged request must not create a
+        // pending second step or count towards a lockout.
+        $this->checkCsrf($request, 'authenticate');
         $login = self::input($request, '_username');
         $password = self::input($request, '_password');
         $request->getSession()->set(SecurityRequestAttributes::LAST_USERNAME, mb_substr($login, 0, 300));
         $request->getSession()->remove($this->pendingKey());
-        $this->throttle($request, mb_strtolower($login));
+        $this->throttle($request, Account::canonical(trim($login)));
 
         $account = '' === $login ? null : $this->findAccount($login);
         if (null === $account) {
@@ -156,11 +164,15 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
 
         $now = $this->clock->now();
         $valid = $this->passwords->verify($account->passwordHash(), $password);
-        if (!$valid || !$account->isActive() || $account->isLocked($now)) {
-            $this->fail($account, $valid ? ($account->isActive() ? 'locked' : 'disabled') : 'password');
+        if ($account->isLocked($now)) {
+            // Rejected without counting: attempts during a lock must not extend it.
+            $this->reject($account, 'locked');
+        }
+        if (!$valid || !$account->isActive()) {
+            $this->fail($account, $valid ? 'disabled' : 'password');
         }
         if ($this->passwords->needsRehash($account->passwordHash())) {
-            $account->changePassword($this->passwords->hash($password), $account->passwordChangedAt());
+            $account->upgradePasswordHash($this->passwords->hash($password));
             $this->entityManager->flush();
         }
 
@@ -176,6 +188,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
 
     private function secondStep(Request $request): Passport
     {
+        $this->checkCsrf($request, 'login_second_factor');
         $session = $request->getSession();
         $stored = $session->get($this->pendingKey());
         $now = $this->clock->now();
@@ -196,17 +209,22 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         }
         $this->throttle($request, 'account:'.$account->id());
 
+        if ($account->isLocked($now)) {
+            $this->reject($account, 'locked');
+        }
         $code = self::input($request, '_code');
         $method = 'totp';
         $ok = false;
-        if ($account->isActive() && !$account->isLocked($now)) {
+        if ($account->isActive()) {
+            // Claimed atomically in the database: a code works only once,
+            // even for concurrent requests.
             if (RecoveryCodes::looksLikeRecoveryCode($code)) {
                 $method = 'recovery_code';
-                $ok = $account->consumeRecoveryCode(RecoveryCodes::hash($account->id(), $code));
+                $ok = $this->claims->claimRecoveryCode($account, RecoveryCodes::hash($account->id(), $code));
             } else {
                 $secret = $this->secrets->totpSecret($account);
                 $step = null === $secret ? null : $this->totp->matchingStep($secret, $code);
-                $ok = null !== $step && $account->acceptTotpStep($step);
+                $ok = null !== $step && $this->claims->claimTotpStep($account, $step);
             }
         }
 
@@ -221,10 +239,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         }
 
         if ('recovery_code' === $method) {
-            $this->entityManager->wrapInTransaction(function () use ($account): void {
-                $this->entityManager->flush();
-                $this->audit('recovery_code.used', $account, ['remaining' => $account->remainingRecoveryCodes()]);
-            });
+            $this->audit('recovery_code.used', $account, ['remaining' => $account->remainingRecoveryCodes()]);
         }
 
         return $this->passport($request, $account, 'password+'.$method, 'login_second_factor');
@@ -246,6 +261,23 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         });
 
         throw new LoginFailed();
+    }
+
+    /**
+     * @return never
+     */
+    private function reject(Account $account, string $reason): void
+    {
+        $this->audit('login.failed', $account, ['reason' => $reason, 'failed_logins' => $account->failedLogins()]);
+
+        throw new LoginFailed();
+    }
+
+    private function checkCsrf(Request $request, string $id): void
+    {
+        if (!$this->csrf->isTokenValid(new CsrfToken($id, self::input($request, '_csrf_token')))) {
+            throw new LoginFailed('login.error.expired');
+        }
     }
 
     private function passport(Request $request, Account $account, string $method, string $csrfId): Passport

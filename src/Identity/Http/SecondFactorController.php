@@ -8,10 +8,13 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\ActorType;
 use Keystead\Audit\AuditTrail;
+use Keystead\Crypto\AssociatedData;
+use Keystead\Crypto\RootKey\PlatformSecretBox;
 use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\AccountSecrets;
 use Keystead\Identity\Account\PlatformAdmin;
@@ -19,6 +22,7 @@ use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Identity\Totp\RecoveryCodes;
 use Keystead\Identity\Totp\TotpVerifier;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,9 +31,13 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Setting up the TOTP second factor: a new secret (kept in the session until
- * confirmed), shown as QR code and text; a correct code turns it on and
- * shows ten recovery codes once.
+ * Setting up the TOTP second factor: a new secret (kept encrypted in the
+ * session until confirmed), shown as QR code and text; a correct code turns
+ * it on and shows ten recovery codes once.
+ *
+ * Accounts that must use a second factor (administrators) also need the
+ * one-time setup code issued on the command line, so a stolen password
+ * alone cannot bind the thief's authenticator.
  */
 final class SecondFactorController extends AbstractController
 {
@@ -41,6 +49,8 @@ final class SecondFactorController extends AbstractController
         private readonly TotpVerifier $totp,
         private readonly AccountSecrets $secrets,
         private readonly AuditTrail $trail,
+        private readonly PlatformSecretBox $box,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -76,13 +86,11 @@ final class SecondFactorController extends AbstractController
         }
 
         $session = $request->getSession();
-        $candidate = $session->get(self::CANDIDATE);
-        $secret = \is_array($candidate) ? ($candidate['secret'] ?? null) : null;
-        $issued = \is_array($candidate) ? ($candidate['issued'] ?? null) : null;
-        if (!\is_array($candidate) || ($candidate['account'] ?? null) !== $account->id() || !\is_string($secret) || '' === $secret
-            || !\is_int($issued) || time() - $issued > self::CANDIDATE_SECONDS) {
+        $secret = $this->candidate($session->get(self::CANDIDATE), $account->id());
+        if (null === $secret) {
             $secret = $this->totp->generateSecret();
-            $session->set(self::CANDIDATE, ['account' => $account->id(), 'secret' => $secret, 'issued' => time()]);
+            [$ciphertext, $rootKeyId] = $this->box->encrypt($secret, self::candidateContext($account->id()));
+            $session->set(self::CANDIDATE, ['account' => $account->id(), 'secret' => $ciphertext, 'root' => $rootKeyId, 'issued' => time()]);
         }
 
         $error = null;
@@ -90,16 +98,23 @@ final class SecondFactorController extends AbstractController
             $token = $request->request->get('_csrf_token');
             if (!$this->isCsrfTokenValid('second_factor_setup', \is_string($token) ? $token : null)) {
                 $error = 'second_factor.error.expired';
+            } elseif ($account->needsSetupCode() && !$account->checkSetupCode(self::field($request, '_setup_code'), $this->clock->now())) {
+                $error = 'second_factor.error.setup_code';
             } else {
-                $code = $request->request->get('_code');
-                $step = $this->totp->matchingStep($secret, \is_string($code) ? $code : '');
+                $step = $this->totp->matchingStep($secret, self::field($request, '_code'));
                 if (null === $step) {
                     $error = 'second_factor.error.code';
                 } else {
                     $codes = RecoveryCodes::generate();
                     $hashes = array_map(static fn (string $code): string => RecoveryCodes::hash($account->id(), $code), $codes);
-                    $this->entityManager->wrapInTransaction(function () use ($account, $secret, $step, $hashes, $user): void {
+                    $enabled = $this->entityManager->wrapInTransaction(function () use ($account, $secret, $step, $hashes, $user): bool {
+                        // Re-read under a lock: a second tab must not set up another secret.
+                        $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
+                        if ($account->hasSecondFactor()) {
+                            return false;
+                        }
                         $this->secrets->enableSecondFactor($account, $secret, $step, $hashes);
+                        $account->clearSetupCode();
                         $this->entityManager->flush();
                         $actor = Actor::of($user->isPlatformAdmin() ? ActorType::PlatformAdmin : ActorType::User, $account->id(), $user->label);
                         if ($user->isPlatformAdmin()) {
@@ -107,8 +122,13 @@ final class SecondFactorController extends AbstractController
                         } else {
                             $this->trail->recordTenantEvent('second_factor.enabled', $actor, [], 'user', $account->id());
                         }
+
+                        return true;
                     });
                     $session->remove(self::CANDIDATE);
+                    if (!$enabled) {
+                        return $this->redirectToRoute('platform' === $area ? 'platform_account_second_factor' : 'account_second_factor');
+                    }
 
                     return $this->noStore($this->render('account/recovery_codes.html.twig', ['area' => $area, 'codes' => $codes]));
                 }
@@ -124,7 +144,43 @@ final class SecondFactorController extends AbstractController
             'qr_svg' => self::stripXmlDeclaration($qr),
             'secret' => implode(' ', str_split($secret, 4)),
             'error' => $error,
+            'needs_setup_code' => $account->needsSetupCode(),
         ]));
+    }
+
+    /**
+     * @return non-empty-string|null the decrypted candidate secret, if it belongs to this account and is fresh
+     */
+    private function candidate(mixed $stored, string $accountId): ?string
+    {
+        if (!\is_array($stored) || ($stored['account'] ?? null) !== $accountId) {
+            return null;
+        }
+        $ciphertext = $stored['secret'] ?? null;
+        $root = $stored['root'] ?? null;
+        $issued = $stored['issued'] ?? null;
+        if (!\is_string($ciphertext) || !\is_string($root) || !\is_int($issued) || time() - $issued > self::CANDIDATE_SECONDS) {
+            return null;
+        }
+        try {
+            $secret = $this->box->decrypt($ciphertext, $root, self::candidateContext($accountId));
+        } catch (\RuntimeException) {
+            return null;
+        }
+
+        return '' === $secret ? null : $secret;
+    }
+
+    private static function candidateContext(string $accountId): AssociatedData
+    {
+        return AssociatedData::of('totp-setup-candidate', ['account' => $accountId]);
+    }
+
+    private static function field(Request $request, string $name): string
+    {
+        $value = $request->request->get($name);
+
+        return \is_string($value) ? substr($value, 0, 100) : '';
     }
 
     private static function stripXmlDeclaration(string $svg): string

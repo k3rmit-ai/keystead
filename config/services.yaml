@@ -28,6 +28,7 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
+            - '../src/Tenancy/Domain/'
             # The updater is built by UpdaterFactory; only these parts are services.
             - '../src/Update/'
 

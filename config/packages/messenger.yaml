@@ -2,6 +2,24 @@ framework:
     messenger:
         failure_transport: failed
 
+        buses:
+            messenger.bus.default:
+                # The default list, spelled out so that TenantMiddleware runs
+                # before dispatch_after_current_bus: messages it defers are
+                # then stamped and replayed inside the tenant's context.
+                default_middleware: false
+                middleware:
+                    - add_default_stamps_middleware
+                    - add_bus_name_stamp_middleware
+                    # Stamps messages with the current tenant and handles
+                    # received messages in exactly that tenant's context.
+                    - Keystead\Tenancy\Messenger\TenantMiddleware
+                    - reject_redelivered_message_middleware
+                    - dispatch_after_current_bus
+                    - failed_message_processing_middleware
+                    - send_message
+                    - handle_message
+
         transports:
             # Background jobs (directory sync, notifications, ...). Consumed by
             # `messenger:consume async` (systemd keystead-worker / compose worker).
@@ -27,3 +45,5 @@ when@test:
             transports:
                 async: 'in-memory://'
                 failed: 'in-memory://'
+            routing:
+                'Keystead\Tests\Fixtures\Tenancy\TenantProbe': async

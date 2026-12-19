@@ -151,7 +151,7 @@ pass "install.sh installed 9.0.0 and migrated the database"
 grep -qE '^ks-root-v1:[A-Za-z0-9+/]{43}=$' /etc/keystead/root.key || fail "root key format"
 console_as() { local user="$1"; shift; (cd /tmp && runuser -u "$user" -- php "$base/current/bin/console" "$@"); }
 (umask 077; : >/tmp/setup.log)
-printf '%s\n%s\n' 'platform admin e2e passphrase' 'tenant admin e2e passphrase' \
+printf '%s\n%s\n' 'violet harbour lantern seven' 'quiet orchard kettle ninety' \
   | console_as keystead-deploy keystead:setup --no-interaction --admin-visibility=deny --platform-admin=e2e-platform \
       --tenant-prefix=E2E --tenant-name="E2E test" --root-key-backed-up --passwords-stdin >>/tmp/setup.log 2>&1 \
   || { cat /tmp/setup.log; fail "keystead:setup as keystead-deploy"; }

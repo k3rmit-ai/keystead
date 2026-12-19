@@ -1,0 +1,43 @@
+# Tenants
+
+A tenant is one organisation on a Keystead installation: its own users,
+groups, vault and keys. Users of a tenant sign in as `PREFIX\username`,
+where the prefix is the tenant's NetBIOS domain name (ADR 0008). Tenants are
+managed on the server's command line only.
+
+Run the commands as the deploy user on a VM, or in the `app` container with
+Docker:
+
+```sh
+# VM
+sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:tenant:list
+
+# Docker
+docker compose exec app php bin/console keystead:tenant:list
+```
+
+## Commands
+
+| Command | Effect |
+|---|---|
+| `keystead:tenant:create PREFIX "Name" [--admin-visibility=deny\|allow]` | Creates an active tenant. |
+| `keystead:tenant:list` | Lists all tenants with status and admin visibility. |
+| `keystead:tenant:disable PREFIX` | Nobody of the tenant can sign in; its queued background jobs are rejected. Data is kept. |
+| `keystead:tenant:enable PREFIX` | Undoes `disable`. |
+| `keystead:tenant:delete PREFIX --confirm=PREFIX` | Deletes a **disabled** tenant permanently. |
+
+Prefixes have 1 to 15 characters (letters, digits, `.`, `-`, `_`, starting
+with a letter or digit), are unique and are compared without regard to
+case. Use the tenant's NetBIOS domain name if it has an Active Directory;
+otherwise pick a short code.
+
+`--admin-visibility=allow` lets the tenant's administrators read every
+secret of the tenant; each access is audited. The default is `deny`. The
+setting cannot be changed through the web interface (ADR 0009).
+
+## Isolation
+
+Every table except a short, reviewed list carries `tenant_id`. The
+application selects one tenant per request and per background job, and
+database access outside that tenant fails. See ADR 0013 for the details and
+the limits.

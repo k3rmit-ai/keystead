@@ -1,0 +1,8 @@
+# Services that exist only in the test environment.
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    Keystead\Tests\Fixtures\Tenancy\TenantProbeHandler:
+        public: true

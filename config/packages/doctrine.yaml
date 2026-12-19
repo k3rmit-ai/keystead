@@ -21,11 +21,34 @@ doctrine:
         profiling_collect_backtrace: '%kernel.debug%'
     orm:
         validate_xml_mapping: true
+        # Forward-compatible schema generation (default in ORM 4).
+        use_schema_editor_api: true
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         # Every module registers its own mapping explicitly (no auto-mapping),
         # so entities can only live where Deptrac expects them.
         auto_mapping: false
-        mappings: {}
+        mappings:
+            Tenancy:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Tenancy/Domain'
+                prefix: 'Keystead\Tenancy\Domain'
+        filters:
+            # Restricts every query on a TenantOwned entity to the current
+            # tenant; fails without one. See Keystead\Tenancy\Doctrine\TenantFilter.
+            tenant:
+                class: Keystead\Tenancy\Doctrine\TenantFilter
+                enabled: true
+
+when@test:
+    doctrine:
+        orm:
+            mappings:
+                TenancyFixtures:
+                    type: attribute
+                    is_bundle: false
+                    dir: '%kernel.project_dir%/tests/Fixtures/Tenancy'
+                    prefix: 'Keystead\Tests\Fixtures\Tenancy'
 
 when@prod:
     doctrine:

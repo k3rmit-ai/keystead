@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.0-alpha.5](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.4...v0.1.0-alpha.5) (2026-12-19)
+
+
+### Features
+
+* **ui:** frontend foundation with AssetMapper, Stimulus, Turbo and TypeScript ([#19](https://github.com/k3rmit-ai/keystead/issues/19)) ([9c43060](https://github.com/k3rmit-ai/keystead/commit/9c43060d74dcd8564cc9de8a7e7129516fbc3d0a))
+* **update:** background jobs with Messenger and a release-aware worker ([#20](https://github.com/k3rmit-ai/keystead/issues/20)) ([000df6d](https://github.com/k3rmit-ai/keystead/commit/000df6d9463f86a521b765f3f150b94dff3e2ec8))
+* **update:** database foundation with pre-migration backup and restore ([#17](https://github.com/k3rmit-ai/keystead/issues/17)) ([132cfd8](https://github.com/k3rmit-ai/keystead/commit/132cfd803a8bddcf1edd9d3c0dc68f9631bf6148))
+
 ## [0.1.0-alpha.4](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.3...v0.1.0-alpha.4) (2026-12-19)
 
 

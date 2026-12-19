@@ -41,7 +41,9 @@ themselves.
 - 64-bit Linux with systemd
 - PHP **8.4 or newer** (CLI and FPM) with `ctype`, `iconv`, `intl`, `sodium`,
   `ldap`, `zip`, OPcache and `pdo_mysql` or `pdo_pgsql`
-- MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+ (required from Phase 1)
+- MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+, local or remote, and the
+  matching **client tools** on the Keystead server for the pre-update backup
+  (see [database.md](database.md))
 - nginx or Apache httpd 2.4
 - `minisign` to verify releases, `acl` (`setfacl`) recommended
 - 1 GB free disk space for releases, backups and downloads
@@ -53,7 +55,11 @@ PHP 8.4 is included:
 ```sh
 apt install nginx minisign acl \
   php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
+apt install mariadb-client        # or postgresql-client for PostgreSQL
 ```
+
+Debian 13 ships MariaDB 11.8 and PostgreSQL 17 if you want the database on
+the same machine (`apt install mariadb-server` or `postgresql`).
 
 PHP-FPM pool directory: `/etc/php/8.4/fpm/pool.d/`, socket directory
 `/run/php/`, web server user `www-data`.
@@ -71,7 +77,9 @@ apt install nginx minisign acl \
   php8.4-fpm php8.4-cli php8.4-intl php8.4-ldap php8.4-zip php8.4-mysql php8.4-pgsql
 ```
 
-Paths as for Debian.
+Paths as for Debian. For the database, Ubuntu 24.04 ships PostgreSQL 16
+(`apt install postgresql postgresql-client`); its MariaDB 10.11 and MySQL 8.0
+are older than Keystead supports, so use the vendors' repositories for those.
 
 ### RHEL, AlmaLinux, Rocky Linux 9/10
 
@@ -85,6 +93,11 @@ dnf module reset php && dnf module enable php:remi-8.4
 dnf install nginx minisign acl \
   php-fpm php-cli php-intl php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql
 ```
+
+Database: EL 9 provides PostgreSQL 16 as a module
+(`dnf module enable postgresql:16 && dnf install postgresql-server postgresql`);
+for MariaDB 11.4+ or MySQL 8.4+ use the vendors' repositories and their
+client packages.
 
 PHP-FPM pool directory: `/etc/php-fpm.d/`, socket directory
 `/run/php-fpm/`, web server user `nginx` (or `apache`). Adjust `listen`,
@@ -116,16 +129,21 @@ version you downloaded. The install script repeats both checks.
 
 ## 3. Run the install script
 
-The script is part of the verified package:
+Create the database and its user first ([database.md](database.md)). The
+script is part of the verified package:
 
 ```sh
 tar -xzf keystead-$V.tar.gz keystead-$V/deploy
 sudo keystead-$V/deploy/bin/install.sh --package "$PWD/keystead-$V.tar.gz"
 ```
 
-It creates the users and directories, writes `shared/config/.env.local`
-with a random `APP_SECRET`, extracts and seals the release, lets it prepare
-itself, switches `current` and enables the hourly `keystead-update.timer`.
+It asks for the database URL (without echoing it; for unattended
+installations it reads `KEYSTEAD_DATABASE_URL` from the environment), checks
+the PHP extension and client tools for that database, creates the users and
+directories, writes `shared/config/.env.local` with a random `APP_SECRET`
+and the database URL, extracts and seals the release, lets it prepare itself
+(including database migrations), switches `current` and enables the hourly
+`keystead-update.timer`.
 Run it with `--help` for options (`--base`, user names, `--no-systemd`).
 
 ## 4. PHP-FPM
@@ -172,7 +190,7 @@ PHP picks up a new release quickly.
 semanage fcontext -a -t httpd_sys_content_t    "/srv/keystead(/.*)?"
 semanage fcontext -a -t httpd_sys_rw_content_t "/srv/keystead/shared/var(/.*)?"
 restorecon -Rv /srv/keystead
-# from Phase 1 on (database and directory servers):
+# database server over the network (and, later, directory servers):
 setsebool -P httpd_can_network_connect_db on
 setsebool -P httpd_can_network_connect on
 ```
@@ -186,6 +204,7 @@ Settings go into `/srv/keystead/shared/config/.env.local` (owned by
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `DATABASE_URL` | set by the install script | database connection, see [database.md](database.md) |
 | `KEYSTEAD_UPDATE_MODE` | `notify` | `notify`: timer only reports; `patch`: install patch releases automatically |
 | `KEYSTEAD_UPDATE_WINDOW` | empty | e.g. `02:00-04:00`; automatic installs only inside the window |
 | `KEYSTEAD_UPDATE_CHANNEL` | `stable` | `stable`, `beta` or `alpha` |
@@ -207,7 +226,7 @@ sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:update
 ```
 
 The update verifies the signature and checksums, runs a preflight, enables
-maintenance mode, backs up the database, installs the new release next to
+maintenance mode, backs up the database ([database.md](database.md)), installs the new release next to
 the current one, lets it prepare itself, switches `current` atomically and
 checks health. Any failure rolls back automatically. Logs of scheduled runs:
 `journalctl -u keystead-update`.

@@ -7,7 +7,14 @@ namespace Keystead\Update\Backup;
 interface DatabaseBackup
 {
     /**
-     * Creates an encrypted backup before migrations run.
+     * Checked during the update preflight, before maintenance mode.
+     *
+     * @return list<string> problems that would make create() fail
+     */
+    public function preflight(): array;
+
+    /**
+     * Backs up the database before migrations run.
      *
      * @return string|null handle for restore(), or null if there is nothing to back up
      */

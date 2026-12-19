@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # Smoke test of a Keystead production image, run in CI for every pull request
-# and against every published image.
+# and against every published image. Starts a MariaDB container next to it.
 #
 # Usage: tools/ci/docker-smoke-test.sh <image>
 set -euo pipefail
 
 image="${1:?usage: docker-smoke-test.sh <image>}"
 name="keystead-smoke-$$"
+db="$name-db"
+network="$name"
 volume="$name"
 port="${SMOKE_PORT:-18080}"
 secret="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+db_password="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+database_url="mysql://keystead:$db_password@$db:3306/keystead?charset=utf8mb4"
 base_url="http://127.0.0.1:$port"
 run=(docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true
-  -v "$volume:/data" -e "APP_SECRET=$secret")
+  --network "$network" -v "$volume:/data" -e "APP_SECRET=$secret" -e "DATABASE_URL=$database_url")
 
 fail() {
   echo "FAIL: $*" >&2
@@ -20,19 +24,38 @@ fail() {
   exit 1
 }
 cleanup() {
-  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker rm -f "$name" "$db" >/dev/null 2>&1 || true
   docker volume rm -f "$volume" >/dev/null 2>&1 || true
+  docker network rm "$network" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
-echo "- refuses to start without APP_SECRET"
-if docker run --rm --read-only --tmpfs /tmp "$image" >/dev/null 2>&1; then
+docker network create "$network" >/dev/null
+docker run -d --name "$db" --network "$network" -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
+  -e MARIADB_DATABASE=keystead -e MARIADB_USER=keystead -e "MARIADB_PASSWORD=$db_password" \
+  "${SMOKE_DB_IMAGE:-mariadb:12.3}" >/dev/null
+# Over TCP: the image's temporary bootstrap server only listens on the socket.
+for _ in $(seq 1 90); do
+  docker exec "$db" mariadb -h127.0.0.1 -ukeystead "-p$db_password" -e 'SELECT 1' keystead >/dev/null 2>&1 && break
+  sleep 1
+done
+
+echo "- refuses to start without APP_SECRET or DATABASE_URL"
+if docker run --rm --read-only --tmpfs /tmp -e DATABASE_URL=mysql://x@y/z "$image" >/dev/null 2>&1; then
   fail "container started without APP_SECRET"
 fi
+if docker run --rm --read-only --tmpfs /tmp -e "APP_SECRET=$secret" "$image" >/dev/null 2>&1; then
+  fail "container started without DATABASE_URL"
+fi
 
-echo "- migrate service succeeds"
-"${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --no-interaction >/dev/null \
-  || fail "migrate service failed"
+echo "- migrate service backs up, migrates and is idempotent"
+first="$("${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --backup-dir=/data/backups --no-interaction 2>&1)" \
+  || fail "migrate service failed: $first"
+second="$("${run[@]}" --rm "$image" php bin/console keystead:release:prepare --no-warmup --backup-dir=/data/backups --no-interaction)" \
+  || fail "second migrate run"
+grep -q 'up to date' <<<"$second" || fail "second migrate run: $second"
+"${run[@]}" --rm "$image" php bin/console keystead:release:health --no-interaction >/dev/null \
+  || fail "release health"
 
 echo "- app starts and answers"
 "${run[@]}" -d --name "$name" -p "127.0.0.1:$port:8080" "$image" >/dev/null
@@ -57,6 +80,10 @@ docker exec "$name" touch /data/share/probe || fail "/data is not writable"
 echo "- updater only prints Docker instructions"
 updater="$(docker exec "$name" php bin/console keystead:update --check)"
 grep -q 'docker compose pull' <<<"$updater" || fail "updater must not patch a container"
+
+echo "- reports 503 when the database is gone"
+docker stop "$db" >/dev/null
+[[ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$base_url/health")" == 503 ]] || fail "/health without database"
 
 echo "- stops gracefully"
 docker stop -t 20 "$name" >/dev/null

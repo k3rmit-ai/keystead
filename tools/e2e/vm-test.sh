@@ -3,6 +3,9 @@
 # Keystead with deploy/bin/install.sh, serve it with PHP-FPM and nginx over
 # TLS, then update and roll back through every failure path.
 #
+# Databases: Debian uses its MariaDB (the full test checks that failed
+# updates restore the database), Ubuntu and AlmaLinux their PostgreSQL 16.
+#
 # Usage (as root inside the container):
 #   vm-test.sh <debian|ubuntu|almalinux> <install|full>
 #
@@ -65,6 +68,45 @@ case "$distro" in
 esac
 pass "$distro: packages installed ($(php -r 'echo PHP_VERSION;'), $(nginx -v 2>&1))"
 
+# --- database -------------------------------------------------------------------
+db_password="$(openssl rand -hex 16)"
+pg_setup() {
+  runuser -u postgres -- psql -q -c "CREATE ROLE keystead LOGIN PASSWORD '$db_password'" -c "CREATE DATABASE keystead OWNER keystead" \
+    || fail "PostgreSQL setup"
+  db_url="postgresql://keystead:$db_password@127.0.0.1:5432/keystead?charset=utf8"
+  sql() { runuser -u postgres -- psql -tAq -d keystead -c "$1"; }
+}
+case "$distro" in
+  debian)
+    apt-get install -y -qq --no-install-recommends mariadb-server mariadb-client >/dev/null
+    install -d -o mysql -g mysql /run/mysqld
+    (mariadbd-safe --user=mysql >/var/log/mariadb-e2e.log 2>&1 &)
+    for _ in $(seq 1 60); do mariadb-admin ping >/dev/null 2>&1 && break; sleep 1; done
+    mariadb -e "CREATE DATABASE keystead CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+      CREATE USER 'keystead'@'127.0.0.1' IDENTIFIED BY '$db_password';
+      GRANT ALL PRIVILEGES ON keystead.* TO 'keystead'@'127.0.0.1';" || fail "MariaDB setup"
+    db_url="mysql://keystead:$db_password@127.0.0.1:3306/keystead?charset=utf8mb4"
+    sql() { mariadb -N -B -e "$1" keystead; }
+    ;;
+  ubuntu)
+    apt-get install -y -qq --no-install-recommends postgresql-16 postgresql-client-16 >/dev/null
+    pg_ctlcluster 16 main start
+    pg_setup
+    ;;
+  almalinux)
+    dnf -y -q module enable postgresql:16 >/dev/null
+    dnf -y -q install postgresql-server postgresql >/dev/null
+    runuser -u postgres -- initdb -D /var/lib/pgsql/data --auth-local=peer --auth-host=scram-sha-256 >/dev/null
+    install -d -o postgres -g postgres /run/postgresql  # normally created by systemd-tmpfiles
+    runuser -u postgres -- pg_ctl -D /var/lib/pgsql/data -l /var/lib/pgsql/e2e.log -w start >/dev/null \
+      || { cat /var/lib/pgsql/e2e.log >&2; fail "PostgreSQL start"; }
+    pg_setup
+    ;;
+esac
+export KEYSTEAD_DATABASE_URL="$db_url"
+table_exists() { [[ -n "$(sql "SELECT 1 FROM information_schema.tables WHERE table_name = '$1'")" ]]; }
+pass "database ready ($(sql 'SELECT VERSION()' | head -c 60))"
+
 # --- TLS certificate trusted by the system (used by the post-switch health check)
 mkdir -p /etc/ssl/keystead
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$host" -addext "subjectAltName=DNS:$host" \
@@ -101,7 +143,8 @@ minisign_bin="$(command -v minisign || true)"
 bash "$installer" --package "$work/keystead-9.0.0.tar.gz" --no-systemd --i-verified-manually >/dev/null
 [[ -n "$minisign_bin" ]] && mv "$minisign_bin.off" "$minisign_bin"
 echo "KEYSTEAD_HEALTH_URL=$url/health" >> "$base/shared/config/.env.local"
-pass "install.sh installed 9.0.0"
+[[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "base migration did not run during installation"
+pass "install.sh installed 9.0.0 and migrated the database"
 
 # --- PHP-FPM and nginx --------------------------------------------------------
 for dir in "${ini_dirs[@]}"; do
@@ -162,7 +205,14 @@ expect_failure() { # variant pattern
 expect_failure tampered "checksum mismatch"
 expect_failure untrusted "untrusted key"
 expect_failure prepare-fails "rolled back"
+expect_failure migrate-fails "rolled back"
+table_exists e2e_partial && fail "migrate-fails: the partially created table survived the rollback"
+[[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "migrate-fails: data lost"
+[[ -n "$(find "$base/shared/update/backups" -name 'keystead-db-*' -print -quit)" ]] || fail "no database backup was written"
+pass "a failed migration is undone by restoring the backup"
 expect_failure health-fails "rolled back"
+table_exists e2e_good && fail "health-fails: the migration that ran before the failure survived the rollback"
+pass "a failure after migrating restores the database"
 expect_failure http-fails "rolled back.*HTTP health check failed"
 
 # Interrupted update: kill the updater while the new release prepares itself.
@@ -187,6 +237,8 @@ update good >/tmp/good.log 2>&1 || { cat /tmp/good.log; fail "update to 9.0.1"; 
 assert_still_on 9.0.1
 [[ "$(cat "$base/current/VERSION")" == 9.0.1 ]] || fail "VERSION after update"
 [[ "$(installed)" == "9.0.0 9.0.1 " ]] || fail "previous release must be kept"
+table_exists e2e_good || fail "the migration of 9.0.1 did not run"
+[[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "data lost during the update"
 [[ -z "$(find "$(readlink "$base/current")/" ! -type l -perm /022 -print -quit)" ]] || fail "new release is not sealed"
 if runuser -u keystead-web -- touch "$base/current/var/cache/prod/probe" 2>/dev/null; then fail "web user can write the new cache"; fi
 grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page after update"

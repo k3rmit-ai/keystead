@@ -49,17 +49,31 @@ sure the tag cannot move under you.
 mkdir keystead && cd keystead
 curl -fsSLO https://raw.githubusercontent.com/k3rmit-ai/keystead/main/deploy/docker/compose.yaml
 curl -fsSL -o .env https://raw.githubusercontent.com/k3rmit-ai/keystead/main/deploy/docker/.env.example
-# edit .env: KEYSTEAD_VERSION, APP_SECRET (openssl rand -hex 32), TRUSTED_PROXIES
+# edit .env: KEYSTEAD_VERSION, APP_SECRET (openssl rand -hex 32),
+# KEYSTEAD_DB_PASSWORD (openssl rand -hex 24), TRUSTED_PROXIES
 docker compose up -d
 ```
 
-The compose file runs two services from the same image:
+The compose file runs these services:
 
-1. **`migrate`** runs once before every start: backup and database
-   migrations (from Phase 1). If it fails, the app does not start.
-2. **`app`** serves Keystead on `127.0.0.1:8080`.
+1. **`database`**: MariaDB 12.3 with its data in the `keystead-db` volume
+   (profile `bundled-db`, enabled in `.env.example`).
+2. **`migrate`** runs once before every start of the app. Under a database
+   lock it backs up the database to `/data/backups` if migrations are
+   pending, migrates, and restores the backup if a migration fails. If it
+   fails, the app does not start.
+3. **`app`** serves Keystead on `127.0.0.1:8080`.
 
-Both run with `read_only`, `cap_drop: ALL` and `no-new-privileges`.
+`migrate` and `app` run from the same image with `read_only`,
+`cap_drop: ALL` and `no-new-privileges`. Both refuse to start without
+`APP_SECRET` and `DATABASE_URL`.
+
+### Using an existing database server
+
+Remove `COMPOSE_PROFILES=bundled-db` from `.env` and set `DATABASE_URL`
+(MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+, see
+[database.md](database.md)). The image contains the MariaDB client and the
+PostgreSQL 19 client, which can back up all supported versions.
 
 ### Reverse proxy and HTTPS
 
@@ -75,6 +89,8 @@ untrusted clients are ignored.
 |---|---|---|
 | `KEYSTEAD_VERSION` | yes | image tag |
 | `APP_SECRET` | yes | ≥ 32 random characters; never change it on a running installation |
+| `KEYSTEAD_DB_PASSWORD` | with the bundled MariaDB | password of its `keystead` user |
+| `DATABASE_URL` | with your own database | connection URL, see [database.md](database.md) |
 | `TRUSTED_PROXIES` | recommended | reverse proxy address or network |
 
 ## Updating
@@ -98,10 +114,22 @@ which version you can upgrade directly (`upgrade.min_from` in the manifest).
 Set the previous version in `.env` and run `docker compose up -d`. If the
 release you are leaving ran **database migrations**, restore the backup that
 the `migrate` service wrote before migrating (in the `keystead-data` volume
-under `backups/`, from Phase 1) before starting the old version.
+under `backups/`) before starting the old version. With the bundled
+MariaDB:
+
+```sh
+docker compose stop app
+docker compose run --rm --no-deps -T app sh -c 'ls -1 /data/backups'
+docker compose run --rm --no-deps -T app cat /data/backups/keystead-db-<timestamp>.sql \
+  | docker compose exec -T database sh -c 'mariadb -ukeystead -p"$MARIADB_PASSWORD" keystead'
+```
+
+Drop the tables the newer release created first, or restore into an empty
+database.
 
 ## Data
 
 Everything that must survive a container restart lives in the
-`keystead-data` volume: runtime data, sessions and (from Phase 1) backups.
-Back up the volume and, from Phase 1, the database regularly.
+`keystead-data` volume (runtime data, sessions, pre-migration backups) and
+the database (`keystead-db` volume with the bundled MariaDB). Back up both
+regularly; the pre-migration backups do not replace that.

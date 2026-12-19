@@ -183,6 +183,21 @@ final class UpdateRunnerTest extends TestCase
         $this->assertUnchanged(backupCreated: false);
     }
 
+    public function testBackupPreflightProblemsStopTheUpdateBeforeMaintenance(): void
+    {
+        ReleaseFixture::build($this->releaseDir, '0.3.0', $this->signer);
+        $this->backup->preflightProblems = ['Database tool pg_dump is not installed.'];
+
+        try {
+            $this->runner()->installFromDirectory($this->releaseDir);
+            self::fail('Expected UpdateFailed');
+        } catch (UpdateFailed $e) {
+            self::assertSame('preflight', $e->step);
+            self::assertStringContainsString('pg_dump is not installed', $e->getMessage());
+        }
+        $this->assertUnchanged(backupCreated: false);
+    }
+
     public function testUnsafeArchiveIsRejectedBeforeMaintenance(): void
     {
         $evil = new TarBuilder()->directory('keystead-0.3.0')->symlink('keystead-0.3.0/x', '/etc/passwd');
@@ -436,6 +451,13 @@ final class FakeBackup implements DatabaseBackup
     public array $restoredHandles = [];
     public bool $fail = false;
     public bool $failRestore = false;
+    /** @var list<string> */
+    public array $preflightProblems = [];
+
+    public function preflight(): array
+    {
+        return $this->preflightProblems;
+    }
 
     public function create(string $targetDirectory): string
     {

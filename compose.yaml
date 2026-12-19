@@ -6,6 +6,9 @@ services:
       target: dev
     volumes:
       - ./:/app
+    depends_on:
+      database:
+        condition: service_healthy
 
   nginx:
     image: nginx:1.29-alpine
@@ -16,3 +19,40 @@ services:
     volumes:
       - ./public:/app/public:ro
       - ./deploy/nginx/keystead.conf:/etc/nginx/conf.d/default.conf:ro
+
+  # Development credentials only.
+  database:
+    image: mariadb:${KEYSTEAD_MARIADB_VERSION:-12.3}
+    environment:
+      MARIADB_DATABASE: keystead
+      MARIADB_USER: keystead
+      MARIADB_PASSWORD: keystead
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - ./docker/db/mariadb-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - database-data:/var/lib/mysql
+
+  postgres:
+    profiles: [postgres]
+    image: postgres:${KEYSTEAD_POSTGRES_VERSION:-19}-alpine
+    environment:
+      POSTGRES_DB: keystead
+      POSTGRES_USER: keystead
+      POSTGRES_PASSWORD: keystead
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "keystead", "-U", "keystead"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - ./docker/db/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql
+
+volumes:
+  database-data:
+  postgres-data:

@@ -10,5 +10,7 @@ services:
     Keystead\Tests\Fixtures\Tenancy\SecretStore:
         public: true
 
+    Keystead\Tests\Fixtures\Audit\AuditBurstCommand: ~
+
 parameters:
     keystead.key_rotation_grace_seconds: 0

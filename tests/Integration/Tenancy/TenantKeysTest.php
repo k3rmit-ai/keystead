@@ -32,6 +32,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[CoversClass(TenantKeys::class)]
 #[CoversClass(TenantKey::class)]
@@ -358,7 +359,7 @@ final class TenantKeysTest extends KernelTestCase
         $container = self::getContainer();
         $missing = new RootKeyProvider('/nonexistent/root.key');
         $keys = new TenantKeys($this->em, $this->context, $missing, new NativeClock());
-        $provisioner = new TenantProvisioner($this->em, $this->context, $keys, $missing, new NativeClock());
+        $provisioner = new TenantProvisioner($this->em, $this->context, $keys, $missing, new NativeClock(), new EventDispatcher());
         $prefix = TenantPrefix::fromString('NOKEY'.bin2hex(random_bytes(3)));
 
         try {
@@ -383,7 +384,7 @@ final class TenantKeysTest extends KernelTestCase
 
     private function rotation(MockClock $clock, int $grace): TenantKeyRotation
     {
-        return new TenantKeyRotation($this->em, $this->context, $this->keys, $clock, [$this->store], $grace);
+        return new TenantKeyRotation($this->em, $this->context, $this->keys, $clock, new EventDispatcher(), [$this->store], $grace);
     }
 
     private function fill(Tenant $tenant, int $count): void

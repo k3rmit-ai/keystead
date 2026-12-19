@@ -32,6 +32,8 @@ final class TenantOwnershipTest extends KernelTestCase
         'tenants',                     // the tenants themselves
         'messenger_messages',          // queue; messages carry a TenantStamp instead
         'doctrine_migration_versions', // schema version
+        'platform_audit_events',       // the platform's own audit chain
+        'audit_chain_heads',           // one row per chain; tenant rows cascade with the tenant
     ];
 
     public function testEveryEntityIsTenantOwnedOrListedAsGlobal(): void

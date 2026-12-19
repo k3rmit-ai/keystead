@@ -1,0 +1,38 @@
+# Audit log
+
+Keystead records security-relevant changes in hash chains: one chain per
+tenant and one for the platform (ADR 0015). Each record contains who acted,
+what happened, on which object, when, from which address, and a few details;
+never a secret.
+
+Recorded so far:
+
+| Chain | Events |
+|---|---|
+| platform | `tenant.created`, `tenant.disabled`, `tenant.enabled`, `tenant.deleted` |
+| tenant | `tenant.created`, `tenant_key.rotated`, `tenant_key.deleted`, `tenant_key.rewrapped` |
+
+Sign-ins, secret access and permission changes follow with the features
+that cause them.
+
+## Verify
+
+```sh
+sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:audit:verify
+```
+
+The command checks every chain and prints, per chain, the number and hash
+of the last event. Note these anchors somewhere outside the server (a
+ticket, an e-mail, your SIEM) from time to time, for example
+`platform=42:3f9a…` and `ACME=17:b2c4…`. Later, pass them back:
+
+```sh
+bin/console keystead:audit:verify --expect=platform=42:3f9a… --expect=ACME=17:b2c4…
+```
+
+The check fails if the event with that number no longer has that hash. The
+chains alone cannot reveal a complete rewrite by someone with database
+access; the anchors can.
+
+Deleting a tenant deletes its chain; the platform chain keeps the record of
+the deletion.

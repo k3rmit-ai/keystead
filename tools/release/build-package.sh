@@ -45,6 +45,12 @@ git -c tar.umask=0022 archive --format=tar HEAD | tar -x -C "$stage"
     --prefer-dist --classmap-authoritative --no-scripts
   sed -i 's/^APP_ENV=.*/APP_ENV=prod/' .env
   echo "$version" > VERSION
+  # Versioned assets in public/assets/ (the compiled JavaScript in
+  # assets/build/ is committed; CI checks it matches assets/src/).
+  APP_ENV=prod APP_DEBUG=0 APP_SECRET=build-only-not-used \
+    php bin/console asset-map:compile --no-interaction >/dev/null
+  rm -rf var/cache var/log
+  rmdir var 2>/dev/null || true
 )
 
 unpacked_bytes="$(du -sb "$stage" | cut -f1)"

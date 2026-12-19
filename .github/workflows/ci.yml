@@ -162,6 +162,14 @@ jobs:
       - name: Lint (ESLint)
         run: npx --no-install eslint .
 
+      # The compiled JavaScript is committed so that release builds need no
+      # Node.js; it must match the TypeScript sources exactly.
+      - name: Type-check and verify assets/build matches assets/src
+        run: |
+          npm run build
+          git diff --exit-code -- assets/build
+          test -z "$(git status --porcelain -- assets/build)" || { git status --porcelain -- assets/build; exit 1; }
+
   docker:
     name: Docker image builds
     runs-on: ubuntu-24.04

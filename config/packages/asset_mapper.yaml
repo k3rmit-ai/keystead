@@ -1,0 +1,16 @@
+framework:
+    asset_mapper:
+        paths:
+            - assets/
+        # TypeScript sources are compiled to assets/build/ (npm run build);
+        # only the compiled JavaScript is served.
+        excluded_patterns:
+            - '*/assets/src/*'
+        missing_import_mode: strict
+        # Every supported browser understands import maps natively.
+        importmap_polyfill: false
+
+when@prod:
+    framework:
+        asset_mapper:
+            missing_import_mode: warn

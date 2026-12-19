@@ -93,7 +93,13 @@ if command -v minisign >/dev/null 2>&1; then
   pass "install.sh rejects releases not signed with the Keystead keys"
 fi
 
+# The test releases are signed with a throwaway key, so install without
+# minisign: install.sh only accepts --i-verified-manually when minisign is
+# not available.
+minisign_bin="$(command -v minisign || true)"
+[[ -n "$minisign_bin" ]] && mv "$minisign_bin" "$minisign_bin.off"
 bash "$installer" --package "$work/keystead-9.0.0.tar.gz" --no-systemd --i-verified-manually >/dev/null
+[[ -n "$minisign_bin" ]] && mv "$minisign_bin.off" "$minisign_bin"
 echo "KEYSTEAD_HEALTH_URL=$url/health" >> "$base/shared/config/.env.local"
 pass "install.sh installed 9.0.0"
 
@@ -110,7 +116,7 @@ cp "$base/current/deploy/nginx/keystead-vm.conf" /etc/nginx/conf.d/keystead.conf
 nginx -t >/dev/null 2>&1 || { nginx -t; fail "nginx configuration"; }
 nginx
 
-installed() { find "$base/releases" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | tr '\n' ' '; }
+installed() { find "$base/releases" -mindepth 1 -maxdepth 1 -printf '%f\n' | sed 's/+.*//' | sort -V | tr '\n' ' '; }
 status() { curl -s -o /dev/null -w '%{http_code}' -m 10 "$url$1"; }
 body() { curl -s -m 10 "$url$1"; }
 for _ in $(seq 1 30); do [[ "$(status /health)" == 200 ]] && break; sleep 1; done
@@ -133,7 +139,9 @@ update() { # variant [extra args]
 }
 
 assert_still_on() { # version
-  [[ "$(readlink "$base/current")" == "$base/releases/$1" ]] || fail "current does not point to $1"
+  local active
+  active="$(basename "$(readlink "$base/current")")"
+  [[ "${active%%+*}" == "$1" ]] || fail "current does not point to $1 ($active)"
   [[ ! -e "$flag" ]] || fail "maintenance flag left behind"
   [[ ! -e "$state" ]] || fail "update state left behind"
   [[ -z "$(find "$base/releases" -mindepth 1 -maxdepth 1 -name '*.staging-*' -print -quit)" ]] || fail "staging directory left behind"
@@ -179,7 +187,7 @@ update good >/tmp/good.log 2>&1 || { cat /tmp/good.log; fail "update to 9.0.1"; 
 assert_still_on 9.0.1
 [[ "$(cat "$base/current/VERSION")" == 9.0.1 ]] || fail "VERSION after update"
 [[ "$(installed)" == "9.0.0 9.0.1 " ]] || fail "previous release must be kept"
-[[ -z "$(find "$base/releases/9.0.1" ! -type l -perm /022 -print -quit)" ]] || fail "new release is not sealed"
+[[ -z "$(find "$(readlink "$base/current")/" ! -type l -perm /022 -print -quit)" ]] || fail "new release is not sealed"
 if runuser -u keystead-web -- touch "$base/current/var/cache/prod/probe" 2>/dev/null; then fail "web user can write the new cache"; fi
 grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page after update"
 pass "update 9.0.0 -> 9.0.1 succeeded, release sealed, served by PHP-FPM"

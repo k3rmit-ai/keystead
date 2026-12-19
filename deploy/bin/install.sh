@@ -71,7 +71,8 @@ if [[ ! "$PACKAGE_NAME" =~ ^keystead-([0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[
   die "unexpected package name: $PACKAGE_NAME"
 fi
 VERSION="${BASH_REMATCH[1]}"
-RELEASE="$BASE/releases/$VERSION"
+# Every installation attempt gets its own directory (see InstallLayout::newReleasePath()).
+RELEASE="$BASE/releases/$VERSION+$(date -u +%Y%m%d%H%M%S)-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
 
 if [[ -e "$BASE/current" || -L "$BASE/current" ]]; then
   die "Keystead is already installed in $BASE; use bin/console keystead:update"

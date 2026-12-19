@@ -10,16 +10,16 @@ namespace Keystead\Update;
  */
 final class UpdateState
 {
-    /** @var array{from: string, previous: string, to: string, started_at: string, backup: string|null, steps: list<string>}|null */
+    /** @var array{from: string, previous: string, to: string, target_path: string, started_at: string, backup: string|null, steps: list<string>}|null */
     private ?array $data = null;
 
     public function __construct(private readonly string $file)
     {
     }
 
-    public function begin(string $from, string $previousPath, string $to): void
+    public function begin(string $from, string $previousPath, string $to, string $targetPath): void
     {
-        $this->data = ['from' => $from, 'previous' => $previousPath, 'to' => $to, 'started_at' => gmdate('Y-m-d\TH:i:s\Z'), 'backup' => null, 'steps' => []];
+        $this->data = ['from' => $from, 'previous' => $previousPath, 'to' => $to, 'target_path' => $targetPath, 'started_at' => gmdate('Y-m-d\TH:i:s\Z'), 'backup' => null, 'steps' => []];
         $this->save();
     }
 
@@ -50,6 +50,12 @@ final class UpdateState
         return $this->data['to'] ?? null;
     }
 
+    /** Directory of the release being installed. */
+    public function targetPath(): ?string
+    {
+        return $this->data['target_path'] ?? null;
+    }
+
     public function backupHandle(): ?string
     {
         return $this->data['backup'] ?? null;
@@ -60,7 +66,7 @@ final class UpdateState
         $raw = is_file($this->file) ? file_get_contents($this->file) : false;
         $data = false === $raw ? null : json_decode($raw, true);
         if (!\is_array($data) || !\is_string($data['from'] ?? null) || !\is_string($data['previous'] ?? null)
-            || !\is_string($data['to'] ?? null) || !\is_array($data['steps'] ?? null)) {
+            || !\is_string($data['to'] ?? null) || !\is_string($data['target_path'] ?? null) || !\is_array($data['steps'] ?? null)) {
             return false;
         }
         $backup = $data['backup'] ?? null;
@@ -68,6 +74,7 @@ final class UpdateState
             'from' => $data['from'],
             'previous' => $data['previous'],
             'to' => $data['to'],
+            'target_path' => $data['target_path'],
             'started_at' => \is_string($data['started_at'] ?? null) ? $data['started_at'] : '',
             'backup' => \is_string($backup) ? $backup : null,
             'steps' => array_values(array_filter($data['steps'], \is_string(...))),

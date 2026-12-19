@@ -39,6 +39,25 @@ final class InstallFixture
         return (string) readlink($this->base.'/current');
     }
 
+    /** Version of the active release, ignoring the "+<timestamp>" directory suffix. */
+    public function currentVersion(): string
+    {
+        return self::versionOf(basename($this->currentTarget()));
+    }
+
+    /**
+     * @return list<string> versions of all release directories, sorted
+     */
+    public function releaseVersions(): array
+    {
+        return array_map(self::versionOf(...), $this->releaseDirectories());
+    }
+
+    private static function versionOf(string $directory): string
+    {
+        return explode('+', $directory, 2)[0];
+    }
+
     /**
      * @return list<string>
      */

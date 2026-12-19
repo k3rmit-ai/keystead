@@ -164,6 +164,7 @@ final readonly class UpdateRunner
             $state->mark('migrations_started');
             $this->commands->run($releasePath, ['keystead:release:prepare'], $this->commandTimeout);
             $this->commands->run($releasePath, ['keystead:release:health'], 120);
+            $this->installer->seal($releasePath);
 
             $this->switcher->switchTo($this->layout, $releasePath);
             $state->mark('switched');

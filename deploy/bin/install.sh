@@ -187,6 +187,10 @@ info "Preparing the release"
 as_deploy() { (umask 0002 && cd "$RELEASE" && runuser -u "$DEPLOY_USER" -- "$@"); }
 as_deploy "$PHP_BIN" "$RELEASE/bin/console" keystead:release:prepare --no-interaction
 as_deploy "$PHP_BIN" "$RELEASE/bin/console" keystead:release:health --no-interaction
+# Seal the release: the deploy user works with umask 0002 for shared data,
+# but the web user (same group) must never be able to change code or the
+# compiled cache. Links into shared/ are not followed.
+find "$RELEASE" ! -type l -perm /022 -exec chmod go-w {} +
 
 info "Activating $VERSION"
 ln -s "$RELEASE" "$BASE/current.new"

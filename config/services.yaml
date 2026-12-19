@@ -36,6 +36,11 @@ services:
 
     Keystead\Update\Maintenance\MaintenanceSubscriber: ~
 
+    Keystead\Update\Worker\StopWorkerOnReleaseChange:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $baseDir: '%env(KEYSTEAD_BASE_DIR)%'
+
     Keystead\Update\Database\MigrationStatus:
         arguments: ['@doctrine.migrations.dependency_factory']
 

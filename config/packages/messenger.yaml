@@ -1,0 +1,29 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            # Background jobs (directory sync, notifications, ...). Consumed by
+            # `messenger:consume async` (systemd keystead-worker / compose worker).
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: default
+                retry_strategy:
+                    max_retries: 3
+                    delay: 10000
+                    multiplier: 3
+            failed:
+                dsn: 'doctrine://default?auto_setup=0'
+                options:
+                    queue_name: failed
+            sync: 'sync://'
+
+        routing: {}
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                failed: 'in-memory://'

@@ -143,7 +143,13 @@ the PHP extension and client tools for that database, creates the users and
 directories, writes `shared/config/.env.local` with a random `APP_SECRET`
 and the database URL, extracts and seals the release, lets it prepare itself
 (including database migrations), switches `current` and enables the hourly
-`keystead-update.timer`.
+`keystead-update.timer` and the `keystead-worker` service.
+
+`keystead-worker` runs background jobs as `keystead-web` from the queue in
+the database. It stops itself while an update runs and whenever `current`
+points to a new release; systemd starts it again from the new release, so
+the deploy user needs no right to restart services. Logs:
+`journalctl -u keystead-worker`.
 Run it with `--help` for options (`--base`, user names, `--no-systemd`).
 
 ## 4. PHP-FPM

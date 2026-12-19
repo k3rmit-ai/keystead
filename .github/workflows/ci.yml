@@ -275,11 +275,12 @@ jobs:
       - name: systemd-analyze verify
         run: |
           mkdir -p "$RUNNER_TEMP/units"
-          for unit in keystead-update.service keystead-update.timer; do
-            sed -e 's|@BASE@|/srv/keystead|g' -e 's|@DEPLOY_USER@|root|g' -e 's|@GROUP@|root|g' -e 's|@PHP@|/usr/bin/php|g' \
+          for unit in keystead-update.service keystead-update.timer keystead-worker.service; do
+            sed -e 's|@BASE@|/srv/keystead|g' -e 's|@DEPLOY_USER@|root|g' -e 's|@WEB_USER@|root|g' -e 's|@GROUP@|root|g' -e 's|@PHP@|/usr/bin/php|g' \
               "deploy/systemd/$unit" > "$RUNNER_TEMP/units/$unit"
           done
-          systemd-analyze verify "$RUNNER_TEMP/units/keystead-update.service" "$RUNNER_TEMP/units/keystead-update.timer"
+          systemd-analyze verify "$RUNNER_TEMP/units/keystead-update.service" "$RUNNER_TEMP/units/keystead-update.timer" \
+            "$RUNNER_TEMP/units/keystead-worker.service"
 
       - name: docker compose config
         run: |

@@ -59,6 +59,8 @@ final class SetupCommandTest extends KernelTestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringNotContainsString(self::PLATFORM_PASSWORD, $tester->getDisplay());
+        self::assertStringNotContainsString(self::TENANT_PASSWORD, $tester->getDisplay());
+        self::assertStringContainsString('"root_key_backup":"asserted"', $this->setupContext());
         self::assertSame(2, preg_match_all('/setup code [0-9A-F]{5}-[0-9A-F]{5}/', $tester->getDisplay()));
         $settings = self::getContainer()->get(PlatformSettings::class);
         self::assertSame('allow', $settings->get(PlatformSettings::ADMIN_VISIBILITY_DEFAULT));
@@ -90,12 +92,15 @@ final class SetupCommandTest extends KernelTestCase
     public function testInteractiveSetupChecksTheRootKeyBackup(): void
     {
         $line = (string) file_get_contents(self::getContainer()->get(RootKeyProvider::class)->path());
-        $expected = substr($line, (int) strpos($line, RootKeyFile::PREFIX) + \strlen(RootKeyFile::PREFIX), 8);
+        $start = (int) strpos($line, RootKeyFile::PREFIX) + \strlen(RootKeyFile::PREFIX);
+        $expected = trim(substr($line, $start, 44));
 
-        $wrong = $this->runSetup([], ['AAAAAAAA', 'BBBBBBBB', 'CCCCCCCC'], interactive: true);
+        // A truncated copy or one with a typo at the end is not enough.
+        $wrong = $this->runSetup([], [substr($expected, 0, 8), substr($expected, 0, 43).'A', 'C'], interactive: true);
         self::assertSame(Command::FAILURE, $wrong->getStatusCode());
         self::assertStringContainsString('offline copy', $wrong->getDisplay());
         self::assertNull(self::getContainer()->get(PlatformSettings::class)->get(PlatformSettings::SETUP_COMPLETED_AT));
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM platform_admins WHERE username = ?', [$this->admin]));
 
         $tester = $this->runSetup([], [
             $expected,
@@ -112,6 +117,43 @@ final class SetupCommandTest extends KernelTestCase
         self::assertStringContainsString('Offline copy confirmed', $tester->getDisplay());
         self::assertStringContainsString($this->prefix.'\\notfall', $tester->getDisplay());
         self::assertSame('Setup GmbH', $this->connection->fetchOne('SELECT name FROM tenants WHERE prefix = ?', [$this->prefix]));
+        self::assertStringContainsString('"root_key_backup":"checked"', $this->setupContext());
+    }
+
+    public function testFailureDuringWritingRollsEverythingBack(): void
+    {
+        // The platform administrator name exists already: noticed only while writing.
+        $create = new CommandTester($this->application()->find('keystead:account:create'));
+        $create->setInputs([self::PLATFORM_PASSWORD]);
+        self::assertSame(Command::SUCCESS, $create->execute(['login' => $this->admin, '--platform' => true, '--password-stdin' => true]));
+
+        $tester = $this->runSetup($this->unattended(), ['another platform passphrase', self::TENANT_PASSWORD]);
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertStringContainsString('nothing was changed', $tester->getDisplay());
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM platform_settings'));
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM tenants WHERE prefix = ?', [$this->prefix]));
+    }
+
+    public function testASecondConcurrentSetupLosesTheClaim(): void
+    {
+        $settings = self::getContainer()->get(PlatformSettings::class);
+        self::assertTrue($settings->claim(PlatformSettings::SETUP_COMPLETED_AT, 'first'));
+        self::assertFalse($settings->claim(PlatformSettings::SETUP_COMPLETED_AT, 'second'));
+        self::assertSame('first', $settings->get(PlatformSettings::SETUP_COMPLETED_AT));
+        $settings->set(PlatformSettings::SETUP_COMPLETED_AT, 'third');
+        self::assertSame('third', $settings->get(PlatformSettings::SETUP_COMPLETED_AT));
+    }
+
+    public function testPasswordsMustDifferAndStdinNeedsNoInteraction(): void
+    {
+        $same = $this->runSetup($this->unattended(), [self::PLATFORM_PASSWORD, self::PLATFORM_PASSWORD]);
+        self::assertSame(Command::INVALID, $same->getStatusCode());
+        self::assertStringContainsString('different passwords', $same->getDisplay());
+
+        $mixed = $this->runSetup($this->unattended(), [self::PLATFORM_PASSWORD, self::TENANT_PASSWORD], interactive: true);
+        self::assertSame(Command::INVALID, $mixed->getStatusCode());
+        self::assertStringContainsString('--no-interaction', $mixed->getDisplay());
     }
 
     public function testUnattendedSetupNeedsTheBackupConfirmation(): void
@@ -161,7 +203,9 @@ final class SetupCommandTest extends KernelTestCase
         self::assertSame('deny', $this->connection->fetchOne('SELECT admin_visibility FROM tenants WHERE prefix = ?', [$this->prefix]), 'deny without an installation default');
 
         $tester = new CommandTester($this->application()->find('keystead:tenant:admin-visibility'));
-        self::assertSame(Command::SUCCESS, $tester->execute(['prefix' => $this->prefix, 'visibility' => 'allow']));
+        self::assertSame(Command::FAILURE, $tester->execute(['prefix' => $this->prefix, 'visibility' => 'allow'], ['interactive' => false]));
+        self::assertStringContainsString('--yes', $tester->getDisplay());
+        self::assertSame(Command::SUCCESS, $tester->execute(['prefix' => $this->prefix, 'visibility' => 'allow', '--yes' => true]));
         self::assertStringContainsString('now "allow"', $tester->getDisplay());
         self::assertSame(Command::SUCCESS, $tester->execute(['prefix' => $this->prefix, 'visibility' => 'allow']));
         self::assertStringContainsString('already', $tester->getDisplay());
@@ -200,6 +244,13 @@ final class SetupCommandTest extends KernelTestCase
         $tester->execute($options, ['interactive' => $interactive]);
 
         return $tester;
+    }
+
+    private function setupContext(): string
+    {
+        $context = $this->connection->fetchOne("SELECT context FROM platform_audit_events WHERE action = 'platform.setup_completed' AND context LIKE ?", ['%"first_tenant":"'.$this->prefix.'"%']);
+
+        return \is_string($context) ? $context : '';
     }
 
     private function application(): Application

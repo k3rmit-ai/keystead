@@ -32,6 +32,12 @@ final readonly class Actor
             $name = get_current_user();
         }
 
+        // Who ran sudo, if anyone: the person behind a shared service account.
+        $sudo = getenv('SUDO_USER');
+        if (\is_string($sudo) && '' !== $sudo && $sudo !== $name) {
+            $name .= ' (sudo by '.$sudo.')';
+        }
+
         return self::of(ActorType::Cli, null, '' === $name ? 'unknown' : $name);
     }
 

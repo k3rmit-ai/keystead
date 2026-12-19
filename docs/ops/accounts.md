@@ -10,25 +10,35 @@ follow with milestone 0.4; until then all accounts are local.
 by options:
 
 ```sh
-printf '%s\n%s\n' "$PLATFORM_ADMIN_PASSWORD" "$TENANT_ADMIN_PASSWORD" \
+read -rsp 'Platform admin password: ' P1; echo; read -rsp 'Tenant admin password: ' P2; echo
+printf '%s\n%s\n' "$P1" "$P2" \
   | bin/console keystead:setup --no-interaction --admin-visibility=deny \
       --platform-admin=admin --tenant-prefix=ACME --tenant-name="ACME GmbH" \
       --tenant-admin=notfall --root-key-backed-up --passwords-stdin
+unset P1 P2
 ```
 
-1. **Root key backup:** interactively you type the first 8 characters of the
-   key from your offline copy, which proves the copy matches;
-   `--root-key-backed-up` skips the check for unattended setups.
+(`printf` is a shell built-in, so the passwords do not show up in the
+process list; `read -s` keeps them out of the shell history. Automation
+tools should pass them from their secret store the same way.)
+
+1. **Root key backup:** interactively you enter the key from your offline
+   copy (the text after `ks-root-v1:`), which proves the copy is complete
+   and correct; `--root-key-backed-up` skips the check for unattended
+   setups. The audit log records which of the two happened.
 2. **Admin visibility default** (`allow` or `deny`): may tenant
    administrators read all secrets of their tenant? It applies to new
    tenants; `keystead:tenant:admin-visibility PREFIX allow|deny` changes it
-   for one tenant later (audited, command line only).
+   for one tenant later (audited, command line only; `allow` needs a
+   confirmation or `--yes`).
 3. **Platform administrator** and **first tenant** with its emergency
    administrator (role `tenant_admin`).
 
 All input is checked before anything is written, and everything is written
 in one transaction. Both administrators receive a setup code for two-step
-verification. Running the setup again changes nothing.
+verification; hand them over separately from the passwords and keep the
+output out of logs. Running the setup again changes nothing, also when two
+setups run at the same time.
 
 ## Create accounts
 

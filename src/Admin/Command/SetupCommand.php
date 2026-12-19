@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Keystead\Admin\Command;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
@@ -11,6 +12,7 @@ use Keystead\Crypto\RootKey\RootKeyFile;
 use Keystead\Crypto\RootKey\RootKeyProvider;
 use Keystead\Crypto\RootKey\RootKeyUnavailable;
 use Keystead\Identity\Account\Account;
+use Keystead\Identity\Account\AccountExists;
 use Keystead\Identity\Account\AccountFactory;
 use Keystead\Identity\Account\PlatformAdmin;
 use Keystead\Identity\Account\TenantRole;
@@ -38,8 +40,6 @@ use Symfony\Component\Console\Question\Question;
 #[AsCommand(name: 'keystead:setup', description: 'Set up a new installation: root key backup, admin visibility default, platform administrator, first tenant and its administrator')]
 final class SetupCommand extends Command
 {
-    private const int BACKUP_CHECK_LENGTH = 8;
-
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly MigrationStatus $migrations,
@@ -95,15 +95,23 @@ final class SetupCommand extends Command
 
             return Command::FAILURE;
         }
+        $fromStdin = true === $input->getOption('passwords-stdin');
+        if ($fromStdin && $input->isInteractive()) {
+            $output->writeln('<error>--passwords-stdin needs --no-interaction (and every value as an option).</error>');
+
+            return Command::INVALID;
+        }
         $helper = $this->getHelper('question');
         \assert($helper instanceof QuestionHelper);
 
         // 1. Root key backup.
         $output->writeln(\sprintf('Root key: %s (id %s).', $this->rootKeys->path(), $ring->primary()->id));
         $output->writeln('Without it every secret stored in Keystead is lost. It is not part of any backup.');
+        $backup = 'checked';
         if (true === $input->getOption('root-key-backed-up')) {
+            $backup = 'asserted';
             $output->writeln('<comment>Offline copy of the root key confirmed by option, not checked.</comment>');
-        } elseif (!$this->confirmBackup($helper, $input, $output, substr(RootKeyFile::line($ring->primary()->key), \strlen(RootKeyFile::PREFIX), self::BACKUP_CHECK_LENGTH))) {
+        } elseif (!$this->confirmBackup($helper, $input, $output, substr(RootKeyFile::line($ring->primary()->key), \strlen(RootKeyFile::PREFIX)))) {
             $output->writeln('<error>Store an offline copy of the root key (docs/ops/keys.md), then run the setup again.</error>');
 
             return Command::FAILURE;
@@ -137,10 +145,14 @@ final class SetupCommand extends Command
             return Command::INVALID;
         }
 
-        $fromStdin = true === $input->getOption('passwords-stdin');
         $platformPassword = PasswordPrompt::ask($helper, $input, $output, 'Password for platform administrator '.$platformAdmin, $fromStdin);
         $tenantPassword = null === $platformPassword ? null : PasswordPrompt::ask($helper, $input, $output, 'Password for '.$prefix.'\\'.$tenantAdmin, $fromStdin);
         if (null === $platformPassword || null === $tenantPassword) {
+            return Command::INVALID;
+        }
+        if (hash_equals($platformPassword, $tenantPassword)) {
+            $output->writeln('<error>Use different passwords for the platform administrator and the tenant administrator.</error>');
+
             return Command::INVALID;
         }
         foreach ([[$platformPassword, $platformAdmin], [$tenantPassword, $tenantAdmin]] as [$password, $username]) {
@@ -152,18 +164,29 @@ final class SetupCommand extends Command
             }
         }
 
-        // 3. Everything in one transaction.
+        // 3. Everything in one transaction. Claiming "setup completed" first
+        // makes a concurrent second setup fail instead of running twice.
         try {
-            [$platformCode, $tenant, $tenantCode] = $this->entityManager->wrapInTransaction(function () use ($visibility, $platformAdmin, $platformPassword, $prefix, $tenantName, $tenantAdmin, $tenantPassword): array {
+            [$platformCode, $tenant, $tenantCode] = $this->entityManager->wrapInTransaction(function () use ($visibility, $platformAdmin, $platformPassword, $prefix, $tenantName, $tenantAdmin, $tenantPassword, $backup): array {
+                if (!$this->settings->claim(PlatformSettings::SETUP_COMPLETED_AT, $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'))) {
+                    throw new \RuntimeException('Another setup completed in the meantime; nothing was changed.');
+                }
                 $this->settings->set(PlatformSettings::ADMIN_VISIBILITY_DEFAULT, $visibility->value);
                 [, $platformCode] = $this->accounts->createPlatformAdmin($platformAdmin, $platformAdmin, $platformPassword);
                 $tenant = $this->provisioner->create($prefix, $tenantName, $visibility);
                 [, $tenantCode] = $this->accounts->createTenantUser($tenant, $tenantAdmin, $tenantAdmin, $tenantPassword, TenantRole::TenantAdmin);
-                $this->settings->set(PlatformSettings::SETUP_COMPLETED_AT, $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
-                $this->trail->recordPlatformEvent('platform.setup_completed', Actor::cli(), ['admin_visibility_default' => $visibility->value, 'first_tenant' => $prefix->value]);
+                $this->trail->recordPlatformEvent('platform.setup_completed', Actor::cli(), ['admin_visibility_default' => $visibility->value, 'first_tenant' => $prefix->value, 'root_key_backup' => $backup]);
 
                 return [$platformCode, $tenant, $tenantCode];
             });
+        } catch (AccountExists|UniqueConstraintViolationException) {
+            $output->writeln('<error>An account or tenant with these names already exists; nothing was changed.</error>');
+
+            return Command::FAILURE;
+        } catch (RootKeyUnavailable|\RuntimeException $e) {
+            $output->writeln('<error>'.$e->getMessage().'</error>');
+
+            return Command::FAILURE;
         } finally {
             sodium_memzero($platformPassword);
             sodium_memzero($tenantPassword);
@@ -176,11 +199,12 @@ final class SetupCommand extends Command
         $output->writeln(\sprintf('  First tenant:             %s (%s)', $tenant->prefix(), $tenant->name()));
         $output->writeln(\sprintf('  Tenant administrator:     %s\\%s, sign in at /login, setup code %s', $tenant->prefix(), $tenantAdmin, $tenantCode));
         $output->writeln('Both administrators set up two-step verification at their first sign-in with their setup code (valid 24 hours).');
+        $output->writeln('Hand each code over separately from the password, and do not keep this output in logs.');
 
         return Command::SUCCESS;
     }
 
-    private function confirmBackup(QuestionHelper $helper, InputInterface $input, OutputInterface $output, string $expected): bool
+    private function confirmBackup(QuestionHelper $helper, InputInterface $input, OutputInterface $output, #[\SensitiveParameter] string $expected): bool
     {
         if (!$input->isInteractive()) {
             $output->writeln('<error>Confirm the root key backup interactively, or pass --root-key-backed-up.</error>');
@@ -188,10 +212,10 @@ final class SetupCommand extends Command
             return false;
         }
         for ($attempt = 0; $attempt < 3; ++$attempt) {
-            $question = new Question(\sprintf('Enter the first %d characters after "%s" from your offline copy: ', self::BACKUP_CHECK_LENGTH, RootKeyFile::PREFIX));
+            $question = new Question(\sprintf('Enter the key from your offline copy (everything after "%s"): ', RootKeyFile::PREFIX));
             $question->setHidden(true)->setHiddenFallback(false);
             $answer = $helper->ask($input, $output, $question);
-            if (\is_string($answer) && hash_equals($expected, trim($answer))) {
+            if (\is_string($answer) && hash_equals($expected, (string) preg_replace('/\s+/', '', $answer))) {
                 $output->writeln('Offline copy confirmed.');
 
                 return true;

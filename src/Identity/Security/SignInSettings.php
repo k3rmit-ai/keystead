@@ -45,26 +45,31 @@ final readonly class SignInSettings
     }
 
     /**
+     * Applies $change to the tenant's current policy, read under the row
+     * lock, so concurrent changes of other settings are not overwritten.
+     *
+     * @param \Closure(SignInPolicy): SignInPolicy $change
+     *
      * @return bool whether anything changed
      *
      * @throws SignInPolicyRefused
+     * @throws \InvalidArgumentException from $change, for invalid values
      */
-    public function change(Tenant $tenant, SignInPolicy $policy, Actor $actor): bool
+    public function change(Tenant $tenant, \Closure $change, Actor $actor): bool
     {
-        if (!\in_array($policy->source, self::AVAILABLE_SOURCES, true) && $policy->source !== $tenant->signInPolicy()->source) {
-            throw new SignInPolicyRefused(SignInPolicyRefused::UNAVAILABLE);
-        }
-
         $tenantId = $tenant->id();
-        $outcome = $this->context->runAs($tenantId, fn (): string => $this->entityManager->wrapInTransaction(function () use ($tenantId, $policy, $actor): string {
-            // Loaded again: switching the tenant context clears the entity manager.
-            $tenant = $this->entityManager->find(Tenant::class, $tenantId->value, LockMode::PESSIMISTIC_WRITE);
+        $outcome = $this->context->runAs($tenantId, fn (): string => $this->entityManager->wrapInTransaction(function () use ($tenantId, $change, $actor): string {
+            $tenant = $this->lockedTenant($tenantId->value);
             if (null === $tenant) {
                 return SignInPolicyRefused::GONE;
             }
             $from = $tenant->signInPolicy();
+            $policy = $change($from);
             if ($from->equals($policy)) {
                 return 'unchanged';
+            }
+            if ($policy->source !== $from->source && !\in_array($policy->source, self::AVAILABLE_SOURCES, true)) {
+                return SignInPolicyRefused::UNAVAILABLE;
             }
             if ($policy->source->isDirectory() && 0 === $this->emergencyAdministrators()) {
                 return SignInPolicyRefused::NO_EMERGENCY_ADMIN;
@@ -108,12 +113,12 @@ final readonly class SignInSettings
         $tenantId = $tenant->id();
         $userId = $user->id();
         $outcome = $this->context->runAs($tenantId, fn (): string => $this->entityManager->wrapInTransaction(function () use ($tenantId, $userId, $granted, $actor): string {
-            // Loaded again: switching the tenant context clears the entity manager.
-            $tenant = $this->entityManager->find(Tenant::class, $tenantId->value, LockMode::PESSIMISTIC_WRITE);
-            $user = $this->entityManager->find(TenantUser::class, $userId, LockMode::PESSIMISTIC_WRITE);
+            $tenant = $this->lockedTenant($tenantId->value);
+            $user = $this->entityManager->find(TenantUser::class, $userId);
             if (null === $tenant || null === $user) {
                 return SignInPolicyRefused::GONE;
             }
+            $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
             if ($granted === $user->hasEmergencyAccess()) {
                 return 'unchanged';
             }
@@ -126,7 +131,10 @@ final readonly class SignInSettings
                 $user->revokeEmergencyAccess();
             }
             $this->entityManager->flush();
-            $this->trail->recordTenantEvent($granted ? 'account.emergency_access_granted' : 'account.emergency_access_revoked', $actor, ['username' => $user->username()], 'user', $user->id());
+            $action = $granted ? 'account.emergency_access_granted' : 'account.emergency_access_revoked';
+            $this->trail->recordTenantEvent($action, $actor, ['username' => $user->username()], 'user', $user->id());
+            // Emergency access bypasses the directory: the platform sees it too.
+            $this->trail->recordPlatformEvent($action, $actor, ['prefix' => $tenant->prefix()->value, 'username' => $user->username()], 'user', $user->id());
 
             return 'changed';
         }));
@@ -136,6 +144,21 @@ final readonly class SignInSettings
             'unchanged' => false,
             default => throw new SignInPolicyRefused($outcome),
         };
+    }
+
+    /**
+     * The tenant, locked and read again from the database: the entity may
+     * already be managed (and stale) when the context did not change, and
+     * switching the context clears the entity manager.
+     */
+    private function lockedTenant(string $id): ?Tenant
+    {
+        $tenant = $this->entityManager->find(Tenant::class, $id);
+        if (null !== $tenant) {
+            $this->entityManager->refresh($tenant, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $tenant;
     }
 
     /**

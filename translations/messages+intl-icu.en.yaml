@@ -214,6 +214,8 @@ settings:
     require_second_factor_hint: Users without it must set it up at their next sign-in. Administrators always need it.
     min_password_length: Minimum length of new passwords
     min_password_length_hint: 12 to 128 characters. Applies to new and changed passwords.
+    code: Code from your authenticator app
+    code_hint: Changes to the sign-in settings need a current code, so a taken-over session alone cannot make them.
     save: Save
     saved: The sign-in settings were saved.
     unchanged: Nothing was changed.
@@ -223,3 +225,5 @@ settings:
       unavailable: This sign-in source is not available yet.
       no_emergency_admin: Signing in through a directory needs at least one active local administrator with emergency access.
       gone: The tenant no longer exists.
+      code_invalid: The code is not valid. Enter the current code from your authenticator app.
+      code_throttled: Too many attempts. Please wait a minute.

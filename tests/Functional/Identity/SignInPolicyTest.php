@@ -15,10 +15,12 @@ use Keystead\Identity\Command\TenantSignInCommand;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Identity\Security\SignInPolicyRefused;
 use Keystead\Identity\Security\SignInSettings;
+use Keystead\Identity\Security\StepUp;
 use Keystead\Identity\Security\TenantAccountProvider;
 use Keystead\Identity\Security\TenantLoginAuthenticator;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\AuthSource;
+use Keystead\Tenancy\Domain\SignInPolicy;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\TenantRepository;
 use Keystead\Tests\Support\AccountFixtures;
@@ -32,6 +34,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(SignInSettings::class)]
 #[CoversClass(SignInSettingsController::class)]
+#[CoversClass(StepUp::class)]
 #[CoversClass(TenantSignInCommand::class)]
 #[CoversClass(AccountEmergencyCommand::class)]
 #[CoversClass(TenantLoginAuthenticator::class)]
@@ -128,7 +131,7 @@ final class SignInPolicyTest extends WebTestCase
     public function testAdministratorChangesSettingsInTheWebInterface(): void
     {
         $admin = $this->fixtures->user($this->tenant, 'boss', TenantRole::TenantAdmin);
-        $this->fixtures->enableTotp($admin, $this->tenant);
+        [$secret] = $this->fixtures->enableTotp($admin, $this->tenant);
         $this->grantEmergency($admin);
         $this->signIn($admin);
 
@@ -142,6 +145,7 @@ final class SignInPolicyTest extends WebTestCase
             'extra_local_accounts' => '1',
             'require_second_factor' => '1',
             'min_password_length' => '16',
+            'code' => AccountFixtures::code($secret),
         ]));
         self::assertResponseRedirects('/settings/sign-in');
         $this->client->followRedirect();
@@ -161,16 +165,41 @@ final class SignInPolicyTest extends WebTestCase
     public function testSettingsFormRejectsBadInput(): void
     {
         $admin = $this->fixtures->user($this->tenant, 'boss', TenantRole::TenantAdmin);
-        $this->fixtures->enableTotp($admin, $this->tenant);
+        [$secret] = $this->fixtures->enableTotp($admin, $this->tenant);
         $this->signIn($admin);
 
         $crawler = $this->client->request('GET', '/settings/sign-in');
-        $token = (string) $crawler->filter('input[name=_csrf_token]')->attr('value');
-        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'min_password_length' => '8']);
+        $token = (string) $crawler->filter('form.item-form input[name=_csrf_token]')->attr('value');
+        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'min_password_length' => '8', 'code' => AccountFixtures::code($secret)]);
         self::assertResponseStatusCodeSame(422);
-        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => 'forged', 'min_password_length' => '20']);
+        self::assertSelectorTextContains('[role=alert]', 'from 12 to 128');
+        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => 'forged', 'min_password_length' => '20', 'code' => AccountFixtures::code($secret)]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(12, $this->reloadTenant()->signInPolicy()->minPasswordLength);
+    }
+
+    public function testChangesNeedAFreshSecondFactorCode(): void
+    {
+        $admin = $this->fixtures->user($this->tenant, 'boss', TenantRole::TenantAdmin);
+        [$secret] = $this->fixtures->enableTotp($admin, $this->tenant);
+        $this->signIn($admin);
+        $crawler = $this->client->request('GET', '/settings/sign-in');
+        $token = (string) $crawler->filter('form.item-form input[name=_csrf_token]')->attr('value');
+
+        foreach (['', '000000'] as $code) {
+            $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'extra_local_accounts' => '1', 'min_password_length' => '12', 'code' => $code]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[role=alert]', 'code is not valid');
+        }
+        self::assertFalse($this->reloadTenant()->signInPolicy()->extraLocalAccounts);
+        self::assertCount(2, $this->connection()->fetchFirstColumn("SELECT id FROM audit_events WHERE tenant_id = ? AND action = 'step_up.failed'", [$this->tenant->id()->value]));
+
+        $valid = AccountFixtures::code($secret);
+        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'extra_local_accounts' => '1', 'min_password_length' => '12', 'code' => $valid]);
+        self::assertResponseRedirects('/settings/sign-in');
+        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'min_password_length' => '12', 'code' => $valid]);
+        self::assertResponseStatusCodeSame(422, 'a code works only once');
+        self::assertTrue($this->reloadTenant()->signInPolicy()->extraLocalAccounts);
     }
 
     public function testOnlyTenantAdministratorsSeeTheSettings(): void
@@ -190,7 +219,7 @@ final class SignInPolicyTest extends WebTestCase
         $this->setSource('ldap');
 
         try {
-            $settings->change($this->reloadTenant(), $this->reloadTenant()->signInPolicy()->with(extraLocalAccounts: true), Actor::system('test'));
+            $settings->change($this->reloadTenant(), static fn (SignInPolicy $p): SignInPolicy => $p->with(extraLocalAccounts: true), Actor::system('test'));
             self::fail('a directory tenant without emergency administrator was accepted');
         } catch (SignInPolicyRefused $e) {
             self::assertSame(SignInPolicyRefused::NO_EMERGENCY_ADMIN, $e->reason);

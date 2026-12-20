@@ -65,36 +65,41 @@ final class TenantSignInCommand extends Command
             return Command::FAILURE;
         }
 
-        $current = $tenant->signInPolicy();
         try {
             $source = self::option($input, 'source');
             $length = self::option($input, 'min-password-length');
             if (null !== $length && 1 !== preg_match('/^[0-9]{1,3}$/', $length)) {
                 throw new \InvalidArgumentException('--min-password-length must be a number.');
             }
-            $policy = $current->with(
-                source: null === $source ? null : (AuthSource::tryFrom($source) ?? throw new \InvalidArgumentException('--source must be local, active_directory, ldap or entra.')),
-                extraLocalAccounts: self::onOff($input, 'extra-local-accounts'),
-                requireSecondFactor: self::onOff($input, 'require-second-factor'),
-                minPasswordLength: null === $length ? null : (int) $length,
-            );
+            $source = null === $source ? null : (AuthSource::tryFrom($source) ?? throw new \InvalidArgumentException('--source must be local, active_directory, ldap or entra.'));
+            $extra = self::onOff($input, 'extra-local-accounts');
+            $secondFactor = self::onOff($input, 'require-second-factor');
+            $length = null === $length ? null : (int) $length;
+            // Validates the length before anything is locked.
+            $tenant->signInPolicy()->with(minPasswordLength: $length);
         } catch (\InvalidArgumentException $e) {
             $output->writeln('<error>'.$e->getMessage().'</error>');
 
             return Command::INVALID;
         }
 
-        if (!$policy->equals($current)) {
+        if (null !== $source || null !== $extra || null !== $secondFactor || null !== $length) {
             try {
-                $this->settings->change($tenant, $policy, Actor::cli());
+                $changed = $this->settings->change(
+                    $tenant,
+                    static fn (SignInPolicy $current): SignInPolicy => $current->with($source, $extra, $secondFactor, $length),
+                    Actor::cli(),
+                );
             } catch (SignInPolicyRefused $e) {
                 $output->writeln('<error>'.$e->getMessage().'</error>');
 
                 return Command::FAILURE;
             }
-            $output->writeln(\sprintf('Sign-in settings of %s changed.', $prefix));
+            $output->writeln(\sprintf($changed ? 'Sign-in settings of %s changed.' : 'Sign-in settings of %s unchanged.', $prefix));
+            $tenant = $this->tenants->findFresh($tenant->id()) ?? $tenant;
         }
 
+        $policy = $tenant->signInPolicy();
         $output->writeln(\sprintf('Source:                 %s', $policy->source->value));
         $output->writeln(\sprintf('Extra local accounts:   %s', $policy->extraLocalAccounts ? 'on' : 'off'));
         $output->writeln(\sprintf('Second factor for all:  %s', $policy->requireSecondFactor ? 'on' : 'off'));

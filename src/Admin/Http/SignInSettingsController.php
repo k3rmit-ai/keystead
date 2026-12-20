@@ -12,6 +12,7 @@ use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Identity\Security\SignInPolicyRefused;
 use Keystead\Identity\Security\SignInSettings;
+use Keystead\Identity\Security\StepUp;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\SignInPolicy;
 use Keystead\Tenancy\Domain\Tenant;
@@ -28,10 +29,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * settings that are theirs to change: extra local accounts next to a
  * directory, a second factor for everyone and the minimum password length.
  *
- * The sign-in source itself is shown here but changed on the command line
- * (keystead:tenant:sign-in) until the directory configuration exists.
- * Emergency access is granted on the command line as well, so a taken-over
- * administrator session cannot hand out local sign-ins.
+ * Every change needs a fresh TOTP code (StepUp): allowing extra local
+ * accounts or dropping the second-factor requirement weakens sign-in, and a
+ * taken-over session alone must not be able to do that.
+ *
+ * The sign-in source and emergency access are changed only on the server's
+ * command line (keystead:tenant:sign-in, keystead:account:emergency).
  */
 final class SignInSettingsController extends AbstractController
 {
@@ -40,6 +43,7 @@ final class SignInSettingsController extends AbstractController
         private readonly TenantRepository $tenants,
         private readonly TenantContext $context,
         private readonly SignInSettings $settings,
+        private readonly StepUp $stepUp,
     ) {
     }
 
@@ -68,18 +72,29 @@ final class SignInSettingsController extends AbstractController
                 || (int) $length < SignInPolicy::MIN_PASSWORD_LENGTH || (int) $length > SignInPolicy::MAX_PASSWORD_LENGTH) {
                 $error = 'settings.sign_in.error.length';
             } else {
-                $wanted = $policy->with(
-                    extraLocalAccounts: '1' === $request->request->get('extra_local_accounts'),
-                    requireSecondFactor: '1' === $request->request->get('require_second_factor'),
-                    minPasswordLength: (int) $length,
-                );
-                try {
-                    $changed = $this->settings->change($tenant, $wanted, Actor::of(ActorType::User, $account->accountId, $account->label));
-                    $this->addFlash('success', $changed ? 'settings.sign_in.saved' : 'settings.sign_in.unchanged');
+                $extra = '1' === $request->request->get('extra_local_accounts');
+                $secondFactor = '1' === $request->request->get('require_second_factor');
+                $actor = Actor::of(ActorType::User, $account->accountId, $account->label);
+                $code = $request->request->get('code');
+                $user = $this->entityManager->find(TenantUser::class, $account->accountId);
+                $confirmed = $user instanceof TenantUser
+                    ? $this->stepUp->confirm($user, \is_string($code) ? $code : '', $actor, 'sign_in_settings')
+                    : 'invalid';
+                if ('ok' !== $confirmed) {
+                    $error = 'settings.sign_in.error.code_'.$confirmed;
+                } else {
+                    try {
+                        $changed = $this->settings->change(
+                            $tenant,
+                            static fn (SignInPolicy $current): SignInPolicy => $current->with(extraLocalAccounts: $extra, requireSecondFactor: $secondFactor, minPasswordLength: (int) $length),
+                            $actor,
+                        );
+                        $this->addFlash('success', $changed ? 'settings.sign_in.saved' : 'settings.sign_in.unchanged');
 
-                    return $this->redirectToRoute('settings_sign_in', status: Response::HTTP_SEE_OTHER);
-                } catch (SignInPolicyRefused $e) {
-                    $error = 'settings.sign_in.error.'.$e->reason;
+                        return $this->redirectToRoute('settings_sign_in', status: Response::HTTP_SEE_OTHER);
+                    } catch (SignInPolicyRefused $e) {
+                        $error = 'settings.sign_in.error.'.$e->reason;
+                    }
                 }
             }
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;

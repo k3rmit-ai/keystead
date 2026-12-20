@@ -44,6 +44,11 @@
             <input id="min_password_length" name="min_password_length" type="number" min="12" max="128" required value="{{ policy.minPasswordLength }}" aria-describedby="length-hint">
             <span class="hint" id="length-hint">{{ 'settings.sign_in.min_password_length_hint'|trans }}</span>
         </p>
+        <p>
+            <label for="code">{{ 'settings.sign_in.code'|trans }}</label>
+            <input id="code" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" aria-describedby="code-hint">
+            <span class="hint" id="code-hint">{{ 'settings.sign_in.code_hint'|trans }}</span>
+        </p>
         <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
     </form>
 {% endblock %}

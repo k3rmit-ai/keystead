@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Vault;
+
+/**
+ * A vault rule refused the change: the folder is not empty, the move would
+ * create a cycle, nobody could read an item afterwards, and so on. The
+ * reason is a stable key the user interface translates; the message is
+ * for logs and the command line.
+ */
+final class RuleViolation extends \InvalidArgumentException
+{
+    public const string GONE = 'gone';
+    public const string TOO_DEEP = 'too_deep';
+    public const string PERSONAL_ROOT = 'personal_root';
+    public const string NOT_EMPTY = 'not_empty';
+    public const string OTHER_AREA = 'other_area';
+    public const string CYCLE = 'cycle';
+    public const string ORPHAN = 'orphan';
+    public const string SYSTEM_GROUP = 'system_group';
+    public const string PERSONAL = 'personal';
+    public const string LAST_MANAGER = 'last_manager';
+    public const string OTHER_TENANT = 'other_tenant';
+    public const string NO_VERSION = 'no_version';
+    public const string CHANGED = 'changed';
+
+    public function __construct(public readonly string $reason, string $message)
+    {
+        parent::__construct($message);
+    }
+}

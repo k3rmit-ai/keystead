@@ -1,0 +1,54 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% block title %}{{ item.metadata.title }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {{ ui.breadcrumbs(ancestors, item.metadata.title) }}
+    <div class="page-head">
+        <h1>{{ item.metadata.title }} <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span></h1>
+        <div class="actions">
+            {% if may_write %}<a class="button" href="{{ path('vault_item_edit', {id: item.id}) }}" data-turbo-prefetch="false">{{ 'vault.item.edit'|trans }}</a>{% endif %}
+            <a class="button secondary" href="{{ path('vault_item_history', {id: item.id}) }}">{{ 'vault.history.title'|trans }}</a>
+            {% if may_manage and shared %}<a class="button secondary" href="{{ path('vault_access', {kind: 'items', id: item.id}) }}">{{ 'vault.access.title'|trans }}</a>{% endif %}
+            {% if may_manage %}
+                <form method="post" action="{{ path('vault_item_delete', {id: item.id}) }}" data-turbo-confirm="{{ 'vault.item.delete_confirm'|trans }}">
+                    {{ ui.csrf('vault_item') }}
+                    <button type="submit" class="danger">{{ 'vault.item.delete'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if item.rotationRecommended %}
+        <p class="flash flash-error" role="alert">{{ 'vault.item.rotate_hint'|trans }}</p>
+    {% endif %}
+
+    <dl class="details">
+        {% if item.type.value == 'login' %}
+            <dt>{{ 'vault.item.username'|trans }}</dt>
+            <dd>
+                {% if item.metadata.username %}
+                    <span data-controller="clipboard" class="copy-inline">
+                        <input type="text" readonly value="{{ item.metadata.username }}" data-clipboard-target="source" aria-label="{{ 'vault.item.username'|trans }}">
+                        <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+                        <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
+                    </span>
+                {% else %}<span class="muted">—</span>{% endif %}
+            </dd>
+            <dt>{{ 'vault.item.url'|trans }}</dt>
+            <dd>
+                {% if link %}<a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ link }}</a>
+                {% elseif item.metadata.url %}<code>{{ item.metadata.url }}</code>
+                {% else %}<span class="muted">—</span>{% endif %}
+            </dd>
+        {% endif %}
+        <dt>{{ 'vault.item.tags'|trans }}</dt>
+        <dd>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% else %}<span class="muted">—</span>{% endfor %}</dd>
+        <dt>{{ 'vault.item.updated'|trans }}</dt>
+        <dd>{{ item.updatedAt|date('Y-m-d H:i') }} · {{ 'vault.history.version'|trans({version: item.currentVersion}) }}</dd>
+    </dl>
+
+    <h2>{{ 'vault.secret.title'|trans }}</h2>
+    {% include 'vault/_reveal_form.html.twig' with {frame_id: 'secrets', version: item.currentVersion} %}
+{% endblock %}

@@ -1,0 +1,472 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Tests\Functional\Vault;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Identity\Account\TenantRole;
+use Keystead\Identity\Account\TenantUser;
+use Keystead\Identity\Security\AuthenticatedAccount;
+use Keystead\Shared\Http\HomeController;
+use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Domain\AdminVisibility;
+use Keystead\Tenancy\Domain\Tenant;
+use Keystead\Tenancy\Messenger\TenantStamp;
+use Keystead\Tenancy\TenantDataEraser;
+use Keystead\Tenancy\TenantLifecycle;
+use Keystead\Tenancy\TenantRepository;
+use Keystead\Tests\Support\AccountFixtures;
+use Keystead\Vault\Browse\VaultBrowser;
+use Keystead\Vault\Http\AccessController;
+use Keystead\Vault\Http\FolderController;
+use Keystead\Vault\Http\GeneratorController;
+use Keystead\Vault\Http\ItemController;
+use Keystead\Vault\Http\ItemForm;
+use Keystead\Vault\Http\VaultHttp;
+use Keystead\Vault\Message\ResealVault;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+
+/**
+ * The vault pages end to end: browsing, items, secrets, history, access
+ * rules and the generator, in both languages where it matters.
+ */
+#[CoversClass(FolderController::class)]
+#[CoversClass(ItemController::class)]
+#[CoversClass(AccessController::class)]
+#[CoversClass(GeneratorController::class)]
+#[CoversClass(VaultHttp::class)]
+#[CoversClass(ItemForm::class)]
+#[CoversClass(VaultBrowser::class)]
+#[CoversClass(HomeController::class)]
+#[Group('database')]
+final class VaultUiTest extends WebTestCase
+{
+    private const string SECRET = 'S3cret-Value-For-UI-Test!';
+
+    private KernelBrowser $client;
+    private AccountFixtures $fixtures;
+    private Tenant $tenant;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $this->fixtures = new AccountFixtures(self::getContainer());
+        $this->tenant = $this->fixtures->tenant('VAULTUI');
+    }
+
+    protected function tearDown(): void
+    {
+        // Explicit erase first: MySQL skips some cascades (ADR 0013).
+        self::getContainer()->get(TenantDataEraser::class)->erase($this->tenant->id());
+        $this->fixtures->cleanUp();
+        parent::tearDown();
+    }
+
+    public function testSignedInUsersLandInTheirPersonalFolder(): void
+    {
+        $this->client->request('GET', '/vault');
+        self::assertResponseRedirects('/login');
+
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('/vault');
+        $this->client->followRedirect();
+        self::assertMatchesRegularExpression('#^/vault/folders/[0-9a-f-]{36}$#', (string) $this->client->getResponse()->headers->get('Location'));
+        $crawler = $this->client->followRedirect();
+
+        self::assertSelectorTextContains('h1', 'My items');
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        self::assertSame('no-cache', $crawler->filter('meta[name="turbo-cache-control"]')->attr('content'));
+        self::assertSame('false', $crawler->filter('meta[name="turbo-prefetch"]')->attr('content'), 'no prefetch: the edit page reveals secrets');
+        self::assertSelectorTextContains('.site-header', 'Signed in as');
+
+        $this->client->request('GET', $this->client->getRequest()->getPathInfo(), server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+        self::assertSelectorTextContains('h1', 'Meine Einträge');
+        self::assertSelectorTextContains('.site-header', 'Passwortgenerator');
+    }
+
+    public function testCreateRevealEditAndDeleteALogin(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $folderUrl = $this->personalFolderUrl();
+        $crawler = $this->client->request('GET', $folderUrl);
+        $crawler = $this->client->click($crawler->selectLink('New login')->link());
+        $this->client->submit($crawler->selectButton('Save')->form([
+            'title' => 'Mail server',
+            'username' => 'postmaster',
+            'password' => self::SECRET,
+            'url' => 'https://mail.example.com',
+            'tags' => 'mail, infra, Mail',
+            'notes' => "line 1\r\nline 2",
+        ]));
+        self::assertResponseStatusCodeSame(303);
+        $crawler = $this->client->followRedirect();
+        $itemUrl = $this->client->getRequest()->getPathInfo();
+
+        self::assertSelectorTextContains('h1', 'Mail server');
+        self::assertSelectorTextContains('.flash-success', 'Item created.');
+        self::assertStringNotContainsString(self::SECRET, (string) $this->client->getResponse()->getContent(), 'secrets stay hidden until revealed');
+        self::assertSame('https://mail.example.com', $crawler->filter('.details a')->attr('href'));
+        self::assertSame('noopener noreferrer', $crawler->filter('.details a')->attr('rel'));
+        // Duplicate tags (case-insensitive) collapse into one.
+        self::assertSame(['Mail', 'infra'], $crawler->filter('.details .tag')->each(static fn (Crawler $tag): string => $tag->text()));
+
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        self::assertSame(self::SECRET, $crawler->filter('turbo-frame#secrets input#secrets-password')->attr('value'));
+        self::assertSame("line 1\nline 2", $crawler->filter('turbo-frame#secrets textarea#secrets-notes')->text(normalizeWhitespace: false));
+        self::assertContains('item.secrets_revealed', $this->auditActions());
+
+        // Changing only the metadata writes no new version.
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $form = $crawler->selectButton('Save')->form();
+        self::assertSame(self::SECRET, $form->getValues()['password'] ?? null, 'the edit form shows the current secrets');
+        $this->client->submit($form, ['title' => 'Mail server (prod)']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(1, $this->currentVersion('Mail server (prod)'));
+
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $this->client->submit($crawler->selectButton('Save')->form(), ['password' => 'a new password']);
+        self::assertSame(2, $this->currentVersion('Mail server (prod)'));
+
+        $crawler = $this->client->request('GET', $itemUrl.'/history');
+        self::assertCount(2, $crawler->filter('ol.history > li'));
+        $crawler = $this->client->submit($crawler->filter('turbo-frame#secrets-v1')->selectButton('Show secrets')->form());
+        self::assertSame(self::SECRET, $crawler->filter('turbo-frame#secrets-v1 input#secrets-v1-password')->attr('value'), 'old versions stay readable');
+
+        $crawler = $this->client->request('GET', $itemUrl);
+        $this->client->submit($crawler->selectButton('Delete')->form());
+        self::assertResponseRedirects($folderUrl);
+        $this->client->request('GET', $itemUrl);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testInvalidInputIsRefusedWithTheValuesKept(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        $crawler = $this->client->click($crawler->selectLink('New login')->link());
+        $crawler = $this->client->submit($crawler->selectButton('Save')->form(['title' => '', 'url' => 'javascript:alert(1)', 'password' => self::SECRET, 'username' => 'kept']));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#title-error', 'Enter a title');
+        self::assertSelectorTextContains('#url-error', 'starts with a scheme');
+        self::assertSame('true', $crawler->filter('#url')->attr('aria-invalid'));
+        self::assertSame('kept', $crawler->filter('#username')->attr('value'));
+        self::assertSame(0, $this->itemCount());
+    }
+
+    public function testStateChangingRequestsNeedACsrfToken(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $itemUrl = $this->createLogin('Router');
+
+        $crawler = $this->client->request('POST', $itemUrl.'/reveal', ['_csrf_token' => 'forged']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.flash-error', 'expired');
+        self::assertStringNotContainsString(self::SECRET, (string) $this->client->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('input[type=password]'));
+
+        $this->client->request('POST', '/vault/folders', ['name' => 'Forged', 'parent' => '']);
+        self::assertResponseRedirects('/vault');
+        $this->client->followRedirect();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-error', 'The form has expired');
+
+        $this->client->request('POST', $itemUrl.'/delete');
+        self::assertResponseRedirects($itemUrl);
+        $this->client->request('GET', $itemUrl);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testOtherUsersCannotSeePersonalItems(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $bob = $this->fixtures->user($this->tenant, 'bob');
+        $this->signIn($alice);
+        $folderUrl = $this->personalFolderUrl();
+        $itemUrl = $this->createLogin('Alice only');
+
+        $this->signIn($bob);
+        foreach ([$folderUrl, $folderUrl.'/access', $folderUrl.'/items/new/login', $itemUrl, $itemUrl.'/edit', $itemUrl.'/history', $itemUrl.'/access'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(404, $url);
+        }
+        $this->client->request('POST', $itemUrl.'/reveal', ['_csrf_token' => 'x']);
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/vault/items/not-a-uuid');
+        self::assertResponseStatusCodeSame(404);
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        self::assertStringNotContainsString('Alice only', $crawler->text());
+    }
+
+    public function testSharedFolderWithAccessRules(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $bob = $this->fixtures->user($this->tenant, 'bob');
+        $carol = $this->fixtures->user($this->tenant, 'carol', TenantRole::ReadOnly);
+        $this->signIn($alice);
+
+        $teamUrl = $this->createSharedFolder('Team');
+        self::assertSelectorTextContains('h1', 'Team');
+        $itemUrl = $this->createLogin('Firewall', $teamUrl);
+
+        $accessUrl = $teamUrl.'/access';
+        $crawler = $this->client->request('GET', $accessUrl);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table.rules', 'alice');
+
+        $this->client->submit($crawler->selectButton('Save rule')->form(['principal' => 'nobody']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.flash-error', 'There is no user or group');
+
+        $this->setRule($accessUrl, 'bob', 'write');
+        $this->setRule($accessUrl, 'carol', 'write');
+
+        // The only manager cannot remove herself.
+        $crawler = $this->client->request('GET', $accessUrl);
+        $row = $crawler->filter('table.rules tbody tr')->reduce(static fn (Crawler $tr): bool => str_contains($tr->text(), 'alice'));
+        $this->client->submit($row->selectButton('Change')->form(['level' => 'remove']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.flash-error', 'keeps at least one rule with manage');
+
+        $this->signIn($bob);
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        $crawler = $this->client->click($crawler->filter('.vault-nav')->selectLink('Team')->link());
+        $crawler = $this->client->click($crawler->selectLink('Firewall')->link());
+        self::assertCount(1, $crawler->selectLink('Edit'));
+        self::assertCount(0, $crawler->selectLink('Access'), 'write does not manage');
+        self::assertCount(0, $crawler->selectButton('Delete'));
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame(self::SECRET, $crawler->filter('#secrets-password')->attr('value'));
+        $this->client->request('GET', $accessUrl);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->signIn($carol);
+        $crawler = $this->client->request('GET', $itemUrl);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->selectLink('Edit'), 'read-only users cannot edit');
+        $this->client->request('GET', $itemUrl.'/edit');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testDenyAboveAndAllowBelowStillLeadsToTheItem(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $bob = $this->fixtures->user($this->tenant, 'bob');
+        $this->signIn($alice);
+        $teamUrl = $this->createSharedFolder('Team');
+        $crawler = $this->client->request('GET', $teamUrl);
+        $this->client->submit($this->formOf($crawler, '#new-folder', ['name' => 'Servers']));
+        $this->client->followRedirect();
+        $serversUrl = $this->client->getRequest()->getPathInfo();
+        $this->createLogin('Hidden in Team', $teamUrl);
+        $this->createLogin('Visible in Servers', $serversUrl);
+        $this->setRule($teamUrl.'/access', 'bob', 'deny');
+        $this->setRule($serversUrl.'/access', 'bob', 'read');
+
+        $this->signIn($bob);
+        $crawler = $this->client->request('GET', $teamUrl);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Hidden in Team', $crawler->text());
+        $crawler = $this->client->click($crawler->filter('.vault-main')->selectLink('Servers')->link());
+        self::assertStringContainsString('Visible in Servers', $crawler->text());
+    }
+
+    public function testAdministratorVisibilityShowsPersonalFoldersOfUsers(): void
+    {
+        $root = $this->fixtures->user($this->tenant, 'root', TenantRole::TenantAdmin);
+        $this->fixtures->enableTotp($root, $this->tenant);
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $this->signIn($alice);
+        $itemUrl = $this->createLogin('Alice private');
+
+        $this->signIn($root);
+        $this->client->request('GET', $itemUrl);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->changeAdminVisibility(AdminVisibility::Allow);
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        self::assertSelectorTextContains('.vault-nav', 'Personal items of alice');
+        $crawler = $this->client->click($crawler->selectLink('Personal items of alice')->link());
+        $crawler = $this->client->click($crawler->selectLink('Alice private')->link());
+        self::assertCount(0, $crawler->selectLink('Edit'), 'administrators only read');
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame(self::SECRET, $crawler->filter('#secrets-password')->attr('value'));
+
+        $this->changeAdminVisibility(AdminVisibility::Deny);
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        self::assertStringNotContainsString('Personal items of alice', $crawler->text());
+        $this->client->request('GET', $itemUrl);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testConcurrentEditIsDetected(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $itemUrl = $this->createLogin('Switch');
+        $stale = $this->client->request('GET', $itemUrl.'/edit')->selectButton('Save')->form();
+
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $this->client->submit($crawler->selectButton('Save')->form(), ['password' => 'first change']);
+        self::assertResponseStatusCodeSame(303);
+
+        $this->client->submit($stale, ['password' => 'second change']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.flash-error', 'changed this item in the meantime');
+        self::assertSame(2, $this->currentVersion('Switch'));
+    }
+
+    public function testEditingKeepsSecretFieldsTheFormDoesNotShow(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $this->signIn($alice);
+        $itemUrl = $this->createLogin('With extra field');
+        $itemId = basename($itemUrl);
+        // A field the form does not know (as an import or the CLI could add).
+        self::getContainer()->get(TenantContext::class)->runAs($this->tenant->id(), static function () use ($itemId, $alice): void {
+            $em = self::getContainer()->get(EntityManagerInterface::class);
+            $item = $em->find(\Keystead\Vault\Domain\Item::class, $itemId);
+            $user = $em->find(TenantUser::class, $alice->id());
+            self::assertNotNull($item);
+            self::assertNotNull($user);
+            self::getContainer()->get(\Keystead\Vault\Vault::class)->saveSecrets($item, new \Keystead\Vault\Domain\SecretFields(['password' => self::SECRET, 'totp_seed' => 'JBSWY3DPEHPK3PXP']), $user);
+        });
+
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $this->client->submit($crawler->selectButton('Save')->form(), ['password' => 'changed in the form']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(3, $this->currentVersion('With extra field'));
+
+        $crawler = $this->client->request('GET', $itemUrl);
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame('changed in the form', $crawler->filter('#secrets-password')->attr('value'));
+        self::assertSame('JBSWY3DPEHPK3PXP', $crawler->filter('#secrets-totp_seed')->attr('value'), 'fields outside the form are kept');
+    }
+
+    public function testNotesAndTheGenerator(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        $crawler = $this->client->click($crawler->selectLink('New note')->link());
+        self::assertCount(0, $crawler->filter('#password'), 'notes have no password field');
+        $this->client->submit($crawler->selectButton('Save')->form(['title' => 'Recovery sheet', 'notes' => self::SECRET]));
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('h1 .badge', 'Note');
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame(self::SECRET, $crawler->filter('#secrets-notes')->text());
+
+        $crawler = $this->client->request('GET', '/vault/generator');
+        self::assertResponseIsSuccessful();
+        self::assertSame('true', $crawler->filter('[data-controller="generator clipboard"]')->attr('data-generator-auto-value'));
+        self::assertNull($crawler->filter('#generated')->attr('value'), 'the server never sends a generated password');
+        self::assertStringContainsString('%bits%', (string) $crawler->filter('[data-generator-target="strength"]')->attr('data-bits-label'));
+    }
+
+    private function signIn(TenantUser $user): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $managed = self::getContainer()->get(TenantContext::class)->runAs($this->tenant->id(), static fn (): ?TenantUser => $em->find(TenantUser::class, $user->id()));
+        self::assertInstanceOf(TenantUser::class, $managed);
+        $this->client->loginUser(AuthenticatedAccount::forTenantUser($managed, $this->tenant->prefix()->value), 'main');
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    private function formOf(Crawler $crawler, string $field, array $values): \Symfony\Component\DomCrawler\Form
+    {
+        $form = $crawler->filter($field)->closest('form');
+        self::assertNotNull($form);
+
+        return $form->form($values);
+    }
+
+    private function personalFolderUrl(): string
+    {
+        $this->client->request('GET', '/vault');
+        self::assertResponseRedirects();
+
+        return (string) $this->client->getResponse()->headers->get('Location');
+    }
+
+    private function createSharedFolder(string $name): string
+    {
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        $this->client->submit($this->formOf($crawler, '#new-top-folder', ['name' => $name]));
+        self::assertResponseStatusCodeSame(303);
+        $this->client->followRedirect();
+
+        return $this->client->getRequest()->getPathInfo();
+    }
+
+    private function createLogin(string $title, ?string $folderUrl = null): string
+    {
+        $crawler = $this->client->request('GET', ($folderUrl ?? $this->personalFolderUrl()).'/items/new/login');
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('Save')->form(['title' => $title, 'username' => 'admin', 'password' => self::SECRET]));
+        self::assertResponseStatusCodeSame(303);
+        $this->client->followRedirect();
+
+        return $this->client->getRequest()->getPathInfo();
+    }
+
+    private function setRule(string $accessUrl, string $user, string $level): void
+    {
+        $crawler = $this->client->request('GET', $accessUrl);
+        $this->client->submit($crawler->selectButton('Save rule')->form(['principal' => $user, 'level' => $level]));
+        self::assertResponseRedirects($accessUrl);
+    }
+
+    private function changeAdminVisibility(AdminVisibility $visibility): void
+    {
+        $tenant = self::getContainer()->get(TenantRepository::class)->findFresh($this->tenant->id()) ?? self::fail('tenant missing');
+        self::getContainer()->get(TenantLifecycle::class)->changeAdminVisibility($tenant, $visibility);
+        // Handle the queued re-seal the way the worker does.
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $queued = array_filter($transport->getSent(), static fn ($envelope): bool => $envelope->getMessage() instanceof ResealVault);
+        self::assertNotEmpty($queued);
+        $transport->reset();
+        foreach ($queued as $envelope) {
+            self::assertSame($this->tenant->id()->value, $envelope->last(TenantStamp::class)?->tenantId);
+            self::getContainer()->get(MessageBusInterface::class)->dispatch($envelope->with(new ReceivedStamp('async')));
+        }
+    }
+
+    private function currentVersion(string $title): int
+    {
+        $value = self::getContainer()->get(Connection::class)->fetchOne('SELECT current_version FROM items WHERE tenant_id = ? AND title = ?', [$this->tenant->id()->value, $title]);
+
+        return is_numeric($value) ? (int) $value : -1;
+    }
+
+    private function itemCount(): int
+    {
+        $value = self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM items WHERE tenant_id = ?', [$this->tenant->id()->value]);
+
+        return is_numeric($value) ? (int) $value : -1;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function auditActions(): array
+    {
+        return array_values(array_filter(self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            'SELECT action FROM audit_events WHERE tenant_id = ? ORDER BY sequence',
+            [$this->tenant->id()->value],
+        ), \is_string(...)));
+    }
+}

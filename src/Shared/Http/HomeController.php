@@ -9,13 +9,18 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Placeholder start page until login exists (Phase 1).
+ * Start page: signed-in tenant users go to their vault, platform
+ * administrators to the platform area, everyone else sees the sign-in link.
  */
 final class HomeController extends AbstractController
 {
     #[Route('/', name: 'home', methods: ['GET'])]
     public function __invoke(): Response
     {
+        if ($this->isGranted('ROLE_TENANT_USER')) {
+            return $this->redirectToRoute('vault');
+        }
+
         return $this->render('home.html.twig');
     }
 }

@@ -170,6 +170,9 @@ jobs:
           git diff --exit-code -- assets/build
           test -z "$(git status --porcelain -- assets/build)" || { git status --porcelain -- assets/build; exit 1; }
 
+      - name: Unit tests (node:test)
+        run: npm test
+
   docker:
     name: Docker image builds
     runs-on: ubuntu-24.04

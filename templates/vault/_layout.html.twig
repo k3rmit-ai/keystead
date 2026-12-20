@@ -1,0 +1,5 @@
+{% extends 'base.html.twig' %}
+
+{# Vault pages may show secrets: Turbo keeps no snapshot of them. #}
+{% block head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+{% block body_class %}vault{% endblock %}

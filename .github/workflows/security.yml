@@ -47,7 +47,11 @@ jobs:
             semgrep scan --metrics=off --error \
               --config p/php --config p/security-audit --config p/secrets \
               --exclude vendor --exclude node_modules --exclude var \
+              --exclude-rule generic.html-templates.security.var-in-href.var-in-href \
               --sarif --output semgrep.sarif
+          # var-in-href flags every href="{{ path(...) }}": Twig autoescapes,
+          # path() builds internal routes only, and the one external link
+          # (item URL) is restricted to http(s) on the server (ADR 0020).
 
       - name: Upload results to code scanning
         if: always() && hashFiles('semgrep.sarif') != ''

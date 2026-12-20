@@ -106,7 +106,8 @@ result="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar"
   --data-urlencode '_username=SMOKE\smoke-user' --data-urlencode "_password=$user_password" \
   --data-urlencode "_csrf_token=$token" "$base_url/login")"
 [[ "$result" == "302 $base_url/" ]] || fail "sign-in: $result"
-grep -q 'smoke-user' <<<"$(curl -fsS -m 5 -b "$jar" "$base_url/")" || fail "signed-in start page"
+# Signed-in users are sent on to their vault (/ -> /vault -> /vault/folders/…).
+grep -q 'smoke-user' <<<"$(curl -fsSL -m 10 -b "$jar" "$base_url/")" || fail "signed-in start page"
 [[ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$base_url/index.php.bak")" == 404 ]] \
   || fail "other PHP files must return 404"
 stylesheet="$(grep -oE '/assets/styles/app-[A-Za-z0-9_-]+\.css' <<<"$page" | head -n 1)"

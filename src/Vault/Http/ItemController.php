@@ -1,0 +1,274 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Keystead\Vault\Http;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Access\Permission;
+use Keystead\Identity\Account\TenantUser;
+use Keystead\Vault\Browse\VaultBrowser;
+use Keystead\Vault\Domain\Item;
+use Keystead\Vault\Domain\ItemType;
+use Keystead\Vault\Domain\ItemVersion;
+use Keystead\Vault\NoAccess;
+use Keystead\Vault\RuleViolation;
+use Keystead\Vault\Vault;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * Items: create, show, reveal secrets, edit, delete, history.
+ *
+ * Secrets are revealed only on an explicit POST (audited by the vault);
+ * the item page itself shows them masked. Items the user may not read
+ * answer 404, so their existence stays hidden; actions on a readable item
+ * that need more answer 403.
+ */
+#[IsGranted('ROLE_TENANT_USER')]
+final class ItemController extends VaultHttp
+{
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        VaultBrowser $browser,
+        private readonly Vault $vault,
+        #[Autowire(service: 'limiter.keystead_reveal')]
+        private readonly RateLimiterFactoryInterface $revealLimiter,
+    ) {
+        parent::__construct($entityManager, $browser);
+    }
+
+    #[Route('/vault/folders/{id}/items/new/{type}', name: 'vault_item_new', requirements: ['type' => 'login|note'], methods: ['GET', 'POST'])]
+    public function create(Request $request, string $id, string $type): Response
+    {
+        $user = $this->currentUser();
+        $folder = $this->folderOr404($id);
+        if (!$this->browser->isVisible($folder, $user)) {
+            throw $this->createNotFoundException();
+        }
+        if (!$this->browser->folderPermission($folder, $user)->atLeast(Permission::Write)) {
+            throw $this->createAccessDeniedException();
+        }
+        $itemType = ItemType::from($type);
+        $form = ItemForm::empty($itemType);
+        $error = null;
+        if ($request->isMethod('POST')) {
+            $form = ItemForm::fromRequest($request, $itemType);
+            if (!$this->validCsrf($request, 'vault_item')) {
+                $error = 'vault.error.expired';
+            } elseif ($form->isValid()) {
+                try {
+                    $item = $this->vault->createItem($folder, $itemType, $form->metadata(), $form->secretFields(), $user);
+                } catch (NoAccess) {
+                    throw $this->createAccessDeniedException();
+                } catch (RuleViolation) {
+                    throw $this->createNotFoundException();
+                }
+                $this->addFlash('success', 'vault.item.created');
+
+                return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+            }
+        }
+        $invalid = null !== $error || !$form->isValid();
+
+        return $this->page('vault/item_form.html.twig', [
+            'form' => $form,
+            'folder' => $folder,
+            'item' => null,
+            'error' => $error,
+        ], $request->isMethod('POST') && $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
+    }
+
+    #[Route('/vault/items/{id}', name: 'vault_item', methods: ['GET'])]
+    public function show(string $id): Response
+    {
+        $user = $this->currentUser();
+        [$item, $permission] = $this->readable($id, $user);
+
+        return $this->page('vault/item.html.twig', $this->itemParameters($item, $permission));
+    }
+
+    #[Route('/vault/items/{id}/reveal', name: 'vault_item_reveal', methods: ['POST'])]
+    public function reveal(Request $request, string $id): Response
+    {
+        $user = $this->currentUser();
+        [$item] = $this->readable($id, $user);
+        $requested = $request->request->get('version');
+        $version = \is_string($requested) && ctype_digit($requested) && \strlen($requested) < 10 ? (int) $requested : $item->currentVersion();
+        // The Turbo frame the answer replaces: the item page or a history row.
+        $frame = self::field($request, 'frame', 20);
+        $frameId = 1 === preg_match('/^secrets(-v[0-9]{1,9})?$/D', $frame) ? $frame : 'secrets';
+        $refused = null;
+        if (!$this->validCsrf($request, 'vault_reveal')) {
+            $refused = ['vault.error.expired', Response::HTTP_UNPROCESSABLE_ENTITY];
+        } elseif (!$this->mayReveal($user)) {
+            $refused = ['vault.error.throttled', Response::HTTP_TOO_MANY_REQUESTS];
+        }
+        if (null !== $refused) {
+            return $this->page('vault/reveal.html.twig', ['item' => $item, 'version' => $version, 'frame_id' => $frameId, 'secrets' => [], 'field_order' => [], 'error' => $refused[0]], $refused[1]);
+        }
+        try {
+            $secrets = $this->vault->reveal($item, $user, $version);
+        } catch (NoAccess) {
+            throw $this->createAccessDeniedException();
+        } catch (RuleViolation) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->page('vault/reveal.html.twig', [
+            'item' => $item,
+            'version' => $version,
+            'secrets' => $secrets->all(),
+            'frame_id' => $frameId,
+            'field_order' => ItemForm::SECRET_FIELDS[$item->type()->value],
+            'error' => null,
+        ]);
+    }
+
+    #[Route('/vault/items/{id}/edit', name: 'vault_item_edit', methods: ['GET', 'POST'])]
+    public function edit(Request $request, string $id): Response
+    {
+        $user = $this->currentUser();
+        [$item, $permission] = $this->readable($id, $user);
+        if (!$permission->atLeast(Permission::Write)) {
+            throw $this->createAccessDeniedException();
+        }
+        $error = null;
+        $form = ItemForm::empty($item->type());
+        try {
+            if ($request->isMethod('POST')) {
+                $form = ItemForm::fromRequest($request, $item->type());
+                if (!$this->validCsrf($request, 'vault_item')) {
+                    $error = 'vault.error.expired';
+                } elseif (!ctype_digit($expected = self::field($request, 'version', 9)) || (int) $expected !== $item->currentVersion()) {
+                    $error = 'vault.item.error.changed';
+                } elseif ($form->isValid()) {
+                    // Secrets first: the version check under the item lock
+                    // refuses a stale form before anything is changed. Fields
+                    // the form does not show are kept.
+                    $this->vault->saveSecretsIfChanged($item, $form->secretFields(), $user, $form->secretNames(), (int) $expected);
+                    if (!$form->sameMetadataAs($item->metadata())) {
+                        $this->vault->describe($item, $form->metadata(), $user);
+                    }
+                    $this->addFlash('success', 'vault.item.saved');
+
+                    return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+                }
+            } else {
+                // Editing shows the current secrets: an audited reveal.
+                if (!$this->mayReveal($user)) {
+                    $this->addFlash('error', 'vault.error.throttled');
+
+                    return $this->redirectToRoute('vault_item', ['id' => $item->id()]);
+                }
+                $form = ItemForm::fromItem($item, $this->vault->reveal($item, $user));
+            }
+        } catch (NoAccess) {
+            throw $this->createAccessDeniedException();
+        } catch (RuleViolation $e) {
+            if (RuleViolation::CHANGED !== $e->reason) {
+                throw $this->createNotFoundException();
+            }
+            $error = 'vault.item.error.changed';
+        }
+
+        return $this->page('vault/item_form.html.twig', [
+            'form' => $form,
+            'folder' => $item->folder(),
+            'item' => $item,
+            'error' => $error,
+        ], $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
+    }
+
+    #[Route('/vault/items/{id}/delete', name: 'vault_item_delete', methods: ['POST'])]
+    public function delete(Request $request, string $id): Response
+    {
+        $user = $this->currentUser();
+        [$item] = $this->readable($id, $user);
+        $folder = $item->folder();
+        if (!$this->validCsrf($request, 'vault_item')) {
+            $this->addFlash('error', 'vault.error.expired');
+
+            return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+        }
+        try {
+            $this->vault->delete($item, $user);
+        } catch (NoAccess) {
+            throw $this->createAccessDeniedException();
+        }
+        $this->addFlash('success', 'vault.item.deleted');
+
+        return $this->redirectToRoute('vault_folder', ['id' => $folder->id()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/vault/items/{id}/history', name: 'vault_item_history', methods: ['GET'])]
+    public function history(string $id): Response
+    {
+        $user = $this->currentUser();
+        [$item] = $this->readable($id, $user);
+        try {
+            $versions = $this->vault->history($item, $user);
+        } catch (NoAccess) {
+            throw $this->createAccessDeniedException();
+        }
+        $authors = [];
+        foreach ($versions as $version) {
+            $authors[$version->authorId()] ??= $this->authorName($version);
+        }
+
+        return $this->page('vault/history.html.twig', [
+            'item' => $item,
+            'versions' => $versions,
+            'authors' => $authors,
+            'ancestors' => [...$this->browser->ancestors($item->folder()), $item->folder()],
+        ]);
+    }
+
+    private function mayReveal(TenantUser $user): bool
+    {
+        return $this->revealLimiter->create($user->tenantId()->value.'/'.$user->id())->consume()->isAccepted();
+    }
+
+    /**
+     * @return array{Item, Permission}
+     */
+    private function readable(string $id, TenantUser $user): array
+    {
+        $item = $this->itemOr404($id);
+        $permission = $this->vault->permission($item, $user);
+        if (!$permission->atLeast(Permission::Read)) {
+            throw $this->createNotFoundException();
+        }
+
+        return [$item, $permission];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function itemParameters(Item $item, Permission $permission): array
+    {
+        $url = $item->metadata()->trimmedUrl();
+
+        return [
+            'item' => $item,
+            'ancestors' => [...$this->browser->ancestors($item->folder()), $item->folder()],
+            'field_order' => ItemForm::SECRET_FIELDS[$item->type()->value],
+            'link' => 1 === preg_match('~^https?://~i', $url) ? $url : null,
+            'may_write' => $permission->atLeast(Permission::Write),
+            'may_manage' => $permission->atLeast(Permission::Manage),
+            'shared' => null === $item->folder()->owner(),
+        ];
+    }
+
+    private function authorName(ItemVersion $version): string
+    {
+        $author = $this->entityManager->find(TenantUser::class, $version->authorId());
+
+        return $author instanceof TenantUser ? $author->username() : '—';
+    }
+}

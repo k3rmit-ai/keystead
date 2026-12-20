@@ -1,0 +1,10 @@
+{% import 'vault/_macros.html.twig' as ui %}
+<turbo-frame id="{{ frame_id }}">
+    <form method="post" action="{{ path('vault_item_reveal', {id: item.id}) }}" class="reveal">
+        {{ ui.csrf('vault_reveal') }}
+        <input type="hidden" name="version" value="{{ version }}">
+        <input type="hidden" name="frame" value="{{ frame_id }}">
+        <p class="muted">{{ 'vault.secret.hidden'|trans }}</p>
+        <button type="submit">{{ 'vault.secret.reveal'|trans }}</button>
+    </form>
+</turbo-frame>

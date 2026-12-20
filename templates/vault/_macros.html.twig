@@ -1,0 +1,45 @@
+{# Display name of a folder: personal roots are named after their owner. #}
+{% macro folder_name(folder) %}
+    {%- if folder.personalRoot -%}
+        {%- if folder.owner.id == app.user.accountId -%}
+            {{ 'vault.folder.personal'|trans }}
+        {%- else -%}
+            {{ 'vault.folder.personal_of'|trans({name: folder.owner.username}) }}
+        {%- endif -%}
+    {%- else -%}
+        {{ folder.name }}
+    {%- endif -%}
+{% endmacro %}
+
+{% macro breadcrumbs(folders, current = null) %}
+    <nav class="breadcrumbs" aria-label="{{ 'vault.breadcrumbs'|trans }}">
+        <ol>
+            {% for folder in folders %}
+                <li><a href="{{ path('vault_folder', {id: folder.id}) }}">{{ _self.folder_name(folder) }}</a></li>
+            {% endfor %}
+            {% if current %}<li aria-current="page">{{ current }}</li>{% endif %}
+        </ol>
+    </nav>
+{% endmacro %}
+
+{% macro csrf(id) %}<input type="hidden" name="_csrf_token" value="{{ csrf_token(id) }}">{% endmacro %}
+
+{# A read-only secret value with show/hide and copy buttons. #}
+{% macro secret_value(id, label, value, multiline = false) %}
+    <div class="secret" data-controller="visibility clipboard"
+         data-visibility-show-label-value="{{ 'vault.secret.show'|trans }}" data-visibility-hide-label-value="{{ 'vault.secret.hide'|trans }}">
+        <label for="{{ id }}">{{ label }}</label>
+        <div class="secret-row">
+            {% if multiline %}
+                <textarea id="{{ id }}" readonly rows="4" spellcheck="false" data-clipboard-target="source">{{ value }}</textarea>
+            {% else %}
+                <input id="{{ id }}" type="password" readonly value="{{ value }}" spellcheck="false" autocomplete="off"
+                       data-visibility-target="input" data-clipboard-target="source">
+                <button type="button" class="secondary" data-action="visibility#toggle" data-visibility-target="button"
+                        aria-controls="{{ id }}" aria-pressed="false">{{ 'vault.secret.show'|trans }}</button>
+            {% endif %}
+            <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+            <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
+        </div>
+    </div>
+{% endmacro %}

@@ -233,7 +233,8 @@ result="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar"
   --data-urlencode '_username=E2E\e2e-user' --data-urlencode '_password=e2e user passphrase 42' \
   --data-urlencode "_csrf_token=$token" "$url/login")"
 [[ "$result" == "302 $url/" ]] || fail "sign-in through nginx: $result"
-grep -q 'e2e-user' <<<"$(curl -s -m 10 -b "$jar" "$url/")" || fail "signed-in start page"
+# Signed-in users are sent on to their vault (/ -> /vault -> /vault/folders/…).
+grep -q 'e2e-user' <<<"$(curl -sL -m 10 -b "$jar" "$url/")" || fail "signed-in start page"
 pass "keystead:setup ran; a tenant user signs in through nginx + PHP-FPM"
 (cd /tmp && runuser -u keystead-web -- php "$base/current/bin/console" messenger:consume async --time-limit=3 --no-interaction) \
   >/tmp/worker.log 2>&1 || { cat /tmp/worker.log; fail "the worker cannot consume the queue as keystead-web"; }

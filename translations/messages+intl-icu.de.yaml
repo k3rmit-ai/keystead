@@ -44,3 +44,140 @@ account:
   logout: Abmelden
 platform:
   title: Plattform-Administration
+nav:
+  label: Hauptnavigation
+  vault: Tresor
+  generator: Passwortgenerator
+  account: Zweistufige Anmeldung
+vault:
+  breadcrumbs: Ordnerpfad
+  cancel: Abbrechen
+  nav:
+    label: Ordner
+    shared: Geteilte Ordner
+    no_shared: Noch keine geteilten Ordner.
+    others: Persönliche Ordner der Benutzer
+    others_hint: Sichtbar, weil die Admin-Sicht eingeschaltet ist. Jeder Zugriff wird protokolliert.
+  type:
+    login: Login
+    note: Notiz
+  folder:
+    personal: Meine Einträge
+    personal_of: "Persönliche Einträge von {name}"
+    new: Neuer Unterordner
+    new_shared: Neuer geteilter Ordner
+    create: Anlegen
+    created: Ordner angelegt.
+    delete: Ordner löschen
+    delete_confirm: Diesen Ordner löschen? Nur leere Ordner können gelöscht werden.
+    deleted: Ordner gelöscht.
+    subfolders: Ordner
+    items: Einträge
+    no_items: Keine Einträge in diesem Ordner.
+    empty: Dieser Ordner ist leer.
+  item:
+    title: Titel
+    username: Benutzername
+    url: URL
+    tags: Schlagwörter
+    tags_hint: Schlagwörter durch Kommas trennen.
+    notes_hint: Wird verschlüsselt gespeichert, wie das Passwort.
+    updated: Zuletzt geändert
+    new_login: Neuer Login
+    new_note: Neue Notiz
+    edit: Bearbeiten
+    edit_title: "{title} bearbeiten"
+    save: Speichern
+    created: Eintrag angelegt.
+    saved: Eintrag gespeichert.
+    delete: Löschen
+    delete_confirm: Diesen Eintrag mit allen Versionen löschen? Das lässt sich nicht rückgängig machen.
+    deleted: Eintrag gelöscht.
+    back: "Zurück zu {title}"
+    rotate_badge: Passwort ändern
+    rotate_hint: Jemand hat den Zugriff auf diesen Eintrag verloren und kennt das Passwort vielleicht noch. Ändern Sie das Passwort.
+    error:
+      form: Bitte korrigieren Sie die markierten Felder.
+      title: Geben Sie einen Titel mit bis zu 190 Zeichen ohne Zeilenumbruch ein.
+      username: Der Benutzername hat bis zu 256 Zeichen und keinen Zeilenumbruch.
+      url: "Die URL beginnt mit einem Schema wie https:// und hat bis zu 2048 Zeichen."
+      tags: Bis zu 20 Schlagwörter mit je bis zu 50 Zeichen.
+      secret: Dieses Feld fasst höchstens 64 KiB Text.
+      changed: Jemand hat diesen Eintrag inzwischen geändert. Laden Sie ihn neu und nehmen Sie Ihre Änderung erneut vor.
+  field:
+    password: Passwort
+    notes: Notizen
+    content: Inhalt
+  secret:
+    title: Geheime Felder
+    hidden: Verborgen. Das Anzeigen wird im Audit-Protokoll festgehalten.
+    reveal: Geheime Felder anzeigen
+    version: "Version {version}"
+    auto_hide: "Wird nach {seconds} Sekunden wieder verborgen."
+    hide_all: Verbergen
+    show: Anzeigen
+    hide: Verbergen
+    copy: Kopieren
+    copied: Kopiert. Die Zwischenablage wird nach 30 Sekunden geleert.
+    none: Diese Version hat keine geheimen Felder.
+  history:
+    title: Verlauf
+    heading: "Verlauf von {title}"
+    intro: Jede gespeicherte Änderung bleibt als Version erhalten. Das Wiederherstellen einer Version folgt in einer späteren Version.
+    version: "Version {version}"
+    current: aktuell
+  access:
+    title: Zugriff
+    heading: "Zugriff auf {title}"
+    back: Zurück
+    intro: Regeln an einem Ordner gelten für alles darin, solange kein tieferer Ordner oder der Eintrag selbst eine eigene Regel hat. Ihre eigene Regel geht Gruppenregeln vor; eine Gruppensperre geht einer Gruppenfreigabe vor.
+    none: Hier gibt es keine Regeln; der Zugriff ergibt sich aus den Ordnern darüber.
+    principal: Wer
+    level: Zugriff
+    actions: Aktionen
+    principal_type: Benutzer oder Gruppe
+    name: Name
+    add: Regel hinzufügen
+    save: Regel speichern
+    change: Ändern
+    remove: Regel entfernen
+    saved: Zugriff geändert.
+    type:
+      user: Benutzer
+      group: Gruppe
+    levels:
+      read: Lesen
+      write: Lesen und ändern
+      manage: Verwalten
+      deny: Sperren
+    error:
+      unknown_principal: Es gibt keinen Benutzer und keine Gruppe mit diesem Namen.
+      level: Wählen Sie eine Zugriffsstufe.
+      denied: Sie können nicht mehr Zugriff vergeben, als Sie selbst haben.
+  generator:
+    title: Passwortgenerator
+    intro: Passwörter werden in Ihrem Browser erzeugt und nie an den Server gesendet.
+    result: Erzeugtes Passwort
+    again: Neu erzeugen
+    generate: Erzeugen
+    options: Optionen
+    length: Länge
+    characters: Zeichen
+    avoid_ambiguous: Verwechselbare Zeichen vermeiden (I, l, 1, O, 0)
+    bits: "Stärke: etwa {bits} Bit"
+  error:
+    expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
+    folder_name: Geben Sie einen Ordnernamen mit bis zu 190 Zeichen ohne Zeilenumbruch ein.
+    gone: Der Ordner existiert nicht mehr.
+    too_deep: Ordner lassen sich höchstens 64 Ebenen tief verschachteln.
+    personal_root: Ihr persönlicher Ordner kann nicht gelöscht oder verschoben werden.
+    not_empty: Nur leere Ordner können gelöscht werden.
+    other_area: Ordner lassen sich nur innerhalb desselben persönlichen oder geteilten Bereichs verschieben.
+    cycle: Ein Ordner kann nicht in sich selbst verschoben werden.
+    orphan: Nach dieser Änderung könnte niemand mehr einige Einträge lesen. Geben Sie zuerst jemand anderem Zugriff.
+    system_group: Die Administratorgruppe erhält Zugriff über die Einstellung zur Admin-Sicht, nicht über Regeln.
+    personal: Persönliche Ordner und ihre Einträge haben keine Zugriffsregeln.
+    last_manager: Ein Ordner der obersten Ebene behält mindestens eine Regel mit Verwalten-Zugriff.
+    other_tenant: Dieses Objekt gehört zu einem anderen Mandanten.
+    no_version: Diese Version gibt es nicht.
+    throttled: Zu viele geheime Felder in kurzer Zeit angezeigt. Warten Sie einige Minuten und versuchen Sie es erneut.

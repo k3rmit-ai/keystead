@@ -6,6 +6,8 @@ namespace Keystead\Tests\Integration\Vault;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Access\Permission;
+use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Groups;
 use Keystead\Tenancy\Context\TenantContext;
@@ -85,27 +87,30 @@ final class VaultTest extends KernelTestCase
 
     public function testOthersHaveNoAccessUntilShared(): void
     {
-        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice'), $this->fixtures->user($this->tenant, 'bob')];
-        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob')];
+        $item = $this->in(fn (): Item => $this->sharedItem($this->user($alice)));
 
         $this->assertNoAccess($item, $bob);
 
-        $this->in(fn () => $this->vault()->grant($this->item($item), $this->user($bob), $this->user($alice)));
+        $this->in(fn () => $this->vault()->setAccess($this->item($item), $this->user($bob), Permission::Read, $this->user($alice)));
         self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($bob))->get('password')));
 
         // Keep Bob's share row, as a database backup would.
         $bobShare = $this->connection->fetchAssociative('SELECT * FROM item_key_shares WHERE item_id = ? AND principal_id = ?', [$item->id(), $bob->id()]);
         self::assertIsArray($bobShare);
 
-        $this->in(fn () => $this->vault()->revoke($this->item($item), $this->user($bob), $this->user($alice)));
+        $this->in(fn () => $this->vault()->setAccess($this->item($item), $this->user($bob), null, $this->user($alice)));
         $this->assertNoAccess($item, $bob);
         self::assertTrue($this->in(fn (): bool => $this->item($item)->rotationRecommended()), 'bob may have seen it');
         self::assertSame(2, $this->in(fn (): int => $this->item($item)->dataKeyVersion()), 'revoking replaces the data key');
 
-        // Alice changes the password. Bob's old share (restored from a backup) does not open it.
+        // Alice changes the password. Even with his ACL entry and his old
+        // share restored from a backup, Bob cannot open the new data key.
         $this->in(fn () => $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'rotated-secret']), $this->user($alice)));
         self::assertFalse($this->in(fn (): bool => $this->item($item)->rotationRecommended()));
         $this->connection->insert('item_key_shares', $bobShare);
+        $this->insertAcl('item', $item->id(), $bob->id(), Permission::Read);
+        self::assertSame(Permission::Read, $this->in(fn (): Permission => $this->vault()->permission($this->item($item), $this->user($bob))));
         $this->assertNoAccess($item, $bob);
         self::assertSame('rotated-secret', $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')));
         self::assertContains('item.access_denied', $this->auditActions());
@@ -113,12 +118,12 @@ final class VaultTest extends KernelTestCase
 
     public function testRevokingKeepsTheOtherPrincipals(): void
     {
-        [$alice, $bob, $carol] = [$this->fixtures->user($this->tenant, 'alice'), $this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol')];
-        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+        [$alice, $bob, $carol] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol')];
+        $item = $this->in(fn (): Item => $this->sharedItem($this->user($alice)));
         $this->in(function () use ($item, $alice, $bob, $carol): void {
-            $this->vault()->grant($this->item($item), $this->user($bob), $this->user($alice));
-            $this->vault()->grant($this->item($item), $this->user($carol), $this->user($alice));
-            $this->vault()->revoke($this->item($item), $this->user($bob), $this->user($alice));
+            $this->vault()->setAccess($this->item($item), $this->user($bob), Permission::Read, $this->user($alice));
+            $this->vault()->setAccess($this->item($item), $this->user($carol), Permission::Write, $this->user($alice));
+            $this->vault()->setAccess($this->item($item), $this->user($bob), null, $this->user($alice));
             $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'v2']), $this->user($carol));
             self::assertSame('v2', $this->vault()->reveal($this->item($item), $this->user($alice))->get('password'));
             self::assertSame(self::PASSWORD, $this->vault()->reveal($this->item($item), $this->user($carol), 1)->get('password'), 'old versions stay readable for the remaining principals');
@@ -128,14 +133,16 @@ final class VaultTest extends KernelTestCase
 
     public function testChangesNeedAccessAndPersonalFoldersTheirOwner(): void
     {
-        [$alice, $mallory] = [$this->fixtures->user($this->tenant, 'alice'), $this->fixtures->user($this->tenant, 'mallory')];
-        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+        [$alice, $mallory] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'mallory')];
+        $item = $this->in(fn (): Item => $this->sharedItem($this->user($alice)));
 
         foreach ([
             'save' => fn () => $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'x']), $this->user($mallory)),
             'describe' => fn () => $this->vault()->describe($this->item($item), new ItemMetadata('Hijacked'), $this->user($mallory)),
-            'grant' => fn () => $this->vault()->grant($this->item($item), $this->user($mallory), $this->user($mallory)),
-            'revoke' => fn () => $this->vault()->revoke($this->item($item), $this->user($alice), $this->user($mallory)),
+            'grant' => fn () => $this->vault()->setAccess($this->item($item), $this->user($mallory), Permission::Read, $this->user($mallory)),
+            'revoke' => fn () => $this->vault()->setAccess($this->item($item), $this->user($alice), Permission::None, $this->user($mallory)),
+            'rules' => fn () => $this->vault()->accessRules($this->item($item), $this->user($mallory)),
+            'reveal' => fn () => $this->vault()->reveal($this->item($item), $this->user($mallory)),
             'history' => fn () => $this->vault()->history($this->item($item), $this->user($mallory)),
             'delete' => fn () => $this->vault()->delete($this->item($item), $this->user($mallory)),
         ] as $operation => $call) {
@@ -155,7 +162,7 @@ final class VaultTest extends KernelTestCase
                 try {
                     $call();
                     self::fail('Writing into another user\'s personal folder must be refused.');
-                } catch (\InvalidArgumentException) {
+                } catch (NoAccess) {
                     $this->addToAssertionCount(1);
                 }
             }
@@ -165,12 +172,12 @@ final class VaultTest extends KernelTestCase
 
     public function testPrincipalsOfAnotherTenantAreRefused(): void
     {
-        $alice = $this->fixtures->user($this->tenant, 'alice');
-        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $item = $this->in(fn (): Item => $this->sharedItem($this->user($alice)));
         $mallory = $this->fixtures->user($this->fixtures->tenant('EVIL'), 'mallory');
 
         try {
-            $this->in(fn () => $this->vault()->grant($this->item($item), $mallory, $this->user($alice)));
+            $this->in(fn () => $this->vault()->setAccess($this->item($item), $mallory, Permission::Read, $this->user($alice)));
             self::fail('A principal of another tenant must be refused.');
         } catch (\InvalidArgumentException) {
         }
@@ -179,13 +186,15 @@ final class VaultTest extends KernelTestCase
 
     public function testGroupSharesFollowMembershipLive(): void
     {
-        [$alice, $bob, $carol] = [$this->fixtures->user($this->tenant, 'alice'), $this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol')];
+        [$alice, $bob, $carol] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol')];
         $item = $this->in(function () use ($alice, $bob): Item {
             $groups = self::getContainer()->get(Groups::class);
             $ops = $groups->create('Ops');
             $groups->addMember($ops, $this->user($bob));
+            $item = $this->sharedItem($this->user($alice));
+            $this->vault()->setAccess($item->folder(), $ops, Permission::Read, $this->user($alice));
 
-            return $this->createItem($this->user($alice), [$ops]);
+            return $item;
         });
 
         self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($bob))->get('password')));
@@ -217,9 +226,13 @@ final class VaultTest extends KernelTestCase
 
     public function testSwappedCiphertextsAndSharesDoNotDecrypt(): void
     {
-        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice'), $this->fixtures->user($this->tenant, 'bob')];
-        [$one, $two] = $this->in(fn (): array => [$this->createItem($this->user($alice)), $this->createItem($this->user($alice), [], 'Other')]);
-        $this->in(fn () => $this->vault()->grant($this->item($one), $this->user($bob), $this->user($alice)));
+        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob')];
+        [$one, $two] = $this->in(function () use ($alice): array {
+            $one = $this->sharedItem($this->user($alice));
+
+            return [$one, $this->vault()->createItem($one->folder(), ItemType::Note, new ItemMetadata('Other'), new SecretFields(['password' => 'other-secret']), $this->user($alice))];
+        });
+        $this->in(fn () => $this->vault()->setAccess($this->item($one), $this->user($bob), Permission::Read, $this->user($alice)));
 
         // A field of item two copied into item one is bound to item two.
         $foreign = $this->connection->fetchOne("SELECT f.ciphertext FROM item_fields f JOIN item_versions v ON v.id = f.version_id WHERE v.item_id = ? AND f.name = 'password'", [$two->id()]);
@@ -232,11 +245,131 @@ final class VaultTest extends KernelTestCase
             self::assertStringContainsString('damaged', $e->getMessage());
         }
 
-        // Alice's share relabelled as Bob's: bound to Alice, it does not open for Bob.
+        // Alice's share relabelled as Bob's: bound to Alice, it does not open
+        // for Bob, even with an ACL entry that lets him try.
+        $this->insertAcl('item', $two->id(), $bob->id(), Permission::Read);
         $this->connection->executeStatement('DELETE FROM item_key_shares WHERE item_id = ? AND principal_id = ?', [$two->id(), $bob->id()]);
         $this->connection->executeStatement('UPDATE item_key_shares SET principal_id = ? WHERE item_id = ? AND principal_id = ?', [$bob->id(), $two->id(), $alice->id()]);
         $this->expectException(\Keystead\Crypto\DecryptionFailed::class);
         $this->in(fn () => $this->vault()->reveal($this->item($two), $this->user($bob)));
+    }
+
+    public function testFolderRulesAreInheritedNearestFirstAndDenyWins(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        [$bob, $carol, $dave] = [$this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol'), $this->fixtures->user($this->tenant, 'dave')];
+        $eve = $this->fixtures->user($this->tenant, 'eve', TenantRole::ReadOnly);
+        $item = $this->in(function () use ($alice, $bob, $carol, $dave, $eve): Item {
+            $groups = self::getContainer()->get(Groups::class);
+            $ops = $groups->create('Ops');
+            $groups->addMember($ops, $this->user($bob));
+            $groups->addMember($ops, $this->user($carol));
+            $auditors = $groups->create('Auditors');
+            $groups->addMember($auditors, $this->user($dave));
+
+            $team = $this->vault()->createFolder('Team', null, $this->user($alice));
+            $servers = $this->vault()->createFolder('Servers', $team, $this->user($alice));
+            $this->vault()->setAccess($team, $ops, Permission::Write, $this->user($alice));
+            $this->vault()->setAccess($team, $auditors, Permission::Read, $this->user($alice));
+            $this->vault()->setAccess($team, $this->user($eve), Permission::Write, $this->user($alice));
+            $this->vault()->setAccess($servers, $this->user($carol), Permission::None, $this->user($alice));
+
+            return $this->createItem($this->user($alice), $servers);
+        });
+
+        $this->in(function () use ($item, $bob, $dave, $eve): void {
+            $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'by-bob']), $this->user($bob));
+            self::assertSame('by-bob', $this->vault()->reveal($this->item($item), $this->user($dave))->get('password'), 'inherited read');
+            self::assertSame('by-bob', $this->vault()->reveal($this->item($item), $this->user($eve))->get('password'), 'read-only users read');
+            self::assertSame(Permission::Read, $this->vault()->permission($this->item($item), $this->user($eve)), 'read-only caps write');
+        });
+        foreach ([
+            'auditors only read' => fn () => $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'x']), $this->user($dave)),
+            'read-only cannot write' => fn () => $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'x']), $this->user($eve)),
+            'write is not manage' => fn () => $this->vault()->delete($this->item($item), $this->user($bob)),
+            'nearer deny beats the group grant' => fn () => $this->vault()->reveal($this->item($item), $this->user($carol)),
+        ] as $case => $call) {
+            try {
+                $this->in($call);
+                self::fail($case);
+            } catch (NoAccess) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        self::assertContains('folder.access_changed', $this->auditActions());
+    }
+
+    public function testManagersChangeRulesAndTheLastManagerStays(): void
+    {
+        [$alice, $bob, $carol] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol')];
+        $item = $this->in(fn (): Item => $this->sharedItem($this->user($alice)));
+
+        $this->in(function () use ($item, $alice, $bob, $carol): void {
+            $team = $this->item($item)->folder();
+            try {
+                $this->vault()->setAccess($team, $this->user($alice), Permission::Write, $this->user($alice));
+                self::fail('The last manager must stay.');
+            } catch (\InvalidArgumentException) {
+            }
+            $this->vault()->setAccess($team, $this->user($bob), Permission::Write, $this->user($alice));
+            try {
+                $this->vault()->setAccess($team, $this->user($carol), Permission::Read, $this->user($bob));
+                self::fail('Write does not allow changing rules.');
+            } catch (NoAccess) {
+            }
+            $this->vault()->setAccess($team, $this->user($bob), Permission::Manage, $this->user($alice));
+            $this->vault()->setAccess($team, $this->user($alice), null, $this->user($bob));
+            self::assertSame([$bob->id()], array_map(static fn ($e): string => $e->principalId(), $this->vault()->accessRules($team, $this->user($bob))));
+            try {
+                $this->vault()->setAccess($this->vault()->personalRoot($this->user($bob)), $this->user($carol), Permission::Read, $this->user($bob));
+                self::fail('Personal folders take no rules.');
+            } catch (\InvalidArgumentException) {
+            }
+        });
+        $this->assertNoAccess($item, $alice);
+    }
+
+    public function testMovingAFolderRenewsTheKeyShares(): void
+    {
+        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob')];
+        $item = $this->in(function () use ($alice, $bob): Item {
+            $team = $this->vault()->createFolder('Team', null, $this->user($alice));
+            $this->vault()->setAccess($team, $this->user($bob), Permission::Read, $this->user($alice));
+            $servers = $this->vault()->createFolder('Servers', $team, $this->user($alice));
+
+            return $this->createItem($this->user($alice), $servers);
+        });
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($bob))->get('password')));
+
+        $this->in(function () use ($item, $alice): void {
+            $vault = $this->vault();
+            $vault->moveFolder($this->item($item)->folder(), $vault->createFolder('Private team', null, $this->user($alice)), $this->user($alice));
+        });
+        $this->assertNoAccess($item, $bob);
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM item_key_shares WHERE item_id = ? AND principal_id = ?', [$item->id(), $bob->id()]), 'no share left for bob');
+        self::assertSame(2, $this->in(fn (): int => $this->item($item)->dataKeyVersion()));
+    }
+
+    public function testAdministratorVisibilityCoversPersonalItems(): void
+    {
+        $root = $this->fixtures->user($this->tenant, 'root', TenantRole::TenantAdmin);
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+        $this->assertNoAccess($item, $root);
+
+        $lifecycle = self::getContainer()->get(TenantLifecycle::class);
+        $lifecycle->changeAdminVisibility($this->tenant(), \Keystead\Tenancy\Domain\AdminVisibility::Allow);
+        $this->in(function (): void {
+            self::getContainer()->get(\Keystead\Identity\Group\AdministratorGroup::class)->synchronise();
+            self::assertSame(1, $this->vault()->resealAll());
+        });
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($root))->get('password')));
+        self::assertSame(Permission::Read, $this->in(fn (): Permission => $this->vault()->permission($this->item($item), $this->user($root))), 'read, not more');
+
+        $lifecycle->changeAdminVisibility($this->tenant(), \Keystead\Tenancy\Domain\AdminVisibility::Deny);
+        $this->in(fn () => $this->vault()->resealAll());
+        $this->assertNoAccess($item, $root);
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')), 'the owner keeps access');
     }
 
     public function testItemsAreInvisibleToOtherTenants(): void
@@ -264,7 +397,7 @@ final class VaultTest extends KernelTestCase
 
     public function testFolders(): void
     {
-        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
         $this->in(function () use ($alice): void {
             $root = $this->vault()->personalRoot($this->user($alice));
             self::assertSame($root->id(), $this->vault()->personalRoot($this->user($alice))->id(), 'one personal root');
@@ -314,7 +447,7 @@ final class VaultTest extends KernelTestCase
         self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM folders WHERE tenant_id = ?', [$this->tenant->id()->value]), 'personal tree removed with its owner');
         self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM items WHERE tenant_id = ?', [$this->tenant->id()->value]));
 
-        $bob = $this->fixtures->user($this->tenant, 'bob');
+        $bob = $this->fixtures->user($this->tenant, 'bob', TenantRole::Manager);
         $this->in(function () use ($bob): void {
             $shared = $this->vault()->createFolder('Shared', null, $this->user($bob));
             $level = $shared;
@@ -330,24 +463,49 @@ final class VaultTest extends KernelTestCase
         $tenant = self::getContainer()->get(TenantRepository::class)->find($this->tenant->id()) ?? self::fail('tenant missing');
         $lifecycle->disable($tenant);
         $lifecycle->delete($tenant);
-        foreach (['folders', 'items', 'item_versions', 'item_fields', 'item_key_shares'] as $table) {
+        foreach (['folders', 'items', 'item_versions', 'item_fields', 'item_key_shares', 'folder_acl', 'item_acl'] as $table) {
             self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM '.$table.' WHERE tenant_id = ?', [$this->tenant->id()->value]), $table);
         }
     }
 
-    /**
-     * @param list<\Keystead\Identity\Group\Group> $groups
-     */
-    private function createItem(TenantUser $author, array $groups = [], string $title = 'Mail server'): Item
+    private function createItem(TenantUser $author, ?Folder $folder = null, string $title = 'Mail server'): Item
     {
         return $this->vault()->createItem(
-            $this->vault()->personalRoot($author),
+            $folder ?? $this->vault()->personalRoot($author),
             ItemType::Login,
             new ItemMetadata($title, 'postmaster', 'https://mail.example.com', ['mail', 'infra']),
             new SecretFields(['password' => self::PASSWORD, 'notes' => 'rack 4']),
             $author,
-            $groups,
         );
+    }
+
+    /**
+     * An item in a new top-level shared folder that $manager manages.
+     */
+    private function sharedItem(TenantUser $manager, string $folder = 'Team'): Item
+    {
+        return $this->createItem($manager, $this->vault()->createFolder($folder, null, $manager));
+    }
+
+    /**
+     * Writes an ACL row directly, bypassing the vault (and so its key shares).
+     */
+    private function insertAcl(string $kind, string $targetId, string $userId, Permission $level): void
+    {
+        $this->connection->insert($kind.'_acl', [
+            'id' => \Symfony\Component\Uid\Uuid::v7()->toRfc4122(),
+            'tenant_id' => $this->tenant->id()->value,
+            $kind.'_id' => $targetId,
+            'principal_type' => 'user',
+            'principal_id' => $userId,
+            'level' => $level->value,
+            'updated_at' => '2026-12-20 12:00:00',
+        ]);
+    }
+
+    private function tenant(): Tenant
+    {
+        return self::getContainer()->get(TenantRepository::class)->findFresh($this->tenant->id()) ?? self::fail('tenant missing');
     }
 
     private function assertNoAccess(Item $item, TenantUser $user): void

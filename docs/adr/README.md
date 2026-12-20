@@ -28,3 +28,4 @@ that supersedes the old one.
 | [0020](0020-vault-web-interface.md) | Vault web interface: revealing secrets, caching and the generator | Accepted |
 | [0021](0021-search-and-effective-permissions.md) | Search and set-based effective permissions | Accepted |
 | [0022](0022-sign-in-source-per-tenant.md) | Sign-in source per tenant and purely local sign-in | Accepted |
+| [0023](0023-tenant-user-administration.md) | User administration by tenant administrators, activation and password change | Accepted |

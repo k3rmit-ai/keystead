@@ -21,4 +21,5 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
         <button type="submit">{{ 'login.submit'|trans }}</button>
     </form>
+    {% if area != 'platform' %}<p><a href="{{ path('activate') }}">{{ 'activate.link'|trans }}</a></p>{% endif %}
 {% endblock %}

@@ -155,7 +155,7 @@ final class TenantLoginTest extends WebTestCase
         $tester = new \Symfony\Component\Console\Tester\CommandTester($application->find('keystead:account:create'));
         $tester->setInputs([AccountFixtures::PASSWORD]);
         self::assertSame(0, $tester->execute(['login' => $this->tenant->prefix()->value.'\\boss', '--role' => 'tenant_admin', '--password-stdin' => true]));
-        self::assertSame(1, preg_match('/Setup code .*: ([0-9A-F]{5}-[0-9A-F]{5})/', $tester->getDisplay(), $m), $tester->getDisplay());
+        self::assertSame(1, preg_match('/Setup code .*: ([0-9A-F]{5}(?:-[0-9A-F]{5}){3})/', $tester->getDisplay(), $m), $tester->getDisplay());
         $setupCode = $m[1];
 
         $this->login($this->tenant->prefix()->value.'\\boss', AccountFixtures::PASSWORD);

@@ -72,11 +72,10 @@ not in the directory).
   account, never silently).
 - Follow-ups recorded from the security review:
   - user management must keep the emergency invariant when it changes roles
-    or disables accounts (route those changes through a guarded service);
+    or disables accounts (done in [0023](0023-tenant-user-administration.md));
   - directory accounts get no usable password hash; the sign-in must spend
     the same hashing time for them;
   - moving a tenant from a directory back to local sign-in should require new
     passwords for the local accounts that were blocked meanwhile.
-- Web user management for tenant administrators (create, lock, unlock) and
-  self-service password changes follow in the next pull request; until then
-  local accounts are created on the command line.
+- Web user management for tenant administrators and self-service password
+  changes: [0023](0023-tenant-user-administration.md).

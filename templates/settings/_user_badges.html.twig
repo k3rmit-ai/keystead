@@ -1,0 +1,6 @@
+<span class="badge">{{ ('settings.users.origin.' ~ user.origin.value)|trans }}</span>
+{% if user.hasEmergencyAccess() %}<span class="badge">{{ 'settings.users.emergency'|trans }}</span>{% endif %}
+{% if not user.isActive() %}<span class="badge badge-warn">{{ 'settings.users.disabled'|trans }}</span>{% endif %}
+{% if user.isActivationPending() %}<span class="badge badge-warn">{{ 'settings.users.activation_pending'|trans }}</span>{% endif %}
+{% if user.isLocked(now) %}<span class="badge badge-warn">{{ 'settings.users.locked'|trans }}</span>{% endif %}
+{% if user.hasSecondFactor() %}<span class="badge">{{ 'settings.users.second_factor'|trans }}</span>{% endif %}

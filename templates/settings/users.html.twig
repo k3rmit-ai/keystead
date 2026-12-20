@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.users.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ 'settings.users.title'|trans }}</h1>
+    <div class="actions">
+        <a class="button" href="{{ path('settings_user_new') }}">{{ 'settings.users.new'|trans }}</a>
+        <form method="get" role="search">
+            <label for="users-q" class="visually-hidden">{{ 'settings.users.search'|trans }}</label>
+            <input id="users-q" type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{{ 'settings.users.search'|trans }}" autocomplete="off" spellcheck="false">
+        </form>
+    </div>
+    {% if users is empty %}
+        <p>{{ 'settings.users.none'|trans }}</p>
+    {% else %}
+        <table class="users">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'settings.users.username'|trans }}</th>
+                    <th scope="col">{{ 'settings.users.display_name'|trans }}</th>
+                    <th scope="col">{{ 'settings.users.role'|trans }}</th>
+                    <th scope="col">{{ 'settings.users.state'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td><a href="{{ path('settings_user', {id: user.id}) }}">{{ prefix }}\{{ user.username }}</a></td>
+                        <td>{{ user.displayName }}</td>
+                        <td>{{ ('settings.users.roles.' ~ user.role.value)|trans }}</td>
+                        <td>{% include 'settings/_user_badges.html.twig' %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if more %}<p class="hint">{{ 'settings.users.more'|trans }}</p>{% endif %}
+    {% endif %}
+{% endblock %}

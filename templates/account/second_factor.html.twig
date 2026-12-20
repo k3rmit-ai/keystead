@@ -3,6 +3,7 @@
 {% block title %}{{ 'second_factor.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
 
 {% block body %}
+    {% if area == 'tenant' %}{% include 'account/_nav.html.twig' %}{% endif %}
     <h1>{{ 'second_factor.title'|trans }}</h1>
     {% if enabled %}
         <p role="status">{{ 'second_factor.enabled'|trans }}</p>

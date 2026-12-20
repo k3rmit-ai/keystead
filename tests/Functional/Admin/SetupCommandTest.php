@@ -61,7 +61,7 @@ final class SetupCommandTest extends KernelTestCase
         self::assertStringNotContainsString(self::PLATFORM_PASSWORD, $tester->getDisplay());
         self::assertStringNotContainsString(self::TENANT_PASSWORD, $tester->getDisplay());
         self::assertStringContainsString('"root_key_backup":"asserted"', $this->setupContext());
-        self::assertSame(2, preg_match_all('/setup code [0-9A-F]{5}-[0-9A-F]{5}/', $tester->getDisplay()));
+        self::assertSame(2, preg_match_all('/setup code [0-9A-F]{5}(?:-[0-9A-F]{5}){3}/', $tester->getDisplay()));
         $settings = self::getContainer()->get(PlatformSettings::class);
         self::assertSame('allow', $settings->get(PlatformSettings::ADMIN_VISIBILITY_DEFAULT));
         self::assertNotNull($settings->get(PlatformSettings::SETUP_COMPLETED_AT));

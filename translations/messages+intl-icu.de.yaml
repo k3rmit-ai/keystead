@@ -4,6 +4,37 @@ app:
 home:
   sign_in: Anmelden
   development_notice: Keystead befindet sich in Entwicklung. Speichern Sie noch keine echten Zugangsdaten.
+activate:
+  link: Konto aktivieren
+  title: Konto aktivieren
+  intro: Geben Sie den Aktivierungscode von Ihrem Administrator ein und wählen Sie Ihr Passwort.
+  code: Aktivierungscode
+  password: Neues Passwort
+  password_hint: Mindestens 12 Zeichen (Ihre Organisation kann mehr verlangen); alle Zeichen erlaubt, ein Satz als Passwort eignet sich gut.
+  password_repeat: Neues Passwort wiederholen
+  submit: Aktivieren
+  back: Zurück zur Anmeldung
+  done: Ihr Konto ist aktiv. Melden Sie sich mit Ihrem neuen Passwort an.
+  error:
+    expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
+    failed: Die Aktivierung ist fehlgeschlagen. Prüfen Sie Anmeldenamen und Code; Codes gelten 24 Stunden.
+    repeat: Die beiden Passwörter stimmen nicht überein.
+    policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen).
+password:
+  title: Passwort ändern
+  intro: "Ihr neues Passwort braucht mindestens {min} Zeichen. Danach enden alle Ihre Sitzungen und Sie melden sich neu an."
+  current: Aktuelles Passwort
+  new: Neues Passwort
+  repeat: Neues Passwort wiederholen
+  submit: Passwort ändern
+  changed: Ihr Passwort wurde geändert. Melden Sie sich mit dem neuen Passwort an.
+  directory: Ihr Konto meldet sich über das Verzeichnis Ihrer Organisation an; ändern Sie das Passwort dort.
+  error:
+    expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
+    current: Das aktuelle Passwort ist nicht richtig.
+    repeat: Die beiden neuen Passwörter stimmen nicht überein.
+    same: Das neue Passwort muss sich vom aktuellen unterscheiden.
+    policy: "Das neue Passwort erfüllt die Anforderungen nicht: mindestens {min} Zeichen, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen."
 login:
   title: Anmelden
   platform_title: Plattform-Administration
@@ -40,6 +71,7 @@ recovery:
   intro: Bewahren Sie diese Codes sicher auf, zum Beispiel ausgedruckt. Jeder Code funktioniert einmal, falls Sie Ihren Authenticator verlieren. Sie werden nur jetzt angezeigt.
   done: Ich habe sie gespeichert
 account:
+  nav: Mein Konto
   signed_in_as: "Angemeldet als {name}"
   logout: Abmelden
 platform:
@@ -48,8 +80,8 @@ nav:
   label: Hauptnavigation
   vault: Tresor
   generator: Passwortgenerator
-  account: Zweistufige Anmeldung
-  settings: Anmeldeeinstellungen
+  account: Mein Konto
+  settings: Verwaltung
 vault:
   breadcrumbs: Ordnerpfad
   cancel: Abbrechen
@@ -194,6 +226,74 @@ vault:
     no_version: Diese Version gibt es nicht.
     throttled: Zu viele geheime Felder in kurzer Zeit angezeigt. Warten Sie einige Minuten und versuchen Sie es erneut.
 settings:
+  nav: Verwaltung
+  step_up_hint: Die Verwaltung braucht alle fünf Minuten einen aktuellen Code aus Ihrer Authenticator-App, damit eine übernommene Sitzung allein nichts ändern kann.
+  users:
+    title: Benutzer
+    new: Neues lokales Konto
+    new_hint: Das neue Konto erhält einen einmaligen Aktivierungscode. Geben Sie ihn der Person auf einem getrennten Weg; sie wählt ihr Passwort selbst unter „Konto aktivieren“ auf der Anmeldeseite.
+    create: Konto anlegen
+    search: Benutzer suchen
+    none: Keine Benutzer gefunden.
+    more: Es werden nur die ersten 500 Benutzer angezeigt. Bitte die Suche eingrenzen.
+    username: Benutzername
+    display_name: Anzeigename
+    role: Rolle
+    state: Status
+    last_login: Letzte Anmeldung
+    actions: Aktionen
+    back: Zurück zur Benutzerliste
+    self_hint: Ihr eigenes Konto können Sie hier nicht ändern. Bitten Sie einen anderen Administrator oder nutzen Sie die Kommandozeile des Servers.
+    emergency: Notfallzugang
+    disabled: Deaktiviert
+    activation_pending: Wartet auf Aktivierung
+    locked: Gesperrt
+    second_factor: Zweistufige Anmeldung
+    unlock: Entsperren
+    reset_password: Passwort zurücksetzen
+    reset_second_factor: Zweistufige Anmeldung zurücksetzen
+    change_role: Rolle ändern
+    disable: Konto deaktivieren
+    enable: Konto aktivieren
+    origin:
+      local: Lokal
+      directory: Verzeichnis
+    roles:
+      tenant_admin: Administrator
+      manager: Manager
+      user: Benutzer
+      read_only: Nur lesen
+    code_title_created: Konto angelegt
+    code_title_password: Passwort zurückgesetzt
+    code_title_second_factor: Zweistufige Anmeldung zurückgesetzt
+    code_intro_created: "Aktivierungscode für {account}:"
+    code_intro_password: "Neuer Aktivierungscode für {account}:"
+    code_intro_second_factor: "Einrichtungscode für die neue zweistufige Anmeldung von {account}:"
+    code_hint_created: 24 Stunden gültig und nur jetzt sichtbar. Geben Sie ihn auf einem getrennten Weg weiter; damit wählt die Person unter „Konto aktivieren“ ihr Passwort.
+    code_hint_password: 24 Stunden gültig und nur jetzt sichtbar. Das alte Passwort funktioniert nicht mehr, die Sitzungen des Kontos sind beendet.
+    code_hint_second_factor: 24 Stunden gültig und nur jetzt sichtbar. Die Person richtet die zweistufige Anmeldung bei der nächsten Anmeldung neu ein.
+    code_title_role: Rolle geändert
+    code_intro_role: "Einrichtungscode für die zweistufige Anmeldung von {account}:"
+    code_hint_role: Die neue Rolle braucht die zweistufige Anmeldung. Der Code ist 24 Stunden gültig und nur jetzt sichtbar; damit richtet die Person die zweistufige Anmeldung bei der nächsten Anmeldung ein.
+    code_done: Fertig
+    done:
+      disable: Das Konto wurde deaktiviert; seine Sitzungen sind beendet.
+      enable: Das Konto wurde aktiviert.
+      unlock: Das Konto wurde entsperrt.
+      reset_second_factor: Die zweistufige Anmeldung wurde zurückgesetzt; die Sitzungen des Kontos sind beendet.
+      role: Die Rolle wurde geändert.
+    error:
+      expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
+      action: Unbekannte Aktion.
+      role: Bitte eine gültige Rolle wählen.
+      username: "Der Benutzername ist ungültig: bis zu 256 Zeichen, kein Backslash, kein Doppelpunkt, keine Steuerzeichen."
+      self: Das geht mit dem eigenen Konto nicht.
+      last_admin: Der Mandant braucht mindestens einen aktiven Administrator.
+      no_emergency_admin: Die Anmeldung über ein Verzeichnis braucht mindestens einen aktiven Administrator mit Notfallzugang.
+      local_not_allowed: Der Mandant meldet sich über ein Verzeichnis an und erlaubt keine zusätzlichen lokalen Konten.
+      directory_account: Verzeichniskonten haben kein Keystead-Passwort.
+      exists: Ein Konto mit diesem Benutzernamen gibt es schon.
+      gone: Das Konto gibt es nicht mehr.
   sign_in:
     title: Anmeldeeinstellungen
     source: Wie sich Benutzer anmelden

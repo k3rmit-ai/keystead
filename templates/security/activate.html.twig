@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'activate.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'activate.title'|trans }}</h1>
+    <p>{{ 'activate.intro'|trans }}</p>
+    {% if error %}<p role="alert" class="error">{{ error|trans }}</p>{% endif %}
+    <form method="post" action="{{ path('activate') }}" autocomplete="off">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('activate') }}">
+        <p>
+            <label for="login">{{ 'login.username_tenant'|trans }}</label>
+            <input id="login" name="login" value="{{ login }}" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="{{ 'login.username_placeholder'|trans }}">
+        </p>
+        <p>
+            <label for="code">{{ 'activate.code'|trans }}</label>
+            <input id="code" name="code" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="32">
+        </p>
+        <p>
+            <label for="password">{{ 'activate.password'|trans }}</label>
+            <input id="password" name="password" type="password" required autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="password-hint">
+            <span class="hint" id="password-hint">{{ 'activate.password_hint'|trans }}</span>
+        </p>
+        <p>
+            <label for="password_repeat">{{ 'activate.password_repeat'|trans }}</label>
+            <input id="password_repeat" name="password_repeat" type="password" required autocomplete="new-password" minlength="12" maxlength="128">
+        </p>
+        <button type="submit">{{ 'activate.submit'|trans }}</button>
+    </form>
+    <p><a href="{{ path('login') }}">{{ 'activate.back'|trans }}</a></p>
+{% endblock %}

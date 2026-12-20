@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.users.new'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ 'settings.users.new'|trans }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    <p class="hint">{{ 'settings.users.new_hint'|trans }}</p>
+    <form method="post" class="item-form" autocomplete="off">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_new') }}">
+        <p>
+            <label for="username">{{ 'settings.users.username'|trans }}</label>
+            <input id="username" name="username" value="{{ form.username }}" required maxlength="256" autocapitalize="none" spellcheck="false" autofocus>
+        </p>
+        <p>
+            <label for="display_name">{{ 'settings.users.display_name'|trans }}</label>
+            <input id="display_name" name="display_name" value="{{ form.display_name }}" maxlength="190">
+        </p>
+        <p>
+            <label for="role">{{ 'settings.users.role'|trans }}</label>
+            <select id="role" name="role">
+                {% for role in roles %}
+                    <option value="{{ role.value }}"{% if role.value == form.role %} selected{% endif %}>{{ ('settings.users.roles.' ~ role.value)|trans }}</option>
+                {% endfor %}
+            </select>
+        </p>
+        {% include 'settings/_step_up.html.twig' %}
+        <p><button type="submit">{{ 'settings.users.create'|trans }}</button></p>
+    </form>
+{% endblock %}

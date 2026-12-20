@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ ('settings.users.code_title_' ~ kind)|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ ('settings.users.code_title_' ~ kind)|trans }}</h1>
+    <p role="status">{{ ('settings.users.code_intro_' ~ kind)|trans({account: prefix ~ '\\' ~ user.username}) }}</p>
+    <p><code class="secret">{{ code }}</code></p>
+    <p class="hint">{{ ('settings.users.code_hint_' ~ kind)|trans }}</p>
+    <p><a class="button" href="{{ path('settings_user', {id: user.id}) }}">{{ 'settings.users.code_done'|trans }}</a></p>
+{% endblock %}

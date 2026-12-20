@@ -38,7 +38,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[Group('database')]
 final class VaultTest extends KernelTestCase
 {
-    private const string PASSWORD = 'pw-9f8e7d6c5b4a';
+    private const string PASSWORD = 'correct horse battery staple';
 
     private AccountFixtures $fixtures;
     private TenantContext $context;

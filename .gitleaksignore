@@ -1,0 +1,3 @@
+# Synthetic test values that look like keys. One fingerprint per finding, with the reason.
+# cd5a0ab: VaultTest::PASSWORD was 'pw-...' (a made-up test password), replaced in a later commit.
+cd5a0ab02899528144154c3e243d7e0e32d4c39d:tests/Integration/Vault/VaultTest.php:generic-api-key:39

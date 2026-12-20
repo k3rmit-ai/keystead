@@ -174,7 +174,7 @@ final class SetupCommand extends Command
                 $this->settings->set(PlatformSettings::ADMIN_VISIBILITY_DEFAULT, $visibility->value);
                 [, $platformCode] = $this->accounts->createPlatformAdmin($platformAdmin, $platformAdmin, $platformPassword);
                 $tenant = $this->provisioner->create($prefix, $tenantName, $visibility);
-                [, $tenantCode] = $this->accounts->createTenantUser($tenant, $tenantAdmin, $tenantAdmin, $tenantPassword, TenantRole::TenantAdmin);
+                [, $tenantCode] = $this->accounts->createTenantUser($tenant, $tenantAdmin, $tenantAdmin, $tenantPassword, TenantRole::TenantAdmin, emergencyAccess: true);
                 $this->trail->recordPlatformEvent('platform.setup_completed', Actor::cli(), ['admin_visibility_default' => $visibility->value, 'first_tenant' => $prefix->value, 'root_key_backup' => $backup]);
 
                 return [$platformCode, $tenant, $tenantCode];

@@ -21,7 +21,8 @@ docker compose exec app php bin/console keystead:tenant:list
 | Command | Effect |
 |---|---|
 | `keystead:tenant:create PREFIX "Name" [--admin-visibility=deny\|allow]` | Creates an active tenant and its key (needs the root key, see [keys.md](keys.md)). |
-| `keystead:tenant:list` | Lists all tenants with status and admin visibility. |
+| `keystead:tenant:list` | Lists all tenants with status, admin visibility and sign-in source. |
+| `keystead:tenant:sign-in PREFIX [options]` | Shows or changes how the tenant's users sign in: purely local (default) or through a directory; see [accounts.md](accounts.md#sign-in-settings-per-tenant). |
 | `keystead:tenant:disable PREFIX` | Nobody of the tenant can sign in; its queued background jobs are rejected. Data is kept. |
 | `keystead:tenant:enable PREFIX` | Undoes `disable`. |
 | `keystead:tenant:delete PREFIX --confirm=PREFIX` | Deletes a **disabled** tenant permanently, with its data and keys. |

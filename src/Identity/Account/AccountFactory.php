@@ -35,21 +35,26 @@ final readonly class AccountFactory
     }
 
     /**
+     * @param bool $emergencyAccess the administrator can always sign in locally (tenant administrators only)
+     *
      * @return array{TenantUser, ?string} the user and its setup code (administrators only)
      *
      * @throws \InvalidArgumentException for an invalid name or a password the policy refuses
      * @throws AccountExists
      */
-    public function createTenantUser(Tenant $tenant, string $username, string $displayName, #[\SensitiveParameter] string $password, TenantRole $role): array
+    public function createTenantUser(Tenant $tenant, string $username, string $displayName, #[\SensitiveParameter] string $password, TenantRole $role, bool $emergencyAccess = false): array
     {
-        self::checkPassword($password, $username);
+        self::checkPassword($password, $username, $tenant->signInPolicy()->minPasswordLength);
         $now = $this->clock->now();
         $user = new TenantUser($tenant->id(), $username, '' === trim($displayName) ? $username : $displayName, $this->passwords->hash($password), $role, $now);
+        if ($emergencyAccess) {
+            $user->grantEmergencyAccess();
+        }
         $code = $role->requiresSecondFactor() ? $user->issueSetupCode($now) : null;
 
         $this->context->runAs($tenant->id(), fn () => $this->store($user, function () use ($user, $role): void {
             $this->principalKeys->ensureFor($user);
-            $this->trail->recordTenantEvent('account.created', Actor::cli(), ['role' => $role->value, 'username' => $user->username()], 'user', $user->id());
+            $this->trail->recordTenantEvent('account.created', Actor::cli(), ['role' => $role->value, 'username' => $user->username(), 'emergency_access' => $user->hasEmergencyAccess()], 'user', $user->id());
         }));
         if (TenantRole::TenantAdmin === $role) {
             $this->context->runAs($tenant->id(), fn () => $this->administrators->synchronise());
@@ -95,9 +100,9 @@ final readonly class AccountFactory
         }
     }
 
-    private static function checkPassword(#[\SensitiveParameter] string $password, string $username): void
+    private static function checkPassword(#[\SensitiveParameter] string $password, string $username, int $minLength = PasswordPolicy::MIN_LENGTH): void
     {
-        $problem = PasswordPolicy::problem($password, $username);
+        $problem = PasswordPolicy::problem($password, $username, $minLength);
         if (null !== $problem) {
             throw new \InvalidArgumentException($problem);
         }

@@ -33,6 +33,7 @@ final class AccountCreateCommand extends Command
             ->addArgument('login', InputArgument::REQUIRED, 'DOMAIN\user, or the administrator name with --platform')
             ->addOption('platform', null, InputOption::VALUE_NONE, 'Create a platform administrator')
             ->addOption('role', null, InputOption::VALUE_REQUIRED, 'Tenant role: tenant_admin, manager, user or read_only', TenantRole::User->value)
+            ->addOption('emergency', null, InputOption::VALUE_NONE, 'Tenant administrators only: can always sign in locally, even when the tenant signs in through a directory')
             ->addOption('display-name', null, InputOption::VALUE_REQUIRED, 'Display name (default: the user name)')
             ->addOption('password-stdin', null, InputOption::VALUE_NONE, 'Read the password from the first line of standard input instead of asking')
             ->setHelp(<<<'HELP'
@@ -41,6 +42,10 @@ final class AccountCreateCommand extends Command
 
                 Tenant administrators and platform administrators must set up two-step
                 verification at their first sign-in, with the setup code printed here.
+
+                In a tenant that signs in through a directory, only local accounts with
+                emergency access (--emergency) can sign in locally, unless the tenant
+                allows extra local accounts (keystead:tenant:sign-in).
                 HELP);
     }
 
@@ -51,6 +56,12 @@ final class AccountCreateCommand extends Command
         $role = TenantRole::tryFrom(self::text($input->getOption('role')));
         if (null === $role) {
             $output->writeln('<error>--role must be tenant_admin, manager, user or read_only.</error>');
+
+            return Command::INVALID;
+        }
+        $emergency = true === $input->getOption('emergency');
+        if ($emergency && ($platform || TenantRole::TenantAdmin !== $role)) {
+            $output->writeln('<error>--emergency needs --role=tenant_admin and a tenant account.</error>');
 
             return Command::INVALID;
         }
@@ -85,7 +96,7 @@ final class AccountCreateCommand extends Command
         try {
             [, $code] = $platform
                 ? $this->accounts->createPlatformAdmin($username, $displayName, $password)
-                : $this->accounts->createTenantUser($tenant, $username, $displayName, $password, $role);
+                : $this->accounts->createTenantUser($tenant, $username, $displayName, $password, $role, $emergency);
         } catch (\InvalidArgumentException $e) {
             $output->writeln('<error>'.$e->getMessage().'</error>');
 

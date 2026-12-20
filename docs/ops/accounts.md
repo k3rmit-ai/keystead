@@ -1,8 +1,9 @@
 # Local accounts and sign-in
 
 Tenant users sign in at `/login` as `DOMAIN\user`; platform administrators
-at `/platform/login` with their plain user name (ADR 0016). Directory users
-follow with milestone 0.4; until then all accounts are local.
+at `/platform/login` with their plain user name (ADR 0016). Each tenant
+signs in either purely locally (the default) or through a directory
+(ADR 0022); directory sign-in follows in milestone 0.4.
 
 ## First setup
 
@@ -54,7 +55,9 @@ printf '%s\n' "$PASSWORD" | bin/console keystead:account:create 'ACME\jdoe' --pa
 ```
 
 Roles: `tenant_admin`, `manager`, `user` (default), `read_only`. Passwords
-need 12 to 128 characters and must not contain the user name.
+need 12 to 128 characters (a tenant can require more) and must not contain
+the user name. `--emergency` gives a tenant administrator emergency access
+(see below).
 
 Tenant and platform administrators set up two-step verification (TOTP) at
 their first sign-in: they enter the setup code printed by
@@ -62,6 +65,32 @@ their first sign-in: they enter the setup code printed by
 channel than the password), scan a QR code with an authenticator app and
 receive ten one-time recovery codes. Other users can set it up at
 `/account/second-factor`.
+
+## Sign-in settings per tenant
+
+```sh
+bin/console keystead:tenant:sign-in ACME                      # show
+bin/console keystead:tenant:sign-in ACME --require-second-factor=on --min-password-length=16
+bin/console keystead:tenant:sign-in ACME --extra-local-accounts=on
+bin/console keystead:account:emergency 'ACME\notfall' on
+```
+
+- **Source:** `local` (default) or a directory (`active_directory`, `ldap`,
+  `entra`). Directory sources can be chosen once their configuration is in
+  place (later in milestone 0.4).
+- **Emergency access:** local tenant administrators with emergency access
+  can always sign in with their Keystead password, also when the directory
+  is down. A directory tenant keeps at least one of them; the setup's first
+  tenant administrator has it.
+- **Extra local accounts:** in a directory tenant, other local accounts
+  (for example external service providers) may sign in only when this is
+  on. Off by default. With local sign-in it has no effect.
+- **Second factor for everyone** and **minimum password length**.
+
+Tenant administrators change the last three on the page "Sign-in settings"
+(`/settings/sign-in`); the source and emergency access only here on the
+server. Every change is audited. Turning a permission off ends the affected
+sessions at their next request.
 
 ## Groups
 

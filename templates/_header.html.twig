@@ -3,6 +3,7 @@
     <nav aria-label="{{ 'nav.label'|trans }}">
         <a href="{{ path('vault') }}"{% if app.request.attributes.get('_route') starts with 'vault' and app.request.attributes.get('_route') != 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.vault'|trans }}</a>
         <a href="{{ path('vault_generator') }}"{% if app.request.attributes.get('_route') == 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.generator'|trans }}</a>
+        {% if is_granted('ROLE_TENANT_ADMIN') %}<a href="{{ path('settings_sign_in') }}"{% if app.request.attributes.get('_route') == 'settings_sign_in' %} aria-current="page"{% endif %}>{{ 'nav.settings'|trans }}</a>{% endif %}
         <a href="{{ path('account_second_factor') }}"{% if app.request.attributes.get('_route') == 'account_second_factor' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>
     </nav>
     <form method="get" action="{{ path('vault_search') }}" role="search" class="header-search">

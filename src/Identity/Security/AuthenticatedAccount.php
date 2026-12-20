@@ -35,7 +35,10 @@ final readonly class AuthenticatedAccount implements UserInterface, EquatableInt
     ) {
     }
 
-    public static function forTenantUser(TenantUser $user, string $prefix): self
+    /**
+     * @param bool $tenantRequiresSecondFactor the tenant's sign-in policy requires a second factor for everyone
+     */
+    public static function forTenantUser(TenantUser $user, string $prefix, bool $tenantRequiresSecondFactor = false): self
     {
         return new self(
             $user->id(),
@@ -43,7 +46,7 @@ final readonly class AuthenticatedAccount implements UserInterface, EquatableInt
             $prefix.'\\'.$user->username(),
             $user->role()->securityRoles(),
             self::fingerprintOf($user, $user->role()->value),
-            $user->role()->requiresSecondFactor(),
+            $tenantRequiresSecondFactor || $user->role()->requiresSecondFactor(),
             $user->hasSecondFactor(),
         );
     }

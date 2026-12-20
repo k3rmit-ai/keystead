@@ -9,9 +9,12 @@ use Keystead\Tenancy\Domain\TenantId;
 use Keystead\Tenancy\Domain\TenantOwned;
 
 /**
- * A user of one tenant. Local accounts (such as emergency administrators)
- * have a password here; directory users (milestone 0.4) will authenticate
- * against their directory.
+ * A user of one tenant. Local accounts have a password here; directory
+ * users authenticate against the tenant's directory.
+ *
+ * Emergency access marks the local administrators who can always sign in
+ * locally, even when the tenant signs in through a directory
+ * (docs/adr/0022-sign-in-source-per-tenant.md).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'users')]
@@ -23,6 +26,12 @@ class TenantUser extends Account implements TenantOwned
 
     #[ORM\Column(length: 16, enumType: TenantRole::class)]
     private TenantRole $role;
+
+    #[ORM\Column(length: 16, enumType: AccountOrigin::class, options: ['default' => 'local'])]
+    private AccountOrigin $origin = AccountOrigin::Local;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $emergencyAccess = false;
 
     /** Tenant key version of the encrypted TOTP secret (for key rotation). */
     #[ORM\Column(nullable: true)]
@@ -48,7 +57,44 @@ class TenantUser extends Account implements TenantOwned
     public function changeRole(TenantRole $role): void
     {
         $this->role = $role;
+        if (TenantRole::TenantAdmin !== $role) {
+            $this->emergencyAccess = false;
+        }
         $this->endSessions();
+    }
+
+    public function origin(): AccountOrigin
+    {
+        return $this->origin;
+    }
+
+    public function isLocal(): bool
+    {
+        return AccountOrigin::Local === $this->origin;
+    }
+
+    public function hasEmergencyAccess(): bool
+    {
+        return $this->emergencyAccess;
+    }
+
+    /**
+     * Only local tenant administrators can have emergency access.
+     */
+    public function grantEmergencyAccess(): void
+    {
+        if (!$this->isLocal() || TenantRole::TenantAdmin !== $this->role) {
+            throw new \InvalidArgumentException('Only local tenant administrators can have emergency access.');
+        }
+        $this->emergencyAccess = true;
+    }
+
+    public function revokeEmergencyAccess(): void
+    {
+        if ($this->emergencyAccess) {
+            $this->emergencyAccess = false;
+            $this->endSessions();
+        }
     }
 
     public function totpKeyVersion(): ?int

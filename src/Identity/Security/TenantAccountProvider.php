@@ -18,7 +18,8 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  * Loads tenant users for the security layer. Loading a user selects the
  * user's tenant for the request: a session belongs to exactly one tenant,
  * and every request of that session works in it. A disabled tenant or user
- * ends the session.
+ * ends the session, and so does a sign-in policy that no longer lets the
+ * account sign in locally (LocalSignIn).
  *
  * @implements UserProviderInterface<AuthenticatedAccount>
  */
@@ -50,11 +51,12 @@ final readonly class TenantAccountProvider implements UserProviderInterface
         $this->context->enter($tenantId);
 
         $user = $this->entityManager->find(TenantUser::class, $parts[1]);
-        if (!$user instanceof TenantUser || !$user->isActive()) {
+        $policy = $tenant->signInPolicy();
+        if (!$user instanceof TenantUser || !$user->isActive() || !LocalSignIn::allows($policy, $user)) {
             throw new UserNotFoundException();
         }
 
-        return AuthenticatedAccount::forTenantUser($user, $tenant->prefix()->value);
+        return AuthenticatedAccount::forTenantUser($user, $tenant->prefix()->value, $policy->requireSecondFactor);
     }
 
     public function refreshUser(UserInterface $user): AuthenticatedAccount

@@ -15,6 +15,7 @@ use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Totp\TotpVerifier;
 use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Domain\SignInPolicy;
 use Keystead\Tenancy\Domain\TenantId;
 use Keystead\Tenancy\Login\InvalidLoginName;
 use Keystead\Tenancy\Login\LoginName;
@@ -32,6 +33,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
 {
     private ?string $prefix = null;
+    private ?SignInPolicy $policy = null;
 
     public function __construct(
         EntityManagerInterface $entityManager,
@@ -79,6 +81,7 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         }
         $this->context->enter($tenant->id());
         $this->prefix = $tenant->prefix()->value;
+        $this->policy = $tenant->signInPolicy();
 
         // Unknown user names are not audited: the record would cost time the
         // unknown-tenant path does not spend, and could flood the log.
@@ -102,8 +105,14 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         }
         $this->context->enter($tenant->id());
         $this->prefix = $tenant->prefix()->value;
+        $this->policy = $tenant->signInPolicy();
 
         return $this->entityManager->find(TenantUser::class, $userId);
+    }
+
+    protected function allowsPasswordSignIn(Account $account): bool
+    {
+        return $account instanceof TenantUser && null !== $this->policy && LocalSignIn::allows($this->policy, $account);
     }
 
     protected function pendingData(Account $account): array

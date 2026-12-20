@@ -49,6 +49,7 @@ nav:
   vault: Vault
   generator: Password generator
   account: Two-step verification
+  settings: Sign-in settings
 vault:
   breadcrumbs: Folder path
   cancel: Cancel
@@ -192,3 +193,37 @@ vault:
     other_tenant: This object belongs to another tenant.
     no_version: This version does not exist.
     throttled: Too many secrets shown in a short time. Wait a few minutes and try again.
+settings:
+  sign_in:
+    title: Sign-in settings
+    source: How users sign in
+    source_local: Local accounts only
+    source_active_directory: Active Directory (beta)
+    source_ldap: LDAP directory (beta)
+    source_entra: Microsoft Entra ID (beta)
+    source_hint: The platform operator changes the sign-in source on the server (keystead:tenant:sign-in).
+    emergency: Emergency administrators
+    emergency_hint: These local administrators can always sign in with their Keystead password, even when the directory is unavailable. Emergency access is granted on the server (keystead:account:emergency).
+    emergency_none: No active emergency administrator.
+    local_accounts: Local accounts
+    extra_local_accounts: Allow local accounts besides the emergency administrators
+    extra_local_accounts_hint: For example for external service providers who are not in the directory. Off by default.
+    extra_local_accounts_hint_local: Takes effect once the tenant signs in through a directory; with local accounts only, every local account can sign in.
+    security: Security
+    require_second_factor: Require two-step verification for every user
+    require_second_factor_hint: Users without it must set it up at their next sign-in. Administrators always need it.
+    min_password_length: Minimum length of new passwords
+    min_password_length_hint: 12 to 128 characters. Applies to new and changed passwords.
+    code: Code from your authenticator app
+    code_hint: Changes to the sign-in settings need a current code, so a taken-over session alone cannot make them.
+    save: Save
+    saved: The sign-in settings were saved.
+    unchanged: Nothing was changed.
+    error:
+      expired: The form has expired. Please try again.
+      length: The minimum length must be a number from 12 to 128.
+      unavailable: This sign-in source is not available yet.
+      no_emergency_admin: Signing in through a directory needs at least one active local administrator with emergency access.
+      gone: The tenant no longer exists.
+      code_invalid: The code is not valid. Enter the current code from your authenticator app.
+      code_throttled: Too many attempts. Please wait a minute.

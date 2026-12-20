@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.2.0-alpha.1...v0.3.0-alpha.1) (2026-12-20)
+
+
+### Features
+
+* **access:** access control with folder and item ACLs ([#31](https://github.com/k3rmit-ai/keystead/issues/31)) ([2ccf368](https://github.com/k3rmit-ai/keystead/commit/2ccf3681bd8baf123825fdca745ec686e442f8a9))
+* **identity:** groups and principal key pairs ([#28](https://github.com/k3rmit-ai/keystead/issues/28)) ([3d256d4](https://github.com/k3rmit-ai/keystead/commit/3d256d4c7e76d539e46c2a3dab7885499c936936))
+* **vault:** data model for folders, items, versions and key shares ([#30](https://github.com/k3rmit-ai/keystead/issues/30)) ([25a1254](https://github.com/k3rmit-ai/keystead/commit/25a1254a31d933e9c25157d2b691686a95657134))
+* **vault:** search with the access filter in the query ([#33](https://github.com/k3rmit-ai/keystead/issues/33)) ([c10424f](https://github.com/k3rmit-ai/keystead/commit/c10424f41d87a17bd219482929d0caed127a509d))
+* **vault:** web interface for folders, items and the password generator ([#32](https://github.com/k3rmit-ai/keystead/issues/32)) ([9c5dfb9](https://github.com/k3rmit-ai/keystead/commit/9c5dfb97e4a465c5aa297af661087df2f34ffb86))
+
+
+### Miscellaneous
+
+* release 0.3.0-alpha.1 ([#35](https://github.com/k3rmit-ai/keystead/issues/35)) ([031a805](https://github.com/k3rmit-ai/keystead/commit/031a80582823418cb2c5d9ea2542270ca060ea92))
+
 ## [0.2.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.1.0-alpha.4...v0.2.0-alpha.1) (2026-12-19)
 
 

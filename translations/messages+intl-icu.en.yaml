@@ -154,6 +154,17 @@ vault:
       unknown_principal: There is no user or group with this name.
       level: Choose an access level.
       denied: You cannot grant more access than you have.
+  search:
+    title: Search
+    label: Search items
+    placeholder: Search title, user name, URL, tags
+    submit: Search
+    hint: Searches the titles, user names, URLs and tags of the items you may read. Passwords and notes are encrypted and never searched.
+    too_short: "{count, plural, one {Enter at least # character.} other {Enter at least # characters.}}"
+    count: "{count, plural, =0 {No items found.} one {# item found.} other {# items found.}}"
+    truncated: "Showing the first {limit}; refine your search."
+    folder: Folder
+    throttled: Too many searches in a short time. Wait a minute and try again.
   generator:
     title: Password generator
     intro: Passwords are generated in your browser and never sent to the server.

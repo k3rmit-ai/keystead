@@ -26,3 +26,4 @@ that supersedes the old one.
 | [0018](0018-vault-data-model.md) | Vault data model: folders, items, versions, fields and key shares | Accepted |
 | [0019](0019-access-control.md) | Access control: permissions, ACL resolution and key shares | Accepted |
 | [0020](0020-vault-web-interface.md) | Vault web interface: revealing secrets, caching and the generator | Accepted |
+| [0021](0021-search-and-effective-permissions.md) | Search and set-based effective permissions | Accepted |

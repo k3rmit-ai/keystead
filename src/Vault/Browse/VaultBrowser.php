@@ -9,6 +9,8 @@ use Keystead\Access\AccessControlService;
 use Keystead\Access\Permission;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Vault\Acl\AclPaths;
+use Keystead\Vault\Acl\EffectivePermissions;
+use Keystead\Vault\Acl\PermissionMap;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\Item;
 use Keystead\Vault\Vault;
@@ -22,24 +24,18 @@ use Keystead\Vault\Vault;
  * further down still lets the user navigate there, without seeing the
  * items in between. Items are listed only with at least read.
  *
- * Every call walks the tree anew; there is no cache that could outlive an
- * ACL change. Search (milestone 0.3, part 5) adds a set-based filter for
- * large vaults.
+ * Visibility comes from one set-based snapshot per call
+ * (EffectivePermissions, ADR 0021), never from a cache that could outlive
+ * an ACL change.
  */
 final readonly class VaultBrowser
 {
-    /**
-     * Folders one walk may look at below folders the user cannot read
-     * itself. Beyond that, what lies deeper counts as not visible: a page
-     * view must not cost an unbounded number of queries.
-     */
-    public const int WALK_BUDGET = 2000;
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private Vault $vault,
         private AccessControlService $access,
         private AclPaths $paths,
+        private EffectivePermissions $permissions,
     ) {
     }
 
@@ -47,15 +43,14 @@ final readonly class VaultBrowser
      * The user's personal root, the visible top-level shared folders and,
      * for administrators with visibility, the personal roots of others.
      */
-    public function roots(TenantUser $user): Roots
+    public function roots(TenantUser $user, ?PermissionMap $map = null): Roots
     {
         $personal = $this->vault->personalRoot($user);
+        $map ??= $this->permissions->for($user);
         $shared = [];
         $others = [];
-        $memo = [];
-        $budget = self::WALK_BUDGET;
         foreach ($this->vault->subfolders(null) as $folder) {
-            if ($folder->id() === $personal->id() || !$this->visible($folder, $user, $memo, 0, $budget)) {
+            if ($folder->id() === $personal->id() || !$map->isVisible($folder->id())) {
                 continue;
             }
             if (null === $folder->owner()) {
@@ -68,28 +63,27 @@ final readonly class VaultBrowser
         return new Roots($personal, $shared, $others);
     }
 
-    public function isVisible(Folder $folder, TenantUser $user): bool
+    /**
+     * One snapshot for several calls on the same page.
+     */
+    public function permissionsFor(TenantUser $user): PermissionMap
     {
-        $memo = [];
-        $budget = self::WALK_BUDGET;
+        return $this->permissions->for($user);
+    }
 
-        return $this->visible($folder, $user, $memo, 0, $budget);
+    public function isVisible(Folder $folder, TenantUser $user, ?PermissionMap $map = null): bool
+    {
+        return ($map ?? $this->permissions->for($user))->isVisible($folder->id());
     }
 
     /**
      * @return list<Folder>
      */
-    public function subfolders(Folder $folder, TenantUser $user): array
+    public function subfolders(Folder $folder, TenantUser $user, ?PermissionMap $map = null): array
     {
-        $memo = [];
-        $budget = self::WALK_BUDGET;
+        $map ??= $this->permissions->for($user);
 
-        return array_values(array_filter(
-            $this->vault->subfolders($folder),
-            function (Folder $child) use ($user, &$memo, &$budget): bool {
-                return $this->visible($child, $user, $memo, 0, $budget);
-            },
-        ));
+        return array_values(array_filter($this->vault->subfolders($folder), static fn (Folder $child): bool => $map->isVisible($child->id())));
     }
 
     /**
@@ -97,11 +91,12 @@ final readonly class VaultBrowser
      *
      * @return list<array{item: Item, permission: Permission}>
      */
-    public function items(Folder $folder, TenantUser $user): array
+    public function items(Folder $folder, TenantUser $user, ?PermissionMap $map = null): array
     {
+        $map ??= $this->permissions->for($user);
         $visible = [];
         foreach ($this->vault->itemsIn($folder) as $item) {
-            $permission = $this->vault->permission($item, $user);
+            $permission = $map->item($item->id(), $folder->id());
             if ($permission->atLeast(Permission::Read)) {
                 $visible[] = ['item' => $item, 'permission' => $permission];
             }
@@ -110,9 +105,9 @@ final readonly class VaultBrowser
         return $visible;
     }
 
-    public function folderPermission(Folder $folder, TenantUser $user): Permission
+    public function folderPermission(Folder $folder, TenantUser $user, ?PermissionMap $map = null): Permission
     {
-        return $this->access->permission($user, $this->paths->forFolder($folder));
+        return null === $map ? $this->access->permission($user, $this->paths->forFolder($folder)) : $map->folder($folder->id());
     }
 
     /**
@@ -138,33 +133,5 @@ final readonly class VaultBrowser
     public function findItem(string $id): ?Item
     {
         return $this->entityManager->find(Item::class, $id);
-    }
-
-    /**
-     * @param array<string, bool> $memo   folder id => visible, for one walk
-     * @param int                 $budget folders this walk may still look at
-     */
-    private function visible(Folder $folder, TenantUser $user, array &$memo, int $depth, int &$budget): bool
-    {
-        if (isset($memo[$folder->id()])) {
-            return $memo[$folder->id()];
-        }
-        if (--$budget < 0) {
-            return false;
-        }
-        $visible = $this->folderPermission($folder, $user)->atLeast(Permission::Read);
-        // Personal trees take no ACLs: what is not readable at the top is
-        // not readable further down either, so there is no need to descend.
-        if (!$visible && null === $folder->owner() && $depth <= Vault::MAX_DEPTH) {
-            $visible = [] !== $this->items($folder, $user);
-            foreach ($visible ? [] : $this->vault->subfolders($folder) as $child) {
-                if ($this->visible($child, $user, $memo, $depth + 1, $budget)) {
-                    $visible = true;
-                    break;
-                }
-            }
-        }
-
-        return $memo[$folder->id()] = $visible;
     }
 }

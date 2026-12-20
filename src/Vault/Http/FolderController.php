@@ -42,18 +42,20 @@ final class FolderController extends VaultHttp
     {
         $user = $this->currentUser();
         $folder = $this->folderOr404($id);
-        if (!$this->browser->isVisible($folder, $user)) {
+        // One permission snapshot for the whole page.
+        $map = $this->browser->permissionsFor($user);
+        if (!$this->browser->isVisible($folder, $user, $map)) {
             throw $this->createNotFoundException();
         }
 
-        $permission = $this->browser->folderPermission($folder, $user);
+        $permission = $this->browser->folderPermission($folder, $user, $map);
 
         return $this->page('vault/folder.html.twig', [
-            'roots' => $this->browser->roots($user),
+            'roots' => $this->browser->roots($user, $map),
             'folder' => $folder,
             'ancestors' => $this->browser->ancestors($folder),
-            'subfolders' => $this->browser->subfolders($folder, $user),
-            'items' => $this->browser->items($folder, $user),
+            'subfolders' => $this->browser->subfolders($folder, $user, $map),
+            'items' => $this->browser->items($folder, $user, $map),
             // Offered actions only; the vault checks every one again.
             'may_write' => $permission->atLeast(Permission::Write),
             'may_manage' => $permission->atLeast(Permission::Manage),

@@ -17,6 +17,10 @@ use Keystead\Tenancy\Domain\TenantPrefix;
 use Keystead\Tenancy\TenantRepository;
 use Keystead\Tests\Fixtures\Tenancy\SecretStore;
 use Keystead\Tests\Support\AccountFixtures;
+use Keystead\Vault\Domain\ItemMetadata;
+use Keystead\Vault\Domain\ItemType;
+use Keystead\Vault\Domain\SecretFields;
+use Keystead\Vault\Vault;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -85,6 +89,16 @@ final class NoSecretsAtRestTest extends KernelTestCase
         $user = $container->get(TenantContext::class)->runAs($tenant->id(), static fn () => $container->get(EntityManagerInterface::class)->getRepository(TenantUser::class)->findOneBy(['usernameCanonical' => 'scanner']));
         self::assertInstanceOf(TenantUser::class, $user);
         [$totpSecret, $recoveryCodes] = new AccountFixtures($container)->enableTotp($user, $tenant);
+
+        // Vault: an item secret, revealed once (audited without the value).
+        $vault = $container->get(Vault::class);
+        $container->get(TenantContext::class)->runAs($tenant->id(), static function () use ($vault, $user, $container): void {
+            $em = $container->get(EntityManagerInterface::class);
+            $scanner = $em->find(TenantUser::class, $user->id());
+            self::assertInstanceOf(TenantUser::class, $scanner);
+            $item = $vault->createItem($vault->personalRoot($scanner), ItemType::Login, new ItemMetadata('Scan item'), new SecretFields(['password' => self::MARKER.'-vault']), $scanner);
+            self::assertSame(self::MARKER.'-vault', $vault->reveal($item, $scanner)->get('password'));
+        });
 
         $needles = [self::MARKER => 'plaintext marker', bin2hex(self::MARKER) => 'plaintext marker (hex)', $totpSecret => 'TOTP secret'];
         foreach ($recoveryCodes as $code) {

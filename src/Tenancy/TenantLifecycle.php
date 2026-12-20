@@ -25,6 +25,7 @@ final readonly class TenantLifecycle
         private EntityManagerInterface $entityManager,
         private EventDispatcherInterface $events,
         private ClockInterface $clock,
+        private TenantDataEraser $eraser,
     ) {
     }
 
@@ -98,6 +99,8 @@ final readonly class TenantLifecycle
         $id = $tenant->id();
         $prefix = $tenant->prefix();
         $this->entityManager->wrapInTransaction(function () use ($tenant, $id, $prefix): void {
+            // Explicitly, not only by cascade: see TenantDataEraser.
+            $this->eraser->erase($id);
             $this->entityManager->remove($tenant);
             $this->entityManager->flush();
             $this->events->dispatch(new TenantDeleted($id, $prefix));

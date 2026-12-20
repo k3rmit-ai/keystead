@@ -23,3 +23,4 @@ that supersedes the old one.
 | [0015](0015-audit-hash-chains.md) | Audit hash chains per tenant and for the platform | Accepted |
 | [0016](0016-local-sign-in.md) | Local sign-in with TOTP, lockout and separate platform sign-in | Accepted |
 | [0017](0017-groups-and-principal-keys.md) | Groups and principal key pairs | Accepted |
+| [0018](0018-vault-data-model.md) | Vault data model: folders, items, versions, fields and key shares | Accepted |

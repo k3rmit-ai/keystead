@@ -93,8 +93,11 @@ final readonly class TenantOwnershipListener
         }
 
         try {
-            // Reading the field initializes a lazy reference through the
-            // filtered persister; another tenant's row is not found.
+            // Initialize a lazy reference first (getFieldValue() reads the raw
+            // value of an uninitialized native lazy object, which is null).
+            // Loading goes through the filtered persister: another tenant's
+            // row is not found.
+            $em->getUnitOfWork()->initializeObject($entity);
             $value = $em->getClassMetadata($entity::class)->getFieldValue($entity, TenantFilter::FIELD);
         } catch (EntityNotFoundException $e) {
             throw new TenantContextViolation(\sprintf('Refusing to reference %s of another tenant.', $entity::class), 0, $e);

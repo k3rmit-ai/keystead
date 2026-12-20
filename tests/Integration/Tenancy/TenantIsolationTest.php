@@ -304,6 +304,29 @@ final class TenantIsolationTest extends KernelTestCase
         $this->em->flush();
     }
 
+    /**
+     * A lazy (not yet loaded) reference to an entity of the own tenant is
+     * fine; only foreign ones are refused.
+     */
+    public function testLazyReferenceInsideTheOwnTenantSucceeds(): void
+    {
+        $b = $this->tenant(1);
+        $this->context->enter($b->id());
+        $notes = $this->em->getRepository(Note::class)->findBy([], ['title' => 'ASC'], 2);
+        $first = $notes[0] ?? self::fail('fixture note missing');
+        $secondId = ($notes[1] ?? self::fail('fixture note missing'))->id;
+        $this->em->clear();
+
+        $first = $this->em->find(Note::class, $first->id);
+        self::assertInstanceOf(Note::class, $first);
+        $first->parent = $this->em->getReference(Note::class, $secondId);
+        $first->title = 'changed';
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame($secondId, $this->em->find(Note::class, $first->id)?->parent?->id);
+    }
+
     public function testReferencesInsideTheOwnTenantSucceed(): void
     {
         $b = $this->tenant(1);

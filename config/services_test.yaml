@@ -12,6 +12,10 @@ services:
 
     Keystead\Tests\Fixtures\Audit\AuditBurstCommand: ~
 
+    # Not used by any service yet (the vault UI follows); tests use it directly.
+    Keystead\Vault\Vault:
+        public: true
+
 parameters:
     keystead.key_rotation_grace_seconds: 0
     # Fast hashing for tests only.

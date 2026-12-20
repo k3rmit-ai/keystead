@@ -369,6 +369,83 @@ final class VaultTest extends KernelTestCase
         self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')), 'the owner keeps access');
     }
 
+    public function testASubfolderMovedToTheTopStaysReadableAndManaged(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $item = $this->in(function () use ($alice): Item {
+            $team = $this->vault()->createFolder('Team', null, $this->user($alice));
+
+            return $this->createItem($this->user($alice), $this->vault()->createFolder('Servers', $team, $this->user($alice)));
+        });
+        $this->in(function () use ($item, $alice): void {
+            $servers = $this->item($item)->folder();
+            $this->vault()->moveFolder($servers, null, $this->user($alice));
+            self::assertSame(Permission::Manage, $this->vault()->permission($this->item($item), $this->user($alice)), 'the mover manages the new top-level folder');
+            self::assertSame(self::PASSWORD, $this->vault()->reveal($this->item($item), $this->user($alice))->get('password'));
+        });
+    }
+
+    public function testNoChangeLeavesAnItemThatNobodyCanDecrypt(): void
+    {
+        [$alice, $carol] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'carol')];
+        $item = $this->in(function () use ($alice, $carol): Item {
+            $item = $this->sharedItem($this->user($alice));
+            $this->vault()->setAccess($item, $this->user($carol), Permission::Manage, $this->user($alice));
+
+            return $item;
+        });
+        // The folder's rules vanish (as if their principals had been deleted):
+        // carol, through the item's own rule, is the last one who can read it.
+        $this->connection->executeStatement('DELETE FROM folder_acl WHERE tenant_id = ?', [$this->tenant->id()->value]);
+        $shares = $this->connection->fetchOne('SELECT COUNT(*) FROM item_key_shares WHERE item_id = ?', [$item->id()]);
+
+        try {
+            $this->in(fn () => $this->vault()->setAccess($this->item($item), $this->user($carol), null, $this->user($carol)));
+            self::fail('Removing the last reader must be refused.');
+        } catch (\InvalidArgumentException) {
+        }
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($carol))->get('password')), 'rule restored, entity manager usable');
+        self::assertContains('item.access_change_refused', $this->auditActions());
+
+        // A re-seal with nobody left changes nothing and reports the item.
+        $this->connection->executeStatement('DELETE FROM item_acl WHERE tenant_id = ?', [$this->tenant->id()->value]);
+        $result = $this->in(fn (): array => $this->vault()->resealAll());
+        self::assertSame([$item->id()], $result['refused']);
+        self::assertSame($shares, $this->connection->fetchOne('SELECT COUNT(*) FROM item_key_shares WHERE item_id = ?', [$item->id()]), 'shares kept, not sealed to nobody');
+        self::assertContains('vault.resealed', $this->auditActions());
+    }
+
+    public function testFoldersNestOnlySoDeepAndTheAdministratorGroupTakesNoRules(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $this->in(function () use ($alice): void {
+            $level = $this->vault()->createFolder('Top', null, $this->user($alice));
+            for ($i = 1; $i <= Vault::MAX_DEPTH; ++$i) {
+                $level = $this->vault()->createFolder('L'.$i, $level, $this->user($alice));
+            }
+            try {
+                $this->vault()->createFolder('Too deep', $level, $this->user($alice));
+                self::fail('Folders must not nest deeper than the limit.');
+            } catch (\InvalidArgumentException) {
+            }
+            $other = $this->vault()->createFolder('Other', null, $this->user($alice));
+            $top = $this->vault()->subfolders(null)[1] ?? self::fail('top folder missing');
+            self::assertSame('Top', $top->name());
+            try {
+                $this->vault()->moveFolder($top, $other, $this->user($alice));
+                self::fail('Moving must respect the limit too.');
+            } catch (\InvalidArgumentException) {
+            }
+
+            $administrators = self::getContainer()->get(\Keystead\Identity\Group\AdministratorGroup::class)->get();
+            try {
+                $this->vault()->setAccess($other, $administrators, Permission::Read, $this->user($alice));
+                self::fail('The administrator group takes no rules.');
+            } catch (\InvalidArgumentException) {
+            }
+        });
+    }
+
     public function testItemsAreInvisibleToOtherTenants(): void
     {
         $alice = $this->fixtures->user($this->tenant, 'alice');

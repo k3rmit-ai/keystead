@@ -10,6 +10,7 @@ use Keystead\Access\AccessControlService;
 use Keystead\Access\AclPath;
 use Keystead\Access\Permission;
 use Keystead\Audit\Actor;
+use Keystead\Audit\ActorProvider;
 use Keystead\Audit\ActorType;
 use Keystead\Audit\AuditTrail;
 use Keystead\Crypto\DecryptionFailed;
@@ -17,6 +18,7 @@ use Keystead\Crypto\SymmetricKey;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Group;
 use Keystead\Identity\Group\Groups;
+use Keystead\Identity\Group\GroupSource;
 use Keystead\Identity\Principal\PrincipalKeys;
 use Keystead\Identity\Principal\PrincipalType;
 use Keystead\Tenancy\Context\TenantContext;
@@ -24,6 +26,7 @@ use Keystead\Tenancy\TenantRepository;
 use Keystead\Vault\Acl\AclPaths;
 use Keystead\Vault\Crypto\ItemCrypto;
 use Keystead\Vault\Crypto\ItemShares;
+use Keystead\Vault\Crypto\ResealOutcome;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\FolderAclEntry;
 use Keystead\Vault\Domain\Item;
@@ -59,6 +62,9 @@ final readonly class Vault
 {
     public const string PERSONAL_ROOT_NAME = 'Personal';
 
+    /** Folder levels below the top, so paths stay cheap to resolve. */
+    public const int MAX_DEPTH = 64;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TenantContext $context,
@@ -69,6 +75,7 @@ final readonly class Vault
         private AclPaths $paths,
         private ItemShares $shares,
         private AuditTrail $trail,
+        private ActorProvider $actors,
         private ClockInterface $clock,
     ) {
     }
@@ -113,10 +120,18 @@ final readonly class Vault
         if (null === $parent ? !$this->access->mayCreateTopLevelFolder($author) : !$this->allows($author, $this->paths->forFolder($parent), Permission::Manage)) {
             $this->deniedFolder($parent, $author, 'create_folder');
         }
-        $folder = $this->entityManager->wrapInTransaction(function () use ($name, $parent, $author): ?Folder {
+        $folder = $this->entityManager->wrapInTransaction(function () use ($name, $parent, $author): Folder|string {
             $this->lockFolderTree();
-            if (null !== $parent && null === $this->entityManager->find(Folder::class, $parent->id())) {
-                return null;
+            if (null !== $parent) {
+                if (null === $this->entityManager->find(Folder::class, $parent->id())) {
+                    return 'gone';
+                }
+                if (!$this->allows($author, $this->paths->forFolder($parent), Permission::Manage)) {
+                    return 'denied';
+                }
+                if ($this->depthOf($parent) + 1 > self::MAX_DEPTH) {
+                    return 'too_deep';
+                }
             }
             $folder = new Folder($this->context->current(), $name, $parent, null, $this->clock->now());
             $this->entityManager->persist($folder);
@@ -129,7 +144,12 @@ final readonly class Vault
             return $folder;
         });
 
-        return $folder ?? throw new \InvalidArgumentException('The parent folder no longer exists.');
+        return match ($folder) {
+            'gone' => throw new \InvalidArgumentException('The parent folder no longer exists.'),
+            'too_deep' => throw new \InvalidArgumentException(\sprintf('Folders nest at most %d levels deep.', self::MAX_DEPTH)),
+            'denied' => $this->deniedFolder($parent, $author, 'create_folder'),
+            default => $folder,
+        };
     }
 
     /**
@@ -192,23 +212,54 @@ final readonly class Vault
         }
         // The cycle check runs under the tenant's folder-tree lock, so two
         // concurrent moves cannot both pass it.
-        $moved = $this->entityManager->wrapInTransaction(function () use ($folder, $parent, $actor): bool {
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($folder, $parent, $actor): string {
             $this->lockFolderTree();
+            // Re-checked under the lock: a concurrent change may have revoked it.
+            $mayLeave = $this->allows($actor, $this->paths->forFolder($folder), Permission::Manage);
+            $mayEnter = null === $parent ? $this->access->mayCreateTopLevelFolder($actor) : $this->allows($actor, $this->paths->forFolder($parent), Permission::Manage);
+            if (!$mayLeave || !$mayEnter) {
+                return 'denied';
+            }
             for ($ancestor = $parent, $depth = 0; null !== $ancestor; $ancestor = $this->parentOf($ancestor), ++$depth) {
-                if ($ancestor->id() === $folder->id() || $depth > 256) {
-                    return false;
+                if ($ancestor->id() === $folder->id() || $depth > self::MAX_DEPTH) {
+                    return 'cycle';
                 }
             }
+            if ((null === $parent ? 0 : $this->depthOf($parent) + 1) + $this->heightOf($folder) > self::MAX_DEPTH) {
+                return 'too_deep';
+            }
+            $oldParent = $this->parentOf($folder);
             $folder->setParent($parent);
+            // A folder moved to the top is managed by whoever moved it, like
+            // a newly created one; otherwise nobody might manage it.
+            $added = null;
+            if (null === $parent && [] === array_filter($this->paths->folderEntries($folder), static fn (FolderAclEntry $e): bool => Permission::Manage === $e->level())) {
+                $added = new FolderAclEntry($folder, PrincipalType::User, $actor->id(), Permission::Manage, $this->clock->now());
+                $this->entityManager->persist($added);
+            }
             $this->entityManager->flush();
-            $this->resealItemsBelow($folder);
+            $items = $this->itemsBelow($folder);
+            if (!$this->allHaveReaders($items)) {
+                $folder->setParent($oldParent);
+                if (null !== $added) {
+                    $this->entityManager->remove($added);
+                }
+                $this->entityManager->flush();
+
+                return 'orphan';
+            }
+            $this->resealItems($items, $this->actor($actor));
             $this->trail->recordTenantEvent('folder.moved', $this->actor($actor), ['parent' => $parent?->id()], 'folder', $folder->id());
 
-            return true;
+            return 'moved';
         });
-        if (!$moved) {
-            throw new \InvalidArgumentException('A folder cannot be moved into itself.');
-        }
+        match ($outcome) {
+            'denied' => $this->deniedFolder($folder, $actor, 'move_folder'),
+            'cycle' => throw new \InvalidArgumentException('A folder cannot be moved into itself.'),
+            'too_deep' => throw new \InvalidArgumentException(\sprintf('Folders nest at most %d levels deep.', self::MAX_DEPTH)),
+            'orphan' => throw new \InvalidArgumentException('After this move nobody could read some items; give someone access first.'),
+            default => null,
+        };
     }
 
     public function parentOf(Folder $folder): ?Folder
@@ -239,7 +290,13 @@ final readonly class Vault
             $this->deniedFolder($folder, $author, 'create_item');
         }
 
-        return $this->entityManager->wrapInTransaction(function () use ($folder, $type, $metadata, $secrets, $author): Item {
+        $item = $this->entityManager->wrapInTransaction(function () use ($folder, $type, $metadata, $secrets, $author): ?Item {
+            // Under the tree lock, so a concurrent ACL change or move cannot
+            // re-seal the folder's items without this one.
+            $this->lockFolderTree();
+            if (null === $this->entityManager->find(Folder::class, $folder->id()) || !$this->allows($author, $this->paths->forFolder($folder), Permission::Write)) {
+                return null;
+            }
             $now = $this->clock->now();
             $item = new Item($this->context->current(), $folder, $type, $metadata, $now);
             $this->entityManager->persist($item);
@@ -251,6 +308,8 @@ final readonly class Vault
 
             return $item;
         });
+
+        return $item ?? $this->deniedFolder($folder, $author, 'create_item');
     }
 
     /**
@@ -341,6 +400,9 @@ final readonly class Vault
     {
         $this->assertSameTenant($principal);
         $this->assertSameTenant($target);
+        if ($principal instanceof Group && GroupSource::System === $principal->source()) {
+            throw new \InvalidArgumentException('The administrator group gets access through the administrator visibility setting, not through rules.');
+        }
         $path = $target instanceof Item ? $this->paths->forItem($target) : $this->paths->forFolder($target);
         if (null !== $path->personalOwnerId) {
             throw new \InvalidArgumentException('Personal folders and their items take no access rules.');
@@ -353,6 +415,10 @@ final readonly class Vault
 
         $outcome = $this->entityManager->wrapInTransaction(function () use ($target, $type, $id, $level, $actor): string {
             $this->lockFolderTree();
+            $own = $this->access->permission($actor, $target instanceof Item ? $this->paths->forItem($target) : $this->paths->forFolder($target));
+            if (!$own->atLeast(Permission::Manage)) {
+                return 'denied';
+            }
             $entries = $target instanceof Item ? $this->paths->itemEntries($target) : $this->paths->folderEntries($target);
             $existing = null;
             $managersLeft = 0;
@@ -370,29 +436,51 @@ final readonly class Vault
             if ($from === $level) {
                 return 'unchanged';
             }
+            $added = null;
             if (null === $level) {
                 $this->entityManager->remove($existing); // not null: removing nothing returned "unchanged" above
             } elseif (null !== $existing) {
                 $existing->change($level, $this->clock->now());
             } else {
-                $this->entityManager->persist($target instanceof Item
+                $added = $target instanceof Item
                     ? new ItemAclEntry($target, $type, $id, $level, $this->clock->now())
-                    : new FolderAclEntry($target, $type, $id, $level, $this->clock->now()));
+                    : new FolderAclEntry($target, $type, $id, $level, $this->clock->now());
+                $this->entityManager->persist($added);
             }
             $this->entityManager->flush();
-            if ($target instanceof Item) {
-                $this->resealItem($target);
-            } else {
-                $this->resealItemsBelow($target);
+            $items = $target instanceof Item ? [$target] : $this->itemsBelow($target);
+            if (!$this->allHaveReaders($items)) {
+                // Undo: never leave an item that nobody can decrypt.
+                // Without $added there was an existing entry, so $from is set.
+                if (null !== $added) {
+                    $this->entityManager->remove($added);
+                } elseif (null === $level) {
+                    $this->entityManager->persist($target instanceof Item
+                        ? new ItemAclEntry($target, $type, $id, $from, $this->clock->now())
+                        : new FolderAclEntry($target, $type, $id, $from, $this->clock->now()));
+                } elseif (null !== $from) {
+                    $existing->change($from, $this->clock->now());
+                }
+                $this->entityManager->flush();
+
+                return 'orphan';
             }
+            $this->resealItems($items, $this->actor($actor));
             $kind = $target instanceof Item ? 'item' : 'folder';
             $this->trail->recordTenantEvent($kind.'.access_changed', $this->actor($actor), ['principal_type' => $type->value, 'principal' => $id, 'from' => $from?->value, 'to' => $level?->value], $kind, $target->id());
 
             return 'changed';
         });
-        if ('last_manager' === $outcome) {
-            throw new \InvalidArgumentException('A top-level folder keeps at least one entry with manage.');
+        if (\in_array($outcome, ['last_manager', 'orphan'], true)) {
+            $kind = $target instanceof Item ? 'item' : 'folder';
+            $this->trail->recordTenantEvent($kind.'.access_change_refused', $this->actor($actor), ['principal_type' => $type->value, 'principal' => $id, 'reason' => $outcome], $kind, $target->id());
         }
+        match ($outcome) {
+            'denied' => $target instanceof Item ? $this->denied($target, $actor, 'set_access') : $this->deniedFolder($target, $actor, 'set_access'),
+            'last_manager' => throw new \InvalidArgumentException('A top-level folder keeps at least one entry with manage.'),
+            'orphan' => throw new \InvalidArgumentException('After this change nobody could read some items; give someone else access first.'),
+            default => null,
+        };
     }
 
     /**
@@ -466,40 +554,112 @@ final readonly class Vault
      * the administrator visibility changed. Runs in its own transactions,
      * one per item, and can be repeated.
      *
-     * @return int items whose shares changed
+     * @return array{changed: int, refused: list<string>} refused: ids of items left as they were
      */
-    public function resealAll(): int
+    public function resealAll(): array
     {
+        $actor = $this->actors->current();
         $changed = 0;
+        $refused = [];
         foreach ($this->entityManager->getRepository(Item::class)->findBy([], ['id' => 'ASC']) as $item) {
-            $changed += $this->entityManager->wrapInTransaction(fn (): bool => $this->resealItem($item)) ? 1 : 0;
-        }
+            $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $actor): ResealOutcome {
+                $this->lockFolderTree();
 
-        return $changed;
+                return $this->resealItem($item, $actor);
+            });
+            if (ResealOutcome::Refused === $outcome) {
+                $refused[] = $item->id();
+            } elseif ($outcome->changed()) {
+                ++$changed;
+            }
+        }
+        $this->trail->recordTenantEvent('vault.resealed', $actor, ['changed' => $changed, 'refused' => \count($refused)]);
+
+        return ['changed' => $changed, 'refused' => $refused];
     }
 
-    private function resealItemsBelow(Folder $folder): void
+    /**
+     * @return list<Item>
+     */
+    private function itemsBelow(Folder $folder): array
     {
+        $items = [];
         $pending = [$folder];
         for ($seen = 0; [] !== $pending; ++$seen) {
             if ($seen > 100000) {
                 throw new \RuntimeException('Folder tree too large or cyclic.');
             }
             $current = array_shift($pending);
-            foreach ($this->itemsIn($current) as $item) {
-                $this->resealItem($item);
-            }
+            array_push($items, ...$this->itemsIn($current));
             array_push($pending, ...$this->subfolders($current));
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param list<Item> $items
+     */
+    private function allHaveReaders(array $items): bool
+    {
+        foreach ($items as $item) {
+            if (!$this->shares->hasReaders($item)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<Item> $items
+     */
+    private function resealItems(array $items, Actor $actor): void
+    {
+        foreach ($items as $item) {
+            $this->resealItem($item, $actor);
         }
     }
 
-    private function resealItem(Item $item): bool
+    private function resealItem(Item $item, Actor $actor): ResealOutcome
     {
         $this->entityManager->refresh($item, LockMode::PESSIMISTIC_WRITE);
-        $changed = $this->shares->reseal($item);
+        $outcome = $this->shares->reseal($item);
         $this->entityManager->flush();
+        if (ResealOutcome::KeyReplaced === $outcome) {
+            $this->trail->recordTenantEvent('item.key_rotated', $actor, ['data_key_version' => $item->dataKeyVersion()], 'item', $item->id());
+        }
 
-        return $changed;
+        return $outcome;
+    }
+
+    /**
+     * Levels above the folder (0 for a top-level folder).
+     */
+    private function depthOf(Folder $folder): int
+    {
+        $depth = 0;
+        for ($current = $this->parentOf($folder); null !== $current && $depth <= self::MAX_DEPTH; $current = $this->parentOf($current)) {
+            ++$depth;
+        }
+
+        return $depth;
+    }
+
+    /**
+     * Levels of the subtree below the folder (0 without subfolders).
+     */
+    private function heightOf(Folder $folder, int $level = 0): int
+    {
+        if ($level > self::MAX_DEPTH) {
+            return $level;
+        }
+        $height = 0;
+        foreach ($this->subfolders($folder) as $child) {
+            $height = max($height, 1 + $this->heightOf($child, $level + 1));
+        }
+
+        return $height;
     }
 
     private function writeVersion(Item $item, SymmetricKey $dataKey, SecretFields $secrets, TenantUser $author): ItemVersion

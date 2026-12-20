@@ -66,6 +66,18 @@ as a cap, and, where the tenant allows it, administrator visibility.
   item and is audited (principal, old and new level, no titles). The last
   `manage` entry of a top-level shared folder cannot be removed or
   lowered. ACL rows of deleted users or groups stay but never match.
+- **Never sealed to nobody.** A rule change or folder move that would
+  leave any item without a principal who could decrypt it is undone and
+  refused (and audited). A folder moved to the top gets a `manage` entry
+  for the mover. Re-sealing with nobody left changes nothing and reports
+  the item (`vault.resealed` in the audit, an error in the worker log).
+- **Serialised:** creating items and folders, moving folders and changing
+  rules take the tenant's folder-tree lock and re-check the permission
+  under it. Folders nest at most 64 levels.
+- **The administrator group takes no rules;** its only access is the
+  visibility setting. Its membership is synchronised on account creation
+  and with every re-seal; access decisions use the user's current role, so
+  a demoted administrator loses access at once even before that.
 
 ## Consequences
 
@@ -74,7 +86,17 @@ as a cap, and, where the tenant allows it, administrator visibility.
   implementation over random folder trees and memberships.
 - Deny is not cryptographic. An attacker who controls the application
   server can use any share; ADR 0002 already excludes that attacker.
-- Changing an ACL high in a large tree re-seals many items; it runs in
-  batches, and an interrupted run is repeated idempotently.
+- Changing an ACL high in a large tree re-seals every item below it in one
+  transaction, under the tenant's folder-tree lock. Batching (or moving it
+  to the worker) follows when large tenants need it.
+- A principal added after a key rotation holds shares only for versions
+  from then on; older versions stay readable only to those who could read
+  them at the time.
+- A manager can deny other managers on an item or subfolder, and they
+  cannot undo it. Recovery by the tenant administrator follows with the
+  admin UI (milestone 0.5).
+- Deleting the only group that could read an item makes the item
+  unreadable; the group management UI must warn before that (milestone
+  0.5).
 - With administrator visibility, administrators can read personal items.
   The setting is shown on the sign-in page, so users know.

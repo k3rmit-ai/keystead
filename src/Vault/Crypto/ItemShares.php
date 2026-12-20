@@ -7,6 +7,7 @@ namespace Keystead\Vault\Crypto;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Access\AccessControlService;
 use Keystead\Access\Permission;
+use Keystead\Crypto\DecryptionFailed;
 use Keystead\Crypto\SymmetricKey;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\AdministratorGroup;
@@ -56,13 +57,18 @@ final readonly class ItemShares
      * key (sealed only to the remaining principals) and recommends changing
      * the secret.
      *
-     * @return bool whether anything changed
+     * Never seals to nobody: when no principal would keep access, or no
+     * existing share can be opened, nothing is changed and Refused is
+     * returned (callers decide inside their transaction and throw after).
      */
-    public function reseal(Item $item): bool
+    public function reseal(Item $item): ResealOutcome
     {
         $desired = [];
         foreach ($this->desired($item) as $principal) {
             $desired[self::key($principal)] = $principal;
+        }
+        if ([] === $desired) {
+            return ResealOutcome::Refused;
         }
         $current = [];
         foreach ($this->entityManager->getRepository(ItemKeyShare::class)->findBy(['item' => $item, 'dataKeyVersion' => $item->dataKeyVersion()]) as $share) {
@@ -85,19 +91,30 @@ final readonly class ItemShares
             }
             $item->recommendRotation();
 
-            return true;
+            return ResealOutcome::KeyReplaced;
         }
 
         $added = array_diff_key($desired, $current);
         if ([] === $added) {
-            return false;
+            return ResealOutcome::Unchanged;
         }
         $dataKey = $this->openWithAnyShare($item, array_values($current));
+        if (null === $dataKey) {
+            return ResealOutcome::Refused;
+        }
         foreach ($added as $principal) {
             $this->seal($item, $dataKey, $principal);
         }
 
-        return true;
+        return ResealOutcome::SharesAdded;
+    }
+
+    /**
+     * Whether at least one principal would hold the item's key.
+     */
+    public function hasReaders(Item $item): bool
+    {
+        return [] !== $this->desired($item);
     }
 
     /**
@@ -150,18 +167,22 @@ final readonly class ItemShares
      *
      * @param list<ItemKeyShare> $shares
      */
-    private function openWithAnyShare(Item $item, array $shares): SymmetricKey
+    private function openWithAnyShare(Item $item, array $shares): ?SymmetricKey
     {
         foreach ($shares as $share) {
             $principal = PrincipalType::Group === $share->principalType()
                 ? $this->entityManager->find(Group::class, $share->principalId())
                 : $this->entityManager->find(TenantUser::class, $share->principalId());
             if (null !== $principal) {
-                return ItemCrypto::open($this->principalKeys->keyPairOf($principal), $share->sealedKey(), $item, $item->dataKeyVersion(), $share->principalType(), $share->principalId());
+                try {
+                    return ItemCrypto::open($this->principalKeys->keyPairOf($principal), $share->sealedKey(), $item, $item->dataKeyVersion(), $share->principalType(), $share->principalId());
+                } catch (DecryptionFailed) {
+                    continue; // a damaged share; try the next one
+                }
             }
         }
 
-        throw new \RuntimeException(\sprintf('Item %s has no usable key share.', $item->id()));
+        return null;
     }
 
     private static function key(TenantUser|Group $principal): string

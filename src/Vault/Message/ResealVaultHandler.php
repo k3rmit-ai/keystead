@@ -25,7 +25,11 @@ final readonly class ResealVaultHandler
     public function __invoke(ResealVault $message): void
     {
         $this->administrators->synchronise();
-        $changed = $this->vault->resealAll();
-        $this->logger->info('Vault key shares renewed.', ['reason' => $message->reason, 'items_changed' => $changed]);
+        $result = $this->vault->resealAll();
+        $this->logger->info('Vault key shares renewed.', ['reason' => $message->reason, 'items_changed' => $result['changed']]);
+        if ([] !== $result['refused']) {
+            // Left unchanged rather than sealed to nobody; needs an operator.
+            $this->logger->error('Some vault items have no principal left who could decrypt them.', ['items' => $result['refused']]);
+        }
     }
 }

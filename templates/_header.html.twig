@@ -5,5 +5,10 @@
         <a href="{{ path('vault_generator') }}"{% if app.request.attributes.get('_route') == 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.generator'|trans }}</a>
         <a href="{{ path('account_second_factor') }}"{% if app.request.attributes.get('_route') == 'account_second_factor' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>
     </nav>
+    <form method="get" action="{{ path('vault_search') }}" role="search" class="header-search">
+        <label for="header-search-q" class="visually-hidden">{{ 'vault.search.label'|trans }}</label>
+        <input id="header-search-q" type="search" name="q" maxlength="100" placeholder="{{ 'vault.search.placeholder'|trans }}" autocomplete="off" spellcheck="false"
+               value="{{ app.request.attributes.get('_route') == 'vault_search' ? app.request.query.get('q') : '' }}">
+    </form>
     {% include 'account/_logout.html.twig' %}
 </header>

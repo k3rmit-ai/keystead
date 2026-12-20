@@ -154,6 +154,16 @@ vault:
       unknown_principal: Es gibt keinen Benutzer und keine Gruppe mit diesem Namen.
       level: Wählen Sie eine Zugriffsstufe.
       denied: Sie können nicht mehr Zugriff vergeben, als Sie selbst haben.
+  search:
+    title: Suche
+    label: Einträge durchsuchen
+    placeholder: Titel, Benutzername, URL, Schlagwörter suchen
+    submit: Suchen
+    hint: Durchsucht Titel, Benutzernamen, URLs und Schlagwörter der Einträge, die Sie lesen dürfen. Passwörter und Notizen sind verschlüsselt und werden nie durchsucht.
+    too_short: "{count, plural, one {Geben Sie mindestens # Zeichen ein.} other {Geben Sie mindestens # Zeichen ein.}}"
+    count: "{count, plural, =0 {Keine Einträge gefunden.} one {# Eintrag gefunden.} other {# Einträge gefunden.}}"
+    truncated: "Die ersten {limit} werden angezeigt; verfeinern Sie die Suche."
+    folder: Ordner
   generator:
     title: Passwortgenerator
     intro: Passwörter werden in Ihrem Browser erzeugt und nie an den Server gesendet.

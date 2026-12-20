@@ -47,6 +47,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 #[CoversClass(ItemForm::class)]
 #[CoversClass(VaultBrowser::class)]
 #[CoversClass(HomeController::class)]
+#[CoversClass(\Keystead\Vault\Http\SearchController::class)]
+#[CoversClass(\Keystead\Vault\Search\VaultSearch::class)]
 #[Group('database')]
 final class VaultUiTest extends WebTestCase
 {
@@ -354,6 +356,72 @@ final class VaultUiTest extends WebTestCase
         self::assertSame('JBSWY3DPEHPK3PXP', $crawler->filter('#secrets-totp_seed')->attr('value'), 'fields outside the form are kept');
     }
 
+    public function testSearchFindsItemsByMetadataOnly(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $folderUrl = $this->personalFolderUrl();
+        foreach ([
+            ['Mail server', 'postmaster', 'https://mail.example.com', 'infra'],
+            ['Router', 'admin', 'https://10.0.0.1', 'net, Büro'],
+            ['Printer 50%_off', 'print', '', ''],
+        ] as [$title, $username, $url, $tags]) {
+            $crawler = $this->client->request('GET', $folderUrl.'/items/new/login');
+            $this->client->submit($crawler->selectButton('Save')->form(['title' => $title, 'username' => $username, 'url' => $url, 'tags' => $tags, 'password' => self::SECRET]));
+            self::assertResponseStatusCodeSame(303);
+        }
+
+        self::assertSame(['Mail server'], $this->search('mail'));
+        self::assertSame(['Mail server'], $this->search('POSTMASTER'), 'case-insensitive, user names too');
+        self::assertSame(['Router'], $this->search('10.0.0'), 'URLs');
+        self::assertSame(['Router'], $this->search('BÜRO'), 'tags, non-ASCII case');
+        self::assertSame(['Mail server'], $this->search('mail infra'), 'every word must match');
+        self::assertSame([], $this->search('mail router'));
+        self::assertSame(['Printer 50%_off'], $this->search('0%_'), 'wildcards match literally');
+        self::assertSame([], $this->search('%%'));
+        self::assertSame([], $this->search(substr(self::SECRET, 0, 10)), 'secrets are never searched');
+
+        $this->client->request('GET', '/vault/search?q=m');
+        self::assertSelectorTextContains('.flash-error', 'at least 2 characters');
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        $this->client->request('GET', '/vault/search?q=mail', server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+        self::assertSelectorTextContains('[role=status]', '1 Eintrag gefunden.');
+    }
+
+    public function testSearchShowsOnlyWhatTheUserMayRead(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $bob = $this->fixtures->user($this->tenant, 'bob');
+        $this->signIn($alice);
+        $teamUrl = $this->createSharedFolder('Team');
+        $this->createLogin('Findme shared', $teamUrl);
+        $deniedUrl = $this->createLogin('Findme denied', $teamUrl);
+        $this->createLogin('Findme private');
+        $secretTeamUrl = $this->createSharedFolder('Secret team');
+        $crawler = $this->client->request('GET', $secretTeamUrl);
+        $this->client->submit($this->formOf($crawler, '#new-folder', ['name' => 'Inner']));
+        $this->client->followRedirect();
+        $innerUrl = $this->client->getRequest()->getPathInfo();
+        $this->createLogin('Findme hidden', $secretTeamUrl);
+        $this->createLogin('Findme inner', $innerUrl);
+        $this->setRule($teamUrl.'/access', 'bob', 'read');
+        $this->setRule($deniedUrl.'/access', 'bob', 'deny');
+        $this->setRule($innerUrl.'/access', 'bob', 'read');
+
+        self::assertSame(['Findme denied', 'Findme hidden', 'Findme inner', 'Findme private', 'Findme shared'], $this->search('findme'));
+        $this->signIn($bob);
+        self::assertSame(['Findme inner', 'Findme shared'], $this->search('findme'));
+
+        // The same answer when the access filter runs on result pages (very large trees).
+        $paged = new \Keystead\Vault\Search\VaultSearch(self::getContainer()->get(EntityManagerInterface::class), self::getContainer()->get(\Keystead\Vault\Acl\EffectivePermissions::class), 0);
+        $titles = self::getContainer()->get(TenantContext::class)->runAs($this->tenant->id(), static function () use ($paged, $bob): array {
+            $user = self::getContainer()->get(EntityManagerInterface::class)->find(TenantUser::class, $bob->id());
+            self::assertInstanceOf(TenantUser::class, $user);
+
+            return array_map(static fn (array $hit): string => $hit['item']->metadata()->title, $paged->search($user, 'findme')->hits);
+        });
+        self::assertSame(['Findme inner', 'Findme shared'], $titles);
+    }
+
     public function testNotesAndTheGenerator(): void
     {
         $this->signIn($this->fixtures->user($this->tenant, 'alice'));
@@ -371,6 +439,17 @@ final class VaultUiTest extends WebTestCase
         self::assertSame('true', $crawler->filter('[data-controller="generator clipboard"]')->attr('data-generator-auto-value'));
         self::assertNull($crawler->filter('#generated')->attr('value'), 'the server never sends a generated password');
         self::assertStringContainsString('%bits%', (string) $crawler->filter('[data-generator-target="strength"]')->attr('data-bits-label'));
+    }
+
+    /**
+     * @return list<string> titles of the hits
+     */
+    private function search(string $query): array
+    {
+        $crawler = $this->client->request('GET', '/vault/search?'.http_build_query(['q' => $query]));
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('table.items tbody tr td:first-child a')->each(static fn (Crawler $a): string => $a->text());
     }
 
     private function signIn(TenantUser $user): void

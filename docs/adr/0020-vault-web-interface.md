@@ -67,11 +67,8 @@ generator.
 - A revealed secret is in the DOM for at most 60 seconds per reveal
   (the edit form excepted, see above), and every reveal is in the audit
   chain, including the one an edit performs.
-- Browsing walks the folder tree per request, bounded to 2000 folders
-  below unreadable ones per walk (deeper counts as not visible). This is
-  fine for the alpha;
-  search (milestone 0.3, part 5) adds a set-based permission filter that
-  browsing can reuse for large vaults.
+- Browsing walked the folder tree per request at first; it now uses the
+  set-based permissions of ADR 0021.
 - Moving folders and items, restoring old versions and group management
   have no pages yet (moving and restoring: later 0.x milestones; groups:
   admin UI in 0.5). The command line covers groups meanwhile.

@@ -71,6 +71,8 @@ code, .mono, .secret input, .secret textarea {
 .site-header nav { display: flex; flex-wrap: wrap; gap: 1rem; flex: 1; }
 .site-header nav a { text-decoration: none; padding: 0.2rem 0; }
 .site-header nav a[aria-current="page"] { font-weight: 600; border-bottom: 2px solid var(--accent); }
+.header-search input { width: 14rem; padding: 0.3rem 0.6rem; }
+.search-form { max-width: 40rem; }
 .logout { display: flex; gap: 0.75rem; align-items: center; color: var(--muted); font-size: 0.9rem; }
 
 /* Forms and buttons */

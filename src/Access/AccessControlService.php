@@ -7,6 +7,7 @@ namespace Keystead\Access;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Groups;
+use Keystead\Identity\Principal\PrincipalType;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\AdminVisibility;
 use Keystead\Tenancy\TenantRepository;
@@ -27,6 +28,39 @@ final readonly class AccessControlService
     public function permission(TenantUser $user, AclPath $path): Permission
     {
         return AclResolver::resolve($this->subject($user), $path);
+    }
+
+    /**
+     * The same decision for many folders or items at once (the subject is
+     * built only once), for lists and search.
+     *
+     * @template K of array-key
+     *
+     * @param array<K, AclPath> $paths
+     *
+     * @return array<K, Permission>
+     */
+    public function permissions(TenantUser $user, array $paths): array
+    {
+        $subject = $this->subject($user);
+
+        return array_map(static fn (AclPath $path): Permission => AclResolver::resolve($subject, $path), $paths);
+    }
+
+    /**
+     * The principals whose ACL entries can apply to the user: the user and
+     * the user's groups (none for a user of another tenant or disabled).
+     *
+     * @return list<array{PrincipalType, string}>
+     */
+    public function principalsOf(TenantUser $user): array
+    {
+        $subject = $this->subject($user);
+        if (!$subject->active) {
+            return [];
+        }
+
+        return [[PrincipalType::User, $subject->userId], ...array_map(static fn (string $id): array => [PrincipalType::Group, $id], $subject->groupIds)];
     }
 
     public function allows(TenantUser $user, AclPath $path, Permission $needed): bool

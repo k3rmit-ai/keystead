@@ -24,6 +24,7 @@ final class VaultValuesTest extends TestCase
         self::assertSame('postmaster', $meta->trimmedUsername());
         self::assertSame('https://mail.example.com', $meta->trimmedUrl());
         self::assertSame(['mail', 'Infra'], $meta->tags, 'tags are unique without regard to case');
+        self::assertSame('SSH://host:22', new ItemMetadata('t', '', 'SSH://host:22')->trimmedUrl(), 'allowed schemes in any case');
     }
 
     /**
@@ -43,7 +44,10 @@ final class VaultValuesTest extends TestCase
         yield 'long title' => [str_repeat('x', 191), '', '', []];
         yield 'control in user' => ['t', "a\x00b", '', []];
         yield 'url without scheme' => ['t', '', 'example.com', []];
-        yield 'javascript only scheme ok but newline' => ['t', '', "https://a\nb", []];
+        yield 'newline in url' => ['t', '', "https://a\nb", []];
+        yield 'javascript scheme' => ['t', '', 'javascript://%0aalert(1)', []];
+        yield 'data scheme' => ['t', '', 'data://text/html,x', []];
+        yield 'file scheme' => ['t', '', 'file:///etc/passwd', []];
         yield 'too many tags' => ['t', '', '', array_map(static fn (int $i): string => 'tag'.$i, range(1, 21))];
         yield 'long tag' => ['t', '', '', [str_repeat('x', 51)]];
     }

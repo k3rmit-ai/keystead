@@ -141,6 +141,10 @@ class Item implements TenantOwned
         $this->updatedAt = $now;
     }
 
+    /**
+     * @internal moving between areas changes who may see the item; the
+     *           access-control layer (milestone 0.3, part 3) decides
+     */
     public function moveTo(Folder $folder, \DateTimeImmutable $now): void
     {
         if (!$folder->tenantId()->equals($this->tenantId())) {

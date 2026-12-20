@@ -77,6 +77,7 @@ final class VaultTest extends KernelTestCase
         self::assertContains('item.secrets_revealed', $actions);
         $audit = implode("\n", array_filter($this->connection->fetchFirstColumn('SELECT context FROM audit_events WHERE tenant_id = ?', [$this->tenant->id()->value]), \is_string(...)));
         self::assertStringNotContainsString(self::PASSWORD, $audit);
+        self::assertStringNotContainsString('Mail server', $audit, 'titles are not copied into the immutable audit log');
         self::assertStringContainsString('notes,password', $audit, 'field names, not values');
     }
 
@@ -90,9 +91,88 @@ final class VaultTest extends KernelTestCase
         $this->in(fn () => $this->vault()->grant($this->item($item), $this->user($bob), $this->user($alice)));
         self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($bob))->get('password')));
 
+        // Keep Bob's share row, as a database backup would.
+        $bobShare = $this->connection->fetchAssociative('SELECT * FROM item_key_shares WHERE item_id = ? AND principal_id = ?', [$item->id(), $bob->id()]);
+        self::assertIsArray($bobShare);
+
         $this->in(fn () => $this->vault()->revoke($this->item($item), $this->user($bob), $this->user($alice)));
         $this->assertNoAccess($item, $bob);
         self::assertTrue($this->in(fn (): bool => $this->item($item)->rotationRecommended()), 'bob may have seen it');
+        self::assertSame(2, $this->in(fn (): int => $this->item($item)->dataKeyVersion()), 'revoking replaces the data key');
+
+        // Alice changes the password. Bob's old share (restored from a backup) does not open it.
+        $this->in(fn () => $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'rotated-secret']), $this->user($alice)));
+        self::assertFalse($this->in(fn (): bool => $this->item($item)->rotationRecommended()));
+        $this->connection->insert('item_key_shares', $bobShare);
+        $this->assertNoAccess($item, $bob);
+        self::assertSame('rotated-secret', $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')));
+        self::assertContains('item.access_denied', $this->auditActions());
+    }
+
+    public function testRevokingKeepsTheOtherPrincipals(): void
+    {
+        [$alice, $bob, $carol] = [$this->fixtures->user($this->tenant, 'alice'), $this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol')];
+        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+        $this->in(function () use ($item, $alice, $bob, $carol): void {
+            $this->vault()->grant($this->item($item), $this->user($bob), $this->user($alice));
+            $this->vault()->grant($this->item($item), $this->user($carol), $this->user($alice));
+            $this->vault()->revoke($this->item($item), $this->user($bob), $this->user($alice));
+            $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'v2']), $this->user($carol));
+            self::assertSame('v2', $this->vault()->reveal($this->item($item), $this->user($alice))->get('password'));
+            self::assertSame(self::PASSWORD, $this->vault()->reveal($this->item($item), $this->user($carol), 1)->get('password'), 'old versions stay readable for the remaining principals');
+        });
+        $this->assertNoAccess($item, $bob);
+    }
+
+    public function testChangesNeedAccessAndPersonalFoldersTheirOwner(): void
+    {
+        [$alice, $mallory] = [$this->fixtures->user($this->tenant, 'alice'), $this->fixtures->user($this->tenant, 'mallory')];
+        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+
+        foreach ([
+            'save' => fn () => $this->vault()->saveSecrets($this->item($item), new SecretFields(['password' => 'x']), $this->user($mallory)),
+            'describe' => fn () => $this->vault()->describe($this->item($item), new ItemMetadata('Hijacked'), $this->user($mallory)),
+            'grant' => fn () => $this->vault()->grant($this->item($item), $this->user($mallory), $this->user($mallory)),
+            'revoke' => fn () => $this->vault()->revoke($this->item($item), $this->user($alice), $this->user($mallory)),
+            'history' => fn () => $this->vault()->history($this->item($item), $this->user($mallory)),
+            'delete' => fn () => $this->vault()->delete($this->item($item), $this->user($mallory)),
+        ] as $operation => $call) {
+            try {
+                $this->in($call);
+                self::fail($operation.' must be refused');
+            } catch (NoAccess) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->in(function () use ($alice, $mallory): void {
+            $alicesRoot = $this->vault()->personalRoot($this->user($alice));
+            foreach ([
+                fn () => $this->vault()->createFolder('Sneaky', $alicesRoot, $this->user($mallory)),
+                fn () => $this->vault()->createItem($alicesRoot, ItemType::Note, new ItemMetadata('Planted'), new SecretFields(['notes' => 'x']), $this->user($mallory)),
+            ] as $call) {
+                try {
+                    $call();
+                    self::fail('Writing into another user\'s personal folder must be refused.');
+                } catch (\InvalidArgumentException) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        });
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')), 'the entity manager is still usable');
+    }
+
+    public function testPrincipalsOfAnotherTenantAreRefused(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $item = $this->in(fn (): Item => $this->createItem($this->user($alice)));
+        $mallory = $this->fixtures->user($this->fixtures->tenant('EVIL'), 'mallory');
+
+        try {
+            $this->in(fn () => $this->vault()->grant($this->item($item), $mallory, $this->user($alice)));
+            self::fail('A principal of another tenant must be refused.');
+        } catch (\InvalidArgumentException) {
+        }
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')));
     }
 
     public function testGroupSharesFollowMembershipLive(): void
@@ -129,7 +209,7 @@ final class VaultTest extends KernelTestCase
         $this->in(function () use ($item, $alice): void {
             self::assertSame(['password' => 'new-secret'], $this->vault()->reveal($this->item($item), $this->user($alice))->all());
             self::assertSame(self::PASSWORD, $this->vault()->reveal($this->item($item), $this->user($alice), 1)->get('password'));
-            self::assertSame([2, 1], array_map(static fn (ItemVersion $v): int => $v->version(), $this->vault()->history($this->item($item))));
+            self::assertSame([2, 1], array_map(static fn (ItemVersion $v): int => $v->version(), $this->vault()->history($this->item($item), $this->user($alice))));
         });
     }
 

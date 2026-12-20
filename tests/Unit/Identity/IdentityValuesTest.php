@@ -128,7 +128,7 @@ final class IdentityValuesTest extends TestCase
         self::assertFalse($account->checkSetupCode('anything', $now));
 
         $code = $account->issueSetupCode($now);
-        self::assertMatchesRegularExpression('/^[0-9A-F]{5}-[0-9A-F]{5}$/', $code);
+        self::assertMatchesRegularExpression('/^[0-9A-F]{5}(?:-[0-9A-F]{5}){3}$/', $code);
         self::assertTrue($account->needsSetupCode());
         self::assertTrue($account->checkSetupCode(strtolower(str_replace('-', ' ', $code)), $now));
         self::assertFalse($account->checkSetupCode('00000-00000', $now));

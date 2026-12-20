@@ -7,7 +7,7 @@
     <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="item-form">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
         <input type="hidden" name="action" value="{{ name }}">
-        {{ extra|raw }}
+        {{ extra }}
         {% include 'settings/_step_up.html.twig' with {step_up_needed: step_up_needed, id: 'code-' ~ name} %}
         <button type="submit" class="{{ class }}">{{ label|trans }}</button>
     </form>

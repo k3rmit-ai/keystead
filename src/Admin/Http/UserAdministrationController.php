@@ -170,7 +170,7 @@ final class UserAdministrationController extends AbstractController
                     if (null === $role) {
                         return $this->detail($request, $account, $user, 'settings.users.error.role');
                     }
-                    $this->administration->changeRole($user->id(), $role, $admin, $actor);
+                    $code = $this->administration->changeRole($user->id(), $role, $admin, $actor);
             }
         } catch (UserAdministrationRefused $e) {
             return $this->detail($request, $account, $this->userOr404($id), 'settings.users.error.'.$e->reason);
@@ -182,7 +182,11 @@ final class UserAdministrationController extends AbstractController
                 'user' => $user,
                 'prefix' => $this->tenant()->prefix()->value,
                 'code' => $code,
-                'kind' => 'reset_password' === $action ? 'password' : 'second_factor',
+                'kind' => match ($action) {
+                    'reset_password' => 'password',
+                    'role' => 'role',
+                    default => 'second_factor',
+                },
             ]);
         }
         $this->addFlash('success', 'settings.users.done.'.$action);

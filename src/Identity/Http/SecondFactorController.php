@@ -113,6 +113,7 @@ final class SecondFactorController extends AbstractController
                         if ($account->hasSecondFactor()) {
                             return false;
                         }
+                        $withCode = $account->needsSetupCode();
                         $this->secrets->enableSecondFactor($account, $secret, $step, $hashes);
                         $account->clearSetupCode();
                         $this->entityManager->flush();
@@ -120,7 +121,8 @@ final class SecondFactorController extends AbstractController
                         if ($user->isPlatformAdmin()) {
                             $this->trail->recordPlatformEvent('platform_admin.second_factor.enabled', $actor, [], 'platform_admin', $account->id());
                         } else {
-                            $this->trail->recordTenantEvent('second_factor.enabled', $actor, [], 'user', $account->id());
+                            // with_setup_code: the code came from an administrator or the command line.
+                            $this->trail->recordTenantEvent('second_factor.enabled', $actor, ['with_setup_code' => $withCode], 'user', $account->id());
                         }
 
                         return true;

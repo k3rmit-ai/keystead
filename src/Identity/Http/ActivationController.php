@@ -33,7 +33,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * one-time code a tenant administrator handed over (new account or
  * password reset, ADR 0023).
  *
- * - Rate-limited like the sign-in (per login name and address, per address).
+ * - Rate-limited like the sign-in (per login name and address, per address)
+ *   and per account across all addresses (10 a day).
  * - Unknown tenant, unknown account, an account not waiting for activation
  *   and a wrong or expired code all give the same answer. Password rules
  *   are checked only after the code was accepted, so they reveal nothing.
@@ -54,6 +55,8 @@ final class ActivationController extends AbstractController
         private readonly RateLimiterFactoryInterface $loginLimiter,
         #[Autowire(service: 'limiter.keystead_login_address')]
         private readonly RateLimiterFactoryInterface $addressLimiter,
+        #[Autowire(service: 'limiter.keystead_activation')]
+        private readonly RateLimiterFactoryInterface $accountLimiter,
     ) {
     }
 
@@ -93,9 +96,11 @@ final class ActivationController extends AbstractController
             return 'activate.error.expired';
         }
         $address = (string) $request->getClientIp();
-        $perLogin = $this->loginLimiter->create('activate|'.$address.'|'.hash('sha256', Account::canonical(trim($login))))->consume();
+        $account = self::accountKey($login);
+        $perLogin = $this->loginLimiter->create('activate|'.$address.'|'.$account)->consume();
         $perAddress = $this->addressLimiter->create($address)->consume();
-        if (!$perLogin->isAccepted() || !$perAddress->isAccepted()) {
+        $perAccount = $this->accountLimiter->create($account)->consume();
+        if (!$perLogin->isAccepted() || !$perAddress->isAccepted() || !$perAccount->isAccepted()) {
             return 'login.error.throttled';
         }
 
@@ -110,7 +115,7 @@ final class ActivationController extends AbstractController
                 return 'activate.error.failed';
             }
             if (!$user->checkSetupCode($code, $now)) {
-                $this->trail->recordTenantEvent('account.activation_failed', self::actor($tenant, $user), ['username' => $user->username()], 'user', $user->id());
+                $this->trail->recordTenantEvent('account.activation_failed', self::actor($tenant, $user), ['username' => $user->username(), 'address' => $request->getClientIp()], 'user', $user->id());
 
                 return 'activate.error.failed';
             }
@@ -123,15 +128,26 @@ final class ActivationController extends AbstractController
             }
 
             $hash = $this->passwords->hash($password);
-            $done = $this->entityManager->wrapInTransaction(function () use ($user, $tenant, $code, $hash, $now): bool {
-                // Again under a lock: the code works once.
+            $address = $request->getClientIp();
+            $done = $this->entityManager->wrapInTransaction(function () use ($user, $tenant, $code, $hash, $now, $address): bool {
+                // Again under a lock: the code works once, and an account
+                // disabled in the meantime is not activated.
                 $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
-                if (!$user->isActivationPending() || !$user->checkSetupCode($code, $now)) {
+                // Read again: selecting the tenant cleared the entity manager.
+                $current = $this->entityManager->find(Tenant::class, $tenant->id()->value);
+                if (null !== $current) {
+                    $this->entityManager->refresh($current);
+                }
+                if (null === $current || !$user->isActive() || !$user->isActivationPending() || !$user->checkSetupCode($code, $now)
+                    || !LocalSignIn::allows($current->signInPolicy(), $user)) {
                     return false;
                 }
                 $user->activate($hash, $now);
                 $this->entityManager->flush();
-                $this->trail->recordTenantEvent('account.activated', self::actor($tenant, $user), ['username' => $user->username()], 'user', $user->id());
+                // The code came from an administrator (see account.created or
+                // account.password_reset before it); the address helps to tell
+                // the owner from someone else using it.
+                $this->trail->recordTenantEvent('account.activated', self::actor($tenant, $user), ['username' => $user->username(), 'via' => 'activation_code', 'address' => $address], 'user', $user->id());
 
                 return true;
             });
@@ -162,6 +178,23 @@ final class ActivationController extends AbstractController
         $user = $this->entityManager->getRepository(TenantUser::class)->findOneBy(['usernameCanonical' => Account::canonical($name->username)]);
 
         return [$tenant, $user];
+    }
+
+    /**
+     * The account a login name points to, in the form the sign-in compares
+     * (prefix and user name, case and Unicode form ignored), so variants of
+     * the same name share one limit.
+     */
+    private static function accountKey(string $login): string
+    {
+        try {
+            $name = LoginName::parse($login);
+            $key = mb_strtolower($name->prefix->value).'\\'.Account::canonical($name->username);
+        } catch (InvalidLoginName) {
+            $key = Account::canonical(trim($login));
+        }
+
+        return hash('sha256', $key);
     }
 
     private static function actor(Tenant $tenant, TenantUser $user): Actor

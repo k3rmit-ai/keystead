@@ -272,6 +272,9 @@ settings:
     code_hint_created: Valid for 24 hours and shown only now. Hand it over through a separate channel; with it the person chooses a password at "Activate account".
     code_hint_password: Valid for 24 hours and shown only now. The old password no longer works and the account's sessions have ended.
     code_hint_second_factor: Valid for 24 hours and shown only now. The person sets up two-step verification again at the next sign-in.
+    code_title_role: Role changed
+    code_intro_role: "Setup code for the two-step verification of {account}:"
+    code_hint_role: The new role needs two-step verification. The code is valid for 24 hours and shown only now; the person sets up two-step verification with it at the next sign-in.
     code_done: Done
     done:
       disable: The account was disabled; its sessions have ended.

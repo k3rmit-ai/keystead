@@ -72,7 +72,7 @@ final class UserAdministrationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Account created');
         $code = $crawler->filter('code.secret')->text();
-        self::assertMatchesRegularExpression('/^[0-9A-F]{5}-[0-9A-F]{5}$/', $code);
+        self::assertMatchesRegularExpression('/^[0-9A-F]{5}(?:-[0-9A-F]{5}){3}$/', $code);
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
 
         $this->client->request('GET', '/settings/users');
@@ -172,8 +172,9 @@ final class UserAdministrationTest extends WebTestCase
         $user = $this->fixtures->user($this->tenant);
         $this->signIn($this->admin);
         $crawler = $this->client->request('GET', '/settings/users/'.$user->id());
-        $this->action($crawler, 'role', ['role' => 'tenant_admin', 'code' => AccountFixtures::code($this->secret)]);
-        self::assertResponseRedirects('/settings/users/'.$user->id());
+        $crawler = $this->action($crawler, 'role', ['role' => 'tenant_admin', 'code' => AccountFixtures::code($this->secret)]);
+        self::assertSelectorTextContains('h1', 'Role changed');
+        self::assertMatchesRegularExpression('/^[0-9A-F]{5}(?:-[0-9A-F]{5}){3}$/', $crawler->filter('code.secret')->text(), 'the setup code is shown once');
 
         $reloaded = $this->reload($user);
         self::assertSame(TenantRole::TenantAdmin, $reloaded->role());

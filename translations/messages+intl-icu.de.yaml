@@ -272,6 +272,9 @@ settings:
     code_hint_created: 24 Stunden gültig und nur jetzt sichtbar. Geben Sie ihn auf einem getrennten Weg weiter; damit wählt die Person unter „Konto aktivieren“ ihr Passwort.
     code_hint_password: 24 Stunden gültig und nur jetzt sichtbar. Das alte Passwort funktioniert nicht mehr, die Sitzungen des Kontos sind beendet.
     code_hint_second_factor: 24 Stunden gültig und nur jetzt sichtbar. Die Person richtet die zweistufige Anmeldung bei der nächsten Anmeldung neu ein.
+    code_title_role: Rolle geändert
+    code_intro_role: "Einrichtungscode für die zweistufige Anmeldung von {account}:"
+    code_hint_role: Die neue Rolle braucht die zweistufige Anmeldung. Der Code ist 24 Stunden gültig und nur jetzt sichtbar; damit richtet die Person die zweistufige Anmeldung bei der nächsten Anmeldung ein.
     code_done: Fertig
     done:
       disable: Das Konto wurde deaktiviert; seine Sitzungen sind beendet.

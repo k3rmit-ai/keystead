@@ -185,11 +185,14 @@ final readonly class UserAdministration
     }
 
     /**
+     * @return ?string a setup code when the account now needs a second factor it has not set up
+     *
      * @throws UserAdministrationRefused
      */
-    public function changeRole(string $userId, TenantRole $role, TenantUser $by, Actor $actor): void
+    public function changeRole(string $userId, TenantRole $role, TenantUser $by, Actor $actor): ?string
     {
-        $this->apply($userId, $by, $actor, true, function (TenantUser $user, Tenant $tenant) use ($role): string|array {
+        $code = null;
+        $this->apply($userId, $by, $actor, true, function (TenantUser $user, Tenant $tenant) use ($role, &$code): string|array {
             $from = $user->role();
             if ($from === $role) {
                 return 'unchanged';
@@ -201,13 +204,16 @@ final readonly class UserAdministration
                 }
             }
             $user->changeRole($role);
-            if ($role->requiresSecondFactor() && !$user->hasSecondFactor() && !$user->needsSetupCode()) {
+            if ($role->requiresSecondFactor() && !$user->hasSecondFactor() && !$user->isActivationPending()) {
                 // Like a new administrator: the second factor is set up with a code.
-                $user->issueSetupCode($this->clock->now());
+                // (While activation is pending, the activation code serves for both.)
+                $code = $user->issueSetupCode($this->clock->now());
             }
 
             return ['account.role_changed', ['from' => $from->value, 'to' => $role->value]];
         });
+
+        return $code;
     }
 
     /**
@@ -275,6 +281,8 @@ final readonly class UserAdministration
             ->from(TenantUser::class, 'u')
             ->where('u.role = :role')
             ->andWhere('u.status = :status')
+            // Accounts waiting for activation cannot sign in yet.
+            ->andWhere('u.activationPending = false')
             ->setParameter('role', TenantRole::TenantAdmin)
             ->setParameter('status', AccountStatus::Active);
         if ($emergencyOnly) {

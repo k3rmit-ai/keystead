@@ -38,8 +38,11 @@ final readonly class Groups
      */
     public function create(string $name, string $description = '', GroupSource $source = GroupSource::Local): Group
     {
+        if (GroupSource::System === $source) {
+            throw new \InvalidArgumentException('System groups are created by Keystead itself.');
+        }
         $group = new Group($this->context->current(), $name, $description, $source, $this->clock->now());
-        if (null !== $this->find($group->name())) {
+        if (null !== $this->find($group->name()) || Account::canonical($group->name()) === Account::canonical(AdministratorGroup::NAME)) {
             throw new GroupExists();
         }
         try {
@@ -162,13 +165,17 @@ final readonly class Groups
     }
 
     /**
-     * Directory groups follow the directory; changing them here would be
-     * overwritten (or conflict) at the next synchronisation.
+     * Directory groups follow the directory, the administrator group the
+     * user roles; changing them here would be overwritten (or conflict) at
+     * the next synchronisation.
      */
     private static function assertLocal(Group $group): void
     {
-        if (GroupSource::Local !== $group->source()) {
+        if (GroupSource::Directory === $group->source()) {
             throw new \LogicException('Directory groups are changed in the directory, not in Keystead.');
+        }
+        if (GroupSource::Local !== $group->source()) {
+            throw new \LogicException('The administrator group follows the user roles and cannot be changed by hand.');
         }
     }
 

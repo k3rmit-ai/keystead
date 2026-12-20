@@ -46,6 +46,7 @@ services:
             - '../src/Identity/Group/Group.php'
             - '../src/Identity/Group/GroupMembership.php'
             - '../src/Identity/Principal/PrincipalKey.php'
+            - '../src/Vault/Domain/'
             # The updater is built by UpdaterFactory; only these parts are services.
             - '../src/Update/'
 

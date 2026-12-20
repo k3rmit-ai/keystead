@@ -24,3 +24,4 @@ that supersedes the old one.
 | [0016](0016-local-sign-in.md) | Local sign-in with TOTP, lockout and separate platform sign-in | Accepted |
 | [0017](0017-groups-and-principal-keys.md) | Groups and principal key pairs | Accepted |
 | [0018](0018-vault-data-model.md) | Vault data model: folders, items, versions, fields and key shares | Accepted |
+| [0019](0019-access-control.md) | Access control: permissions, ACL resolution and key shares | Accepted |

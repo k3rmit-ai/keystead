@@ -10,6 +10,8 @@ use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Groups;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
+use Keystead\Tenancy\TenantLifecycle;
+use Keystead\Tenancy\TenantRepository;
 use Keystead\Tests\Support\AccountFixtures;
 use Keystead\Vault\Crypto\ItemCrypto;
 use Keystead\Vault\Domain\Folder;
@@ -322,7 +324,12 @@ final class VaultTest extends KernelTestCase
             $this->createItem($this->user($bob));
             $this->vault()->createItem($level, ItemType::Note, new ItemMetadata('Deep note'), new SecretFields(['notes' => 'y']), $this->user($bob));
         });
-        $this->connection->delete('tenants', ['id' => $this->tenant->id()->value]);
+        // Through the lifecycle: MySQL 9.x does not cascade reliably when a
+        // table is reached through two paths (see TenantDataEraser).
+        $lifecycle = self::getContainer()->get(TenantLifecycle::class);
+        $tenant = self::getContainer()->get(TenantRepository::class)->find($this->tenant->id()) ?? self::fail('tenant missing');
+        $lifecycle->disable($tenant);
+        $lifecycle->delete($tenant);
         foreach (['folders', 'items', 'item_versions', 'item_fields', 'item_key_shares'] as $table) {
             self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM '.$table.' WHERE tenant_id = ?', [$this->tenant->id()->value]), $table);
         }

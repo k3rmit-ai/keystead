@@ -36,8 +36,14 @@ gaps a SQL filter alone leaves open.
   `tenantId` field, the value the filter compares. `onFlush` runs before
   the transaction, so nothing is written.
 - **Deleting a tenant:** every tenant-owned table has a foreign key
-  `tenant_id → tenants(id) ON DELETE CASCADE`, so deleting the tenant row
-  deletes all of its rows.
+  `tenant_id → tenants(id) ON DELETE CASCADE`. In addition,
+  `TenantLifecycle::delete` first deletes the tenant's rows table by table
+  (`TenantDataEraser`: tables with `tenant_id` read from the live schema,
+  children before the tables they reference), in the same transaction.
+  Cascades alone are not reliable: MySQL 9.7 leaves rows behind, without an
+  error or warning, when a table is reached through two cascade paths
+  (folders via tenants directly and via users). The cascade stays as the
+  second line of defence, for example for a row deleted by hand.
 - **Messenger:** a bus middleware stamps messages dispatched inside a tenant
   with `TenantStamp`, refuses a stamp for another tenant there, and handles
   each received message in exactly the context of its stamp (or without a

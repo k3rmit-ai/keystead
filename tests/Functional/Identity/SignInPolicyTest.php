@@ -197,9 +197,22 @@ final class SignInPolicyTest extends WebTestCase
         $valid = AccountFixtures::code($secret);
         $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'extra_local_accounts' => '1', 'min_password_length' => '12', 'code' => $valid]);
         self::assertResponseRedirects('/settings/sign-in');
-        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'min_password_length' => '12', 'code' => $valid]);
-        self::assertResponseStatusCodeSame(422, 'a code works only once');
         self::assertTrue($this->reloadTenant()->signInPolicy()->extraLocalAccounts);
+
+        // The confirmation lasts five minutes in this session: no further code.
+        $crawler = $this->client->request('GET', '/settings/sign-in');
+        self::assertCount(0, $crawler->filter('input[name=code]'));
+        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'min_password_length' => '14']);
+        self::assertResponseRedirects('/settings/sign-in');
+        self::assertSame(14, $this->reloadTenant()->signInPolicy()->minPasswordLength);
+
+        // A new session needs a new code; the used one does not work again.
+        $this->client->restart();
+        $this->signIn($admin);
+        $crawler = $this->client->request('GET', '/settings/sign-in');
+        $token = (string) $crawler->filter('form.item-form input[name=_csrf_token]')->attr('value');
+        $this->client->request('POST', '/settings/sign-in', ['_csrf_token' => $token, 'min_password_length' => '16', 'code' => $valid]);
+        self::assertResponseStatusCodeSame(422, 'a code works only once');
     }
 
     public function testOnlyTenantAdministratorsSeeTheSettings(): void

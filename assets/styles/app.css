@@ -149,3 +149,8 @@ th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 .history { padding-left: 1.25rem; }
 .history h2 { margin-top: 1.25rem; }
 .qr svg { background: #fff; padding: 0.5rem; }
+
+/* Settings and account pages: sub-navigation, account facts, code display. */
+.subnav { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+.subnav a[aria-current="page"] { font-weight: 600; text-decoration: none; }
+.settings .item-form + .item-form { margin-top: 0.75rem; }

@@ -110,9 +110,13 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         return $this->entityManager->find(TenantUser::class, $userId);
     }
 
-    protected function allowsPasswordSignIn(Account $account): bool
+    protected function passwordSignInRefusal(Account $account): ?string
     {
-        return $account instanceof TenantUser && null !== $this->policy && LocalSignIn::allows($this->policy, $account);
+        if (!$account instanceof TenantUser || null === $this->policy || !LocalSignIn::allows($this->policy, $account)) {
+            return 'local_sign_in_disabled';
+        }
+
+        return $account->isActivationPending() ? 'activation_pending' : null;
     }
 
     protected function pendingData(Account $account): array

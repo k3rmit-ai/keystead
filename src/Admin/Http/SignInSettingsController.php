@@ -29,7 +29,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * settings that are theirs to change: extra local accounts next to a
  * directory, a second factor for everyone and the minimum password length.
  *
- * Every change needs a fresh TOTP code (StepUp): allowing extra local
+ * Changes need a fresh TOTP code (StepUp, valid five minutes): allowing extra local
  * accounts or dropping the second-factor requirement weakens sign-in, and a
  * taken-over session alone must not be able to do that.
  *
@@ -78,7 +78,7 @@ final class SignInSettingsController extends AbstractController
                 $code = $request->request->get('code');
                 $user = $this->entityManager->find(TenantUser::class, $account->accountId);
                 $confirmed = $user instanceof TenantUser
-                    ? $this->stepUp->confirm($user, \is_string($code) ? $code : '', $actor, 'sign_in_settings')
+                    ? $this->stepUp->confirm($user, \is_string($code) ? $code : '', $actor, 'sign_in_settings', $request->getSession())
                     : 'invalid';
                 if ('ok' !== $confirmed) {
                     $error = 'settings.sign_in.error.code_'.$confirmed;
@@ -105,6 +105,7 @@ final class SignInSettingsController extends AbstractController
             'prefix' => $tenant->prefix()->value,
             'emergency_admins' => $this->emergencyAdministrators(),
             'error' => $error,
+            'step_up_needed' => !$this->stepUp->isRecent($request->getSession(), $account->accountId),
         ], new Response(status: $status));
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');

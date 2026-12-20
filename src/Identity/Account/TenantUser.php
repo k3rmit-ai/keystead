@@ -33,6 +33,13 @@ class TenantUser extends Account implements TenantOwned
     #[ORM\Column(options: ['default' => false])]
     private bool $emergencyAccess = false;
 
+    /**
+     * The account was created or its password reset by an administrator and
+     * waits for its owner to choose a password with the activation code.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $activationPending = false;
+
     /** Tenant key version of the encrypted TOTP secret (for key rotation). */
     #[ORM\Column(nullable: true)]
     private ?int $totpKeyVersion = null;
@@ -94,6 +101,44 @@ class TenantUser extends Account implements TenantOwned
         if ($this->emergencyAccess) {
             $this->emergencyAccess = false;
             $this->endSessions();
+        }
+    }
+
+    public function isActivationPending(): bool
+    {
+        return $this->activationPending;
+    }
+
+    /**
+     * Replaces the password with one nobody knows and issues the one-time
+     * activation code (valid 24 hours) with which the owner chooses a new
+     * password. Ends all sessions. For administrators the same code is also
+     * needed to set up the second factor afterwards.
+     *
+     * @param string $unusableHash hash of a random secret that is thrown away
+     */
+    public function requireActivation(string $unusableHash, \DateTimeImmutable $now): string
+    {
+        if (!$this->isLocal()) {
+            throw new \LogicException('Directory accounts have no Keystead password.');
+        }
+        $this->changePassword($unusableHash, $now);
+        $this->activationPending = true;
+
+        return $this->issueSetupCode($now);
+    }
+
+    /**
+     * Sets the password chosen with the activation code. The code stays
+     * valid for setting up a required second factor that is not set up yet.
+     */
+    public function activate(string $passwordHash, \DateTimeImmutable $now): void
+    {
+        $this->changePassword($passwordHash, $now);
+        $this->activationPending = false;
+        $this->unlock();
+        if ($this->hasSecondFactor() || !$this->role->requiresSecondFactor()) {
+            $this->clearSetupCode();
         }
     }
 

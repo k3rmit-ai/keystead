@@ -85,12 +85,12 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     abstract protected function identifier(Account $account): string;
 
     /**
-     * Whether the account may sign in with its Keystead password at all
-     * (for example not when its tenant signs in through a directory).
+     * Why the account may not sign in with its Keystead password at all
+     * (for example its tenant signs in through a directory), or null.
      */
-    protected function allowsPasswordSignIn(Account $account): bool
+    protected function passwordSignInRefusal(Account $account): ?string
     {
-        return true;
+        return null;
     }
 
     /**
@@ -177,10 +177,11 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
             // Rejected without counting: attempts during a lock must not extend it.
             $this->reject($account, 'locked');
         }
-        if (!$this->allowsPasswordSignIn($account)) {
+        $refusal = $this->passwordSignInRefusal($account);
+        if (null !== $refusal) {
             // Not counted either: the password is not the problem, and the
             // account cannot sign in here anyway. Same message as always.
-            $this->reject($account, 'local_sign_in_disabled');
+            $this->reject($account, $refusal);
         }
         if (!$valid || !$account->isActive()) {
             $this->fail($account, $valid ? 'disabled' : 'password');
@@ -226,9 +227,10 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         if ($account->isLocked($now)) {
             $this->reject($account, 'locked');
         }
-        if (!$this->allowsPasswordSignIn($account)) {
+        $refusal = $this->passwordSignInRefusal($account);
+        if (null !== $refusal) {
             $session->remove($this->pendingKey());
-            $this->reject($account, 'local_sign_in_disabled');
+            $this->reject($account, $refusal);
         }
         $code = self::input($request, '_code');
         $method = 'totp';

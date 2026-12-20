@@ -41,7 +41,26 @@ verification; hand them over separately from the passwords and keep the
 output out of logs. Running the setup again changes nothing, also when two
 setups run at the same time.
 
-## Create accounts
+## Manage users in the web interface
+
+Tenant administrators manage their tenant's accounts at **Administration →
+Users** (`/settings/users`): create local accounts, disable and enable,
+unlock, reset password or two-step verification, change roles (ADR 0023).
+
+- A new account, and one whose password was reset, receives a one-time
+  **activation code** (valid 24 hours, shown once). Hand it over through a
+  separate channel; the person chooses their own password at **Activate
+  account** on the sign-in page (`/activate`). Administrators never learn
+  passwords.
+- Every change needs a current code from the administrator's authenticator
+  app, once every five minutes.
+- Administrators cannot change their own account there, the tenant always
+  keeps an active administrator, and a directory tenant keeps an active
+  emergency administrator.
+- Users change their own password at **My account → Change password**
+  (`/account/password`); afterwards all their sessions end.
+
+## Create accounts on the command line
 
 ```sh
 # A tenant administrator (asked for the password twice, without echo)

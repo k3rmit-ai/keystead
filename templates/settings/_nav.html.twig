@@ -1,0 +1,5 @@
+<nav class="subnav" aria-label="{{ 'settings.nav'|trans }}">
+    {% set route = app.request.attributes.get('_route') %}
+    <a href="{{ path('settings_users') }}"{% if route starts with 'settings_user' %} aria-current="page"{% endif %}>{{ 'settings.users.title'|trans }}</a>
+    <a href="{{ path('settings_sign_in') }}"{% if route == 'settings_sign_in' %} aria-current="page"{% endif %}>{{ 'settings.sign_in.title'|trans }}</a>
+</nav>

@@ -4,6 +4,37 @@ app:
 home:
   sign_in: Sign in
   development_notice: Keystead is under development. Do not store real credentials yet.
+activate:
+  link: Activate account
+  title: Activate account
+  intro: Enter the activation code you received from your administrator and choose your password.
+  code: Activation code
+  password: New password
+  password_hint: At least 12 characters (your organisation may require more); any characters, a passphrase works well.
+  password_repeat: Repeat the new password
+  submit: Activate
+  back: Back to sign-in
+  done: Your account is active. Sign in with your new password.
+  error:
+    expired: The form has expired. Please try again.
+    failed: Activation failed. Check the sign-in name and the code; codes are valid for 24 hours.
+    repeat: The two passwords do not match.
+    policy: The password does not meet the requirements (length, not only one repeated character, not containing your user name).
+password:
+  title: Change password
+  intro: "Your new password needs at least {min} characters. Afterwards all your sessions end and you sign in again."
+  current: Current password
+  new: New password
+  repeat: Repeat the new password
+  submit: Change password
+  changed: Your password was changed. Sign in with the new password.
+  directory: Your account signs in through your organisation's directory; change the password there.
+  error:
+    expired: The form has expired. Please try again.
+    current: The current password is not correct.
+    repeat: The two new passwords do not match.
+    same: The new password must differ from the current one.
+    policy: "The new password does not meet the requirements: at least {min} characters, not only one repeated character, not containing your user name."
 login:
   title: Sign in
   platform_title: Platform administration
@@ -40,6 +71,7 @@ recovery:
   intro: Store these codes somewhere safe, for example in a printed copy. Each code works once if you lose your authenticator. They are shown only now.
   done: I have stored them
 account:
+  nav: My account
   signed_in_as: "Signed in as {name}"
   logout: Sign out
 platform:
@@ -48,8 +80,8 @@ nav:
   label: Main navigation
   vault: Vault
   generator: Password generator
-  account: Two-step verification
-  settings: Sign-in settings
+  account: My account
+  settings: Administration
 vault:
   breadcrumbs: Folder path
   cancel: Cancel
@@ -194,6 +226,71 @@ vault:
     no_version: This version does not exist.
     throttled: Too many secrets shown in a short time. Wait a few minutes and try again.
 settings:
+  nav: Administration
+  step_up_hint: Administration needs a current code from your authenticator app, once every five minutes, so a taken-over session alone cannot change anything.
+  users:
+    title: Users
+    new: New local account
+    new_hint: The new account receives a one-time activation code. Hand it to the person through a separate channel; they choose their own password at "Activate account" on the sign-in page.
+    create: Create account
+    search: Search users
+    none: No users found.
+    more: Only the first 500 users are shown. Narrow the search.
+    username: User name
+    display_name: Display name
+    role: Role
+    state: State
+    last_login: Last sign-in
+    actions: Actions
+    back: Back to the user list
+    self_hint: You cannot change your own account here. Ask another administrator, or use the server's command line.
+    emergency: Emergency access
+    disabled: Disabled
+    activation_pending: Waiting for activation
+    locked: Locked
+    second_factor: Two-step verification
+    unlock: Unlock
+    reset_password: Reset password
+    reset_second_factor: Reset two-step verification
+    change_role: Change role
+    disable: Disable account
+    enable: Enable account
+    origin:
+      local: Local
+      directory: Directory
+    roles:
+      tenant_admin: Administrator
+      manager: Manager
+      user: User
+      read_only: Read only
+    code_title_created: Account created
+    code_title_password: Password reset
+    code_title_second_factor: Two-step verification reset
+    code_intro_created: "Activation code for {account}:"
+    code_intro_password: "New activation code for {account}:"
+    code_intro_second_factor: "Setup code for the new two-step verification of {account}:"
+    code_hint_created: Valid for 24 hours and shown only now. Hand it over through a separate channel; with it the person chooses a password at "Activate account".
+    code_hint_password: Valid for 24 hours and shown only now. The old password no longer works and the account's sessions have ended.
+    code_hint_second_factor: Valid for 24 hours and shown only now. The person sets up two-step verification again at the next sign-in.
+    code_done: Done
+    done:
+      disable: The account was disabled; its sessions have ended.
+      enable: The account was enabled.
+      unlock: The account was unlocked.
+      reset_second_factor: Two-step verification was reset; the account's sessions have ended.
+      role: The role was changed.
+    error:
+      expired: The form has expired. Please try again.
+      action: Unknown action.
+      role: Choose a valid role.
+      username: "The user name is not valid: up to 256 characters, no backslash, colon or control characters."
+      self: You cannot do that with your own account.
+      last_admin: The tenant needs at least one active administrator.
+      no_emergency_admin: Signing in through a directory needs at least one active administrator with emergency access.
+      local_not_allowed: The tenant signs in through a directory and does not allow extra local accounts.
+      directory_account: Directory accounts have no Keystead password.
+      exists: An account with this user name already exists.
+      gone: The account no longer exists.
   sign_in:
     title: Sign-in settings
     source: How users sign in

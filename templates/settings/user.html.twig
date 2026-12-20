@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ prefix }}\{{ user.username }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% macro action(user, name, label, step_up_needed, extra = '', class = 'secondary') %}
+    <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="item-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
+        <input type="hidden" name="action" value="{{ name }}">
+        {{ extra|raw }}
+        {% include 'settings/_step_up.html.twig' with {step_up_needed: step_up_needed, id: 'code-' ~ name} %}
+        <button type="submit" class="{{ class }}">{{ label|trans }}</button>
+    </form>
+{% endmacro %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ prefix }}\{{ user.username }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    <dl class="details">
+        <dt>{{ 'settings.users.display_name'|trans }}</dt><dd>{{ user.displayName }}</dd>
+        <dt>{{ 'settings.users.role'|trans }}</dt><dd>{{ ('settings.users.roles.' ~ user.role.value)|trans }}</dd>
+        <dt>{{ 'settings.users.state'|trans }}</dt><dd>{% include 'settings/_user_badges.html.twig' %}</dd>
+        <dt>{{ 'settings.users.last_login'|trans }}</dt><dd>{{ user.lastLoginAt ? user.lastLoginAt|date('Y-m-d H:i') : '–' }}</dd>
+    </dl>
+
+    {% if self %}
+        <p class="hint">{{ 'settings.users.self_hint'|trans }}</p>
+    {% else %}
+        <h2>{{ 'settings.users.actions'|trans }}</h2>
+        {% if user.isLocked(now) %}{{ _self.action(user, 'unlock', 'settings.users.unlock', step_up_needed) }}{% endif %}
+        {% if user.isLocal() %}{{ _self.action(user, 'reset_password', 'settings.users.reset_password', step_up_needed) }}{% endif %}
+        {% if user.hasSecondFactor() %}{{ _self.action(user, 'reset_second_factor', 'settings.users.reset_second_factor', step_up_needed) }}{% endif %}
+        {% set role_select %}
+            <p>
+                <label for="new-role">{{ 'settings.users.role'|trans }}</label>
+                <select id="new-role" name="role">
+                    {% for role in roles %}
+                        <option value="{{ role.value }}"{% if role == user.role %} selected{% endif %}>{{ ('settings.users.roles.' ~ role.value)|trans }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+        {% endset %}
+        {{ _self.action(user, 'role', 'settings.users.change_role', step_up_needed, role_select) }}
+        {% if user.isActive() %}
+            {{ _self.action(user, 'disable', 'settings.users.disable', step_up_needed, '', 'danger') }}
+        {% else %}
+            {{ _self.action(user, 'enable', 'settings.users.enable', step_up_needed) }}
+        {% endif %}
+    {% endif %}
+    <p><a href="{{ path('settings_users') }}">{{ 'settings.users.back'|trans }}</a></p>
+{% endblock %}

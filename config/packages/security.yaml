@@ -39,6 +39,7 @@ security:
         - { path: ^/platform/login, roles: PUBLIC_ACCESS }
         - { path: ^/platform, roles: ROLE_PLATFORM_ADMIN }
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/activate, roles: PUBLIC_ACCESS }
         - { path: ^/account, roles: ROLE_TENANT_USER }
         - { path: ^/vault, roles: ROLE_TENANT_USER }
         - { path: ^/settings, roles: ROLE_TENANT_ADMIN }

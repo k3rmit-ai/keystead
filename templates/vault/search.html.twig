@@ -13,7 +13,9 @@
     </form>
     <p class="muted">{{ 'vault.search.hint'|trans }}</p>
 
-    {% if too_short %}
+    {% if throttled %}
+        <p class="flash flash-error" role="alert">{{ 'vault.search.throttled'|trans }}</p>
+    {% elseif too_short %}
         <p class="flash flash-error" role="alert">{{ 'vault.search.too_short'|trans({count: min_length}) }}</p>
     {% elseif result is not null %}
         <p role="status">{{ 'vault.search.count'|trans({count: result.hits|length}) }}{% if result.truncated %} {{ 'vault.search.truncated'|trans({limit: limit}) }}{% endif %}</p>

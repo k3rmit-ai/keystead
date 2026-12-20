@@ -35,13 +35,18 @@ set of rules that could drift from AccessControlService.
   in one of the fields, case-insensitive; `%`, `_` and `!` match
   literally (`LIKE … ESCAPE '!'`). The access filter is part of the query:
   items in readable folders except those with own entries, plus those of
-  them that allow reading. Results are checked once more against the map
-  and limited to 50.
+  them that allow reading. The query returns ids only; they are checked
+  once more against the map, and only the (at most 50) hits shown are
+  loaded as entities. Searches are limited to 60 per user and minute.
 - **Large trees.** Above 5000 folder and item ids the filter would exceed
   database parameter limits; then the query runs without the id lists and
-  the map filters each page of 500 matches. Same result, more work.
-- **Browsing** uses the same map, which replaces the walk budget of
-  ADR 0020.
+  the map filters each page of 500 matching ids, scanning at most 20000
+  (beyond that the result is marked as incomplete).
+- **Browsing** uses the same map, one snapshot per page, which replaces
+  the walk budget of ADR 0020.
+- **Damaged trees.** A folder in a cycle or nested beyond 256 levels (the
+  vault never creates one) gets no access and is logged; the rest of the
+  tenant keeps working.
 - The search page is `GET /vault/search?q=…`, `no-store` like every vault
   page. Search words may appear in web server logs; they are metadata,
   which is stored in plaintext anyway (ADR 0010).
@@ -54,5 +59,7 @@ set of rules that could drift from AccessControlService.
 - Substring search with `LOWER(…) LIKE '%…%'` cannot use an index. That is
   fine for the expected vault sizes of the alpha; a full-text index per
   database is a later option.
-- Tags are searched in their stored JSON form, so a quote or backslash in
-  a tag is matched in its escaped form.
+- Tags are searched in their stored JSON form: the search word is
+  JSON-escaped the same way (slashes, backslashes), and JSON syntax
+  characters (`"`, `[`, `]`, `,`) are dropped from it so they cannot match
+  the list structure.

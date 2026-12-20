@@ -15,6 +15,7 @@ use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\FolderAclEntry;
 use Keystead\Vault\Domain\ItemAclEntry;
+use Psr\Log\LoggerInterface;
 
 /**
  * What one user may do with every folder of the tenant, and with every
@@ -35,6 +36,7 @@ final readonly class EffectivePermissions
         private EntityManagerInterface $entityManager,
         private AccessControlService $access,
         private TenantContext $context,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -70,7 +72,10 @@ final readonly class EffectivePermissions
             $owner = null;
             for ($current = $id, $depth = 0; null !== $current && isset($folders[$current]); $current = $folders[$current]['parent'], ++$depth) {
                 if ($depth > self::MAX_DEPTH) {
-                    throw new \RuntimeException(\sprintf('Folder %s is nested too deeply or in a cycle.', $id));
+                    // Damaged tree (cycle): this folder gets no access,
+                    // the rest of the tenant keeps working.
+                    $this->logger->error('Folder {folder} is nested too deeply or in a cycle; treated as inaccessible.', ['folder' => $id]);
+                    continue 2;
                 }
                 $owner ??= $folders[$current]['owner'];
                 $levels[] = $folderEntries[$current] ?? [];

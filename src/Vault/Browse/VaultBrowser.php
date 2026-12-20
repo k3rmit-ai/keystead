@@ -43,10 +43,10 @@ final readonly class VaultBrowser
      * The user's personal root, the visible top-level shared folders and,
      * for administrators with visibility, the personal roots of others.
      */
-    public function roots(TenantUser $user): Roots
+    public function roots(TenantUser $user, ?PermissionMap $map = null): Roots
     {
         $personal = $this->vault->personalRoot($user);
-        $map = $this->permissions->for($user);
+        $map ??= $this->permissions->for($user);
         $shared = [];
         $others = [];
         foreach ($this->vault->subfolders(null) as $folder) {
@@ -63,17 +63,25 @@ final readonly class VaultBrowser
         return new Roots($personal, $shared, $others);
     }
 
-    public function isVisible(Folder $folder, TenantUser $user): bool
+    /**
+     * One snapshot for several calls on the same page.
+     */
+    public function permissionsFor(TenantUser $user): PermissionMap
     {
-        return $this->permissions->for($user)->isVisible($folder->id());
+        return $this->permissions->for($user);
+    }
+
+    public function isVisible(Folder $folder, TenantUser $user, ?PermissionMap $map = null): bool
+    {
+        return ($map ?? $this->permissions->for($user))->isVisible($folder->id());
     }
 
     /**
      * @return list<Folder>
      */
-    public function subfolders(Folder $folder, TenantUser $user): array
+    public function subfolders(Folder $folder, TenantUser $user, ?PermissionMap $map = null): array
     {
-        $map = $this->permissions->for($user);
+        $map ??= $this->permissions->for($user);
 
         return array_values(array_filter($this->vault->subfolders($folder), static fn (Folder $child): bool => $map->isVisible($child->id())));
     }
@@ -97,9 +105,9 @@ final readonly class VaultBrowser
         return $visible;
     }
 
-    public function folderPermission(Folder $folder, TenantUser $user): Permission
+    public function folderPermission(Folder $folder, TenantUser $user, ?PermissionMap $map = null): Permission
     {
-        return $this->access->permission($user, $this->paths->forFolder($folder));
+        return null === $map ? $this->access->permission($user, $this->paths->forFolder($folder)) : $map->folder($folder->id());
     }
 
     /**

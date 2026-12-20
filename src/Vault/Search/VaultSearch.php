@@ -32,6 +32,10 @@ final readonly class VaultSearch
     public const int MAX_WORDS = 5;
     public const int LIMIT = 50;
 
+    /** Fallback for very large trees: rows per page and at most this many rows scanned. */
+    private const int PAGE = 500;
+    private const int MAX_SCANNED = 20000;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EffectivePermissions $permissions,
@@ -68,22 +72,53 @@ final readonly class VaultSearch
             return new SearchResult([], false);
         }
 
-        $qb = $this->entityManager->createQueryBuilder()->select('i')->from(Item::class, 'i');
+        // Ids only: hydrate just the hits that are shown.
+        $qb = $this->entityManager->createQueryBuilder()->select('i.id AS id', 'IDENTITY(i.folder) AS folder')->from(Item::class, 'i');
         foreach ($words as $n => $word) {
-            $qb->andWhere(\sprintf("LOWER(i.title) LIKE :w%1\$d ESCAPE '!' OR LOWER(i.username) LIKE :w%1\$d ESCAPE '!' OR LOWER(i.url) LIKE :w%1\$d ESCAPE '!' OR LOWER(i.tags) LIKE :w%1\$d ESCAPE '!'", $n))
-                ->setParameter('w'.$n, '%'.strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
+            $fields = ["LOWER(i.title) LIKE :w{$n} ESCAPE '!'", "LOWER(i.username) LIKE :w{$n} ESCAPE '!'", "LOWER(i.url) LIKE :w{$n} ESCAPE '!'"];
+            $qb->setParameter('w'.$n, self::pattern($word));
+            $tag = self::tagForm($word);
+            if ('' !== $tag) {
+                $fields[] = "LOWER(i.tags) LIKE :t{$n} ESCAPE '!'";
+                $qb->setParameter('t'.$n, self::pattern($tag));
+            }
+            $qb->andWhere(implode(' OR ', $fields));
         }
         $qb->orderBy('i.title', 'ASC')->addOrderBy('i.id', 'ASC');
 
-        $inQuery = \count($readableFolders) + \count($ownEntries) <= $this->maxIdsInQuery;
-        if ($inQuery) {
+        if (\count($readableFolders) + \count($ownEntries) <= $this->maxIdsInQuery) {
             $this->restrict($qb, $readableFolders, $ownEntries, $readableOwn);
-
-            return $this->collect($qb, $map, self::LIMIT + 1);
+            $rows = self::rows($qb->getQuery()->setMaxResults(self::LIMIT + 1)->getScalarResult());
+            [$ids, $truncated] = $this->allowed($rows, $map);
+        } else {
+            // Very large trees: page through the matches and filter each
+            // page, scanning at most MAX_SCANNED rows.
+            $ids = [];
+            $truncated = false;
+            for ($offset = 0; $offset < self::MAX_SCANNED; $offset += self::PAGE) {
+                $rows = self::rows($qb->getQuery()->setFirstResult($offset)->setMaxResults(self::PAGE)->getScalarResult());
+                [$page, $more] = $this->allowed($rows, $map, self::LIMIT - \count($ids));
+                $ids = [...$ids, ...$page];
+                if ($more || \count($rows) < self::PAGE) {
+                    $truncated = $more;
+                    break;
+                }
+                $truncated = $offset + self::PAGE >= self::MAX_SCANNED;
+            }
         }
 
-        // Very large trees: page through the matches and filter each page.
-        return $this->collect($qb, $map, self::LIMIT + 1, 500);
+        $items = [];
+        foreach ($this->entityManager->getRepository(Item::class)->findBy(['id' => $ids]) as $item) {
+            $items[$item->id()] = $item;
+        }
+        $hits = [];
+        foreach ($ids as $id) {
+            if (isset($items[$id])) {
+                $hits[] = ['item' => $items[$id], 'permission' => $map->item($id, $items[$id]->folder()->id())];
+            }
+        }
+
+        return new SearchResult($hits, $truncated);
     }
 
     /**
@@ -111,29 +146,57 @@ final readonly class VaultSearch
     }
 
     /**
-     * Runs the query (in pages when $page is set) and keeps what the map
-     * allows: a second check of the same decision.
+     * The ids the map allows (a second check of the same decision), at most
+     * $limit, and whether there were more.
+     *
+     * @param list<array{id: string, folder: string}> $rows
+     *
+     * @return array{list<string>, bool}
      */
-    private function collect(QueryBuilder $qb, PermissionMap $map, int $wanted, ?int $page = null): SearchResult
+    private function allowed(array $rows, PermissionMap $map, int $limit = self::LIMIT): array
     {
-        $hits = [];
-        for ($offset = 0;; $offset += $page) {
-            $query = $qb->getQuery()->setFirstResult($offset)->setMaxResults($page ?? $wanted);
-            $rows = $query->getResult();
-            \assert(\is_array($rows));
-            foreach ($rows as $item) {
-                \assert($item instanceof Item);
-                $permission = $map->item($item->id(), $item->folder()->id());
-                if ($permission->atLeast(Permission::Read)) {
-                    $hits[] = ['item' => $item, 'permission' => $permission];
+        $ids = [];
+        foreach ($rows as $row) {
+            if ($map->item($row['id'], $row['folder'])->atLeast(Permission::Read)) {
+                if (\count($ids) >= $limit) {
+                    return [$ids, true];
                 }
-            }
-            if (null === $page || \count($hits) >= $wanted || \count($rows) < $page) {
-                break;
+                $ids[] = $row['id'];
             }
         }
-        $truncated = \count($hits) > self::LIMIT;
 
-        return new SearchResult(\array_slice($hits, 0, self::LIMIT), $truncated);
+        return [$ids, false];
+    }
+
+    /**
+     * @return list<array{id: string, folder: string}>
+     */
+    private static function rows(mixed $result): array
+    {
+        \assert(\is_array($result));
+        $rows = [];
+        foreach ($result as $row) {
+            \assert(\is_array($row) && \is_string($row['id'] ?? null) && \is_string($row['folder'] ?? null));
+            $rows[] = ['id' => $row['id'], 'folder' => $row['folder']];
+        }
+
+        return $rows;
+    }
+
+    private static function pattern(string $word): string
+    {
+        return '%'.strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+    }
+
+    /**
+     * The word as it appears inside the stored JSON list of tags (slashes
+     * and backslashes escaped); JSON syntax characters are dropped so that
+     * they cannot match the list structure.
+     */
+    private static function tagForm(string $word): string
+    {
+        $plain = str_replace(['"', '[', ']', ','], '', $word);
+
+        return '' === $plain ? '' : substr(json_encode($plain, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR), 1, -1);
     }
 }

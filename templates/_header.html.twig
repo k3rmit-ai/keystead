@@ -8,7 +8,7 @@
     <form method="get" action="{{ path('vault_search') }}" role="search" class="header-search">
         <label for="header-search-q" class="visually-hidden">{{ 'vault.search.label'|trans }}</label>
         <input id="header-search-q" type="search" name="q" maxlength="100" placeholder="{{ 'vault.search.placeholder'|trans }}" autocomplete="off" spellcheck="false"
-               value="{{ app.request.attributes.get('_route') == 'vault_search' ? app.request.query.get('q') : '' }}">
+               {% set header_q = app.request.attributes.get('_route') == 'vault_search' ? (app.request.query.all()['q'] ?? '') : '' %}value="{{ header_q is iterable ? '' : header_q }}">
     </form>
     {% include 'account/_logout.html.twig' %}
 </header>

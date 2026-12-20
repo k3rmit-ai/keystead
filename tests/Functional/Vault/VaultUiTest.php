@@ -362,7 +362,7 @@ final class VaultUiTest extends WebTestCase
         $folderUrl = $this->personalFolderUrl();
         foreach ([
             ['Mail server', 'postmaster', 'https://mail.example.com', 'infra'],
-            ['Router', 'admin', 'https://10.0.0.1', 'net, Büro'],
+            ['Router', 'admin', 'https://10.0.0.1', 'net, Büro, ops/lan'],
             ['Printer 50%_off', 'print', '', ''],
         ] as [$title, $username, $url, $tags]) {
             $crawler = $this->client->request('GET', $folderUrl.'/items/new/login');
@@ -379,6 +379,11 @@ final class VaultUiTest extends WebTestCase
         self::assertSame(['Printer 50%_off'], $this->search('0%_'), 'wildcards match literally');
         self::assertSame([], $this->search('%%'));
         self::assertSame([], $this->search(substr(self::SECRET, 0, 10)), 'secrets are never searched');
+        self::assertSame(['Router'], $this->search('ops/lan'), 'slashes in tags (stored escaped in JSON)');
+        self::assertSame([], $this->search('","'), 'JSON syntax does not match the tag list');
+        self::assertSame([], $this->search('[]'));
+        $this->client->request('GET', '/vault/search?q[]=mail');
+        self::assertResponseIsSuccessful();
 
         $this->client->request('GET', '/vault/search?q=m');
         self::assertSelectorTextContains('.flash-error', 'at least 2 characters');

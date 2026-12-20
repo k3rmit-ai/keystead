@@ -18,6 +18,11 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '10 minutes'
+        # Searches per user (each one scans the tenant's item metadata).
+        keystead_search:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
 
 when@test:
     framework:

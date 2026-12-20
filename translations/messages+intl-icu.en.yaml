@@ -164,6 +164,7 @@ vault:
     count: "{count, plural, =0 {No items found.} one {# item found.} other {# items found.}}"
     truncated: "Showing the first {limit}; refine your search."
     folder: Folder
+    throttled: Too many searches in a short time. Wait a minute and try again.
   generator:
     title: Password generator
     intro: Passwords are generated in your browser and never sent to the server.

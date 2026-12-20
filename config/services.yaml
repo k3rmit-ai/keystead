@@ -43,6 +43,9 @@ services:
             - '../src/Identity/Account/Account.php'
             - '../src/Identity/Account/TenantUser.php'
             - '../src/Identity/Account/PlatformAdmin.php'
+            - '../src/Identity/Group/Group.php'
+            - '../src/Identity/Group/GroupMembership.php'
+            - '../src/Identity/Principal/PrincipalKey.php'
             # The updater is built by UpdaterFactory; only these parts are services.
             - '../src/Update/'
 

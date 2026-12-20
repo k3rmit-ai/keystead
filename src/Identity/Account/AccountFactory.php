@@ -10,6 +10,7 @@ use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Password\PasswordPolicy;
+use Keystead\Identity\Principal\PrincipalKeys;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
 use Psr\Clock\ClockInterface;
@@ -27,6 +28,7 @@ final readonly class AccountFactory
         private AuditTrail $trail,
         private TenantContext $context,
         private ClockInterface $clock,
+        private PrincipalKeys $principalKeys,
     ) {
     }
 
@@ -44,6 +46,7 @@ final readonly class AccountFactory
         $code = $role->requiresSecondFactor() ? $user->issueSetupCode($now) : null;
 
         $this->context->runAs($tenant->id(), fn () => $this->store($user, function () use ($user, $role): void {
+            $this->principalKeys->ensureFor($user);
             $this->trail->recordTenantEvent('account.created', Actor::cli(), ['role' => $role->value, 'username' => $user->username()], 'user', $user->id());
         }));
 

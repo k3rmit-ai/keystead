@@ -63,6 +63,22 @@ channel than the password), scan a QR code with an authenticator app and
 receive ten one-time recovery codes. Other users can set it up at
 `/account/second-factor`.
 
+## Groups
+
+Rights on folders and items (milestone 0.3) can be granted to groups.
+Local groups are managed on the command line for now:
+
+```sh
+bin/console keystead:group create ACME "IT Operations" --description="Servers and network"
+bin/console keystead:group add ACME "IT Operations" jdoe asmith
+bin/console keystead:group members ACME "IT Operations"
+bin/console keystead:group remove ACME "IT Operations" jdoe
+bin/console keystead:group list ACME
+bin/console keystead:group delete ACME "IT Operations" --confirm="IT Operations"
+```
+
+Changes are recorded in the tenant's audit log.
+
 ## Locked out or lost the authenticator
 
 After 10 failed sign-ins within an hour an account is locked for 15 minutes

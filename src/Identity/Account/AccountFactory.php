@@ -8,6 +8,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
+use Keystead\Identity\Group\AdministratorGroup;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Password\PasswordPolicy;
 use Keystead\Identity\Principal\PrincipalKeys;
@@ -29,6 +30,7 @@ final readonly class AccountFactory
         private TenantContext $context,
         private ClockInterface $clock,
         private PrincipalKeys $principalKeys,
+        private AdministratorGroup $administrators,
     ) {
     }
 
@@ -49,6 +51,9 @@ final readonly class AccountFactory
             $this->principalKeys->ensureFor($user);
             $this->trail->recordTenantEvent('account.created', Actor::cli(), ['role' => $role->value, 'username' => $user->username()], 'user', $user->id());
         }));
+        if (TenantRole::TenantAdmin === $role) {
+            $this->context->runAs($tenant->id(), fn () => $this->administrators->synchronise());
+        }
 
         return [$user, $code];
     }

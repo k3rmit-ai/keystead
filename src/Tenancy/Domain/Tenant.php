@@ -34,6 +34,18 @@ class Tenant
     #[ORM\Column(length: 16, enumType: AdminVisibility::class)]
     private AdminVisibility $adminVisibility;
 
+    #[ORM\Column(length: 32, enumType: AuthSource::class, options: ['default' => 'local'])]
+    private AuthSource $authSource = AuthSource::Local;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $extraLocalAccounts = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $requireSecondFactor = false;
+
+    #[ORM\Column(type: Types::SMALLINT, options: ['default' => 12])]
+    private int $minPasswordLength = SignInPolicy::MIN_PASSWORD_LENGTH;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -88,6 +100,19 @@ class Tenant
     public function changeAdminVisibility(AdminVisibility $visibility): void
     {
         $this->adminVisibility = $visibility;
+    }
+
+    public function signInPolicy(): SignInPolicy
+    {
+        return new SignInPolicy($this->authSource, $this->extraLocalAccounts, $this->requireSecondFactor, $this->minPasswordLength);
+    }
+
+    public function changeSignInPolicy(SignInPolicy $policy): void
+    {
+        $this->authSource = $policy->source;
+        $this->extraLocalAccounts = $policy->extraLocalAccounts;
+        $this->requireSecondFactor = $policy->requireSecondFactor;
+        $this->minPasswordLength = $policy->minPasswordLength;
     }
 
     public function createdAt(): \DateTimeImmutable

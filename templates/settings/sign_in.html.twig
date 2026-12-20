@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.sign_in.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    <h1>{{ 'settings.sign_in.title'|trans }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+
+    <section aria-labelledby="sign-in-source">
+        <h2 id="sign-in-source">{{ 'settings.sign_in.source'|trans }}</h2>
+        <p><strong>{{ ('settings.sign_in.source_' ~ policy.source.value)|trans }}</strong></p>
+        <p class="hint">{{ 'settings.sign_in.source_hint'|trans }}</p>
+    </section>
+
+    <section aria-labelledby="sign-in-emergency">
+        <h2 id="sign-in-emergency">{{ 'settings.sign_in.emergency'|trans }}</h2>
+        <p class="hint">{{ 'settings.sign_in.emergency_hint'|trans }}</p>
+        {% if emergency_admins is empty %}
+            <p>{{ 'settings.sign_in.emergency_none'|trans }}</p>
+        {% else %}
+            <ul>
+                {% for admin in emergency_admins %}
+                    <li>{{ prefix }}\{{ admin.username }} ({{ admin.displayName }})</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+
+    <form method="post" class="item-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_sign_in') }}">
+        <fieldset>
+            <legend>{{ 'settings.sign_in.local_accounts'|trans }}</legend>
+            <label><input type="checkbox" name="extra_local_accounts" value="1"{% if policy.extraLocalAccounts %} checked{% endif %} aria-describedby="extra-hint"> {{ 'settings.sign_in.extra_local_accounts'|trans }}</label>
+            <span class="hint" id="extra-hint">{{ (policy.source.value == 'local' ? 'settings.sign_in.extra_local_accounts_hint_local' : 'settings.sign_in.extra_local_accounts_hint')|trans }}</span>
+        </fieldset>
+        <fieldset>
+            <legend>{{ 'settings.sign_in.security'|trans }}</legend>
+            <label><input type="checkbox" name="require_second_factor" value="1"{% if policy.requireSecondFactor %} checked{% endif %} aria-describedby="second-factor-hint"> {{ 'settings.sign_in.require_second_factor'|trans }}</label>
+            <span class="hint" id="second-factor-hint">{{ 'settings.sign_in.require_second_factor_hint'|trans }}</span>
+        </fieldset>
+        <p>
+            <label for="min_password_length">{{ 'settings.sign_in.min_password_length'|trans }}</label>
+            <input id="min_password_length" name="min_password_length" type="number" min="12" max="128" required value="{{ policy.minPasswordLength }}" aria-describedby="length-hint">
+            <span class="hint" id="length-hint">{{ 'settings.sign_in.min_password_length_hint'|trans }}</span>
+        </p>
+        <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
+    </form>
+{% endblock %}

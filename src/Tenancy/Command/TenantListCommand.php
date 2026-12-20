@@ -30,13 +30,14 @@ final class TenantListCommand extends Command
         }
 
         $table = new Table($output);
-        $table->setHeaders(['Prefix', 'Name', 'Status', 'Admin visibility', 'Created (UTC)', 'Id']);
+        $table->setHeaders(['Prefix', 'Name', 'Status', 'Admin visibility', 'Sign-in', 'Created (UTC)', 'Id']);
         foreach ($tenants as $tenant) {
             $table->addRow([
                 $tenant->prefix()->value,
                 OutputFormatter::escape($tenant->name()),
                 $tenant->status()->value,
                 $tenant->adminVisibility()->value,
+                $tenant->signInPolicy()->source->value,
                 $tenant->createdAt()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i'),
                 $tenant->id()->value,
             ]);

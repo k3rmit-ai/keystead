@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-19
 - Refines: [0008](0008-login-format-and-tenant-resolution.md) (login format)
+- Refined by: [0022](0022-sign-in-source-per-tenant.md) (sign-in source per tenant, emergency access)
 
 ## Context
 

@@ -49,6 +49,7 @@ nav:
   vault: Tresor
   generator: Passwortgenerator
   account: Zweistufige Anmeldung
+  settings: Anmeldeeinstellungen
 vault:
   breadcrumbs: Ordnerpfad
   cancel: Abbrechen
@@ -192,3 +193,33 @@ vault:
     other_tenant: Dieses Objekt gehört zu einem anderen Mandanten.
     no_version: Diese Version gibt es nicht.
     throttled: Zu viele geheime Felder in kurzer Zeit angezeigt. Warten Sie einige Minuten und versuchen Sie es erneut.
+settings:
+  sign_in:
+    title: Anmeldeeinstellungen
+    source: Wie sich Benutzer anmelden
+    source_local: Nur lokale Konten
+    source_active_directory: Active Directory (Beta)
+    source_ldap: LDAP-Verzeichnis (Beta)
+    source_entra: Microsoft Entra ID (Beta)
+    source_hint: Die Anmeldeart ändert der Plattformbetreiber auf dem Server (keystead:tenant:sign-in).
+    emergency: Notfall-Administratoren
+    emergency_hint: Diese lokalen Administratoren können sich immer mit ihrem Keystead-Passwort anmelden, auch wenn das Verzeichnis nicht erreichbar ist. Notfallzugang wird auf dem Server vergeben (keystead:account:emergency).
+    emergency_none: Kein aktiver Notfall-Administrator.
+    local_accounts: Lokale Konten
+    extra_local_accounts: Lokale Konten neben den Notfall-Administratoren erlauben
+    extra_local_accounts_hint: Zum Beispiel für externe Dienstleister, die nicht im Verzeichnis stehen. Standardmäßig aus.
+    extra_local_accounts_hint_local: Wirkt erst, wenn sich der Mandant über ein Verzeichnis anmeldet; bei rein lokaler Anmeldung kann sich jedes lokale Konto anmelden.
+    security: Sicherheit
+    require_second_factor: Zweistufige Anmeldung für alle Benutzer verlangen
+    require_second_factor_hint: Wer sie noch nicht hat, muss sie bei der nächsten Anmeldung einrichten. Administratoren brauchen sie immer.
+    min_password_length: Mindestlänge neuer Passwörter
+    min_password_length_hint: 12 bis 128 Zeichen. Gilt für neue und geänderte Passwörter.
+    save: Speichern
+    saved: Die Anmeldeeinstellungen wurden gespeichert.
+    unchanged: Es wurde nichts geändert.
+    error:
+      expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
+      length: Die Mindestlänge muss eine Zahl von 12 bis 128 sein.
+      unavailable: Diese Anmeldeart ist noch nicht verfügbar.
+      no_emergency_admin: Die Anmeldung über ein Verzeichnis braucht mindestens einen aktiven lokalen Administrator mit Notfallzugang.
+      gone: Den Mandanten gibt es nicht mehr.

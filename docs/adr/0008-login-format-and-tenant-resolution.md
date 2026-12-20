@@ -14,7 +14,8 @@ before the directory is queried.
   domain name and is unique across all tenants.
 - A tenant's local accounts (for example emergency admins) use the same
   prefix. A tenant without a directory gets a short prefix chosen by the
-  platform admin.
+  platform admin. Whether a tenant signs in locally or through a directory
+  is decided per tenant ([0022](0022-sign-in-source-per-tenant.md)).
 - Prefix and user name are compared case-insensitively.
 - An unknown prefix produces the same error message and timing as a wrong
   password, so tenants cannot be enumerated.

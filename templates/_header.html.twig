@@ -1,0 +1,9 @@
+<header class="site-header">
+    <a class="brand" href="{{ path('vault') }}">{{ 'app.name'|trans }}</a>
+    <nav aria-label="{{ 'nav.label'|trans }}">
+        <a href="{{ path('vault') }}"{% if app.request.attributes.get('_route') starts with 'vault' and app.request.attributes.get('_route') != 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.vault'|trans }}</a>
+        <a href="{{ path('vault_generator') }}"{% if app.request.attributes.get('_route') == 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.generator'|trans }}</a>
+        <a href="{{ path('account_second_factor') }}"{% if app.request.attributes.get('_route') == 'account_second_factor' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>
+    </nav>
+    {% include 'account/_logout.html.twig' %}
+</header>

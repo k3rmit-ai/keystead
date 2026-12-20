@@ -1,0 +1,19 @@
+{% extends 'vault/_layout.html.twig' %}
+
+{% block title %}{{ 'vault.generator.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'vault.generator.title'|trans }}</h1>
+    <p>{{ 'vault.generator.intro'|trans }}</p>
+    <div class="field" data-controller="generator clipboard" data-generator-auto-value="true">
+        <label for="generated">{{ 'vault.generator.result'|trans }}</label>
+        <div class="secret-row">
+            <input id="generated" type="text" readonly spellcheck="false" autocomplete="off" class="mono"
+                   data-generator-target="output" data-clipboard-target="source">
+            <button type="button" data-action="generator#generate">{{ 'vault.generator.again'|trans }}</button>
+            <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+            <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
+        </div>
+        {% include 'vault/_generator_options.html.twig' with {prefix: 'generated'} %}
+    </div>
+{% endblock %}

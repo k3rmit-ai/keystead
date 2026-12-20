@@ -9,7 +9,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "watch": "tsc -p tsconfig.json --watch",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test \"assets/tests/*.test.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

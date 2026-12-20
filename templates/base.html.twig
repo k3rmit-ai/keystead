@@ -6,13 +6,23 @@
         <meta name="color-scheme" content="light dark">
         {# Turbo applies this nonce to the elements it inserts (progress bar). #}
         <meta name="csp-nonce" content="{{ csp_nonce() }}">
+        {# No prefetch on hover: some pages (editing an item) reveal secrets, audited. #}
+        <meta name="turbo-prefetch" content="false">
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         {% block importmap %}{{ importmap('app', {'nonce': csp_nonce()}) }}{% endblock %}
         {% block head %}{% endblock %}
     </head>
-    <body>
+    <body class="{% block body_class %}{% endblock %}">
+        {% if app.user and not app.user.platformAdmin %}
+            {% include '_header.html.twig' %}
+        {% endif %}
         <main>
+            {% for type, messages in app.flashes(['success', 'error']) %}
+                {% for message in messages %}
+                    <p class="flash flash-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</p>
+                {% endfor %}
+            {% endfor %}
             {% block body %}{% endblock %}
         </main>
     </body>

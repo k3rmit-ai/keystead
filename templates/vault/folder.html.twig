@@ -1,0 +1,118 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% block title %}{{ ui.folder_name(folder) }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+<div class="vault-layout">
+    <aside class="vault-nav">
+        <nav aria-label="{{ 'vault.nav.label'|trans }}">
+            <ul class="folder-list">
+                <li><a href="{{ path('vault_folder', {id: roots.personal.id}) }}"{% if roots.personal.id == folder.id %} aria-current="page"{% endif %}>{{ ui.folder_name(roots.personal) }}</a></li>
+            </ul>
+            <h2>{{ 'vault.nav.shared'|trans }}</h2>
+            {% if roots.shared is empty %}
+                <p class="muted">{{ 'vault.nav.no_shared'|trans }}</p>
+            {% else %}
+                <ul class="folder-list">
+                    {% for root in roots.shared %}
+                        <li><a href="{{ path('vault_folder', {id: root.id}) }}"{% if root.id == folder.id %} aria-current="page"{% endif %}>{{ ui.folder_name(root) }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if may_create_top %}
+                <form method="post" action="{{ path('vault_folder_create') }}" class="inline-form">
+                    {{ ui.csrf('vault_folder') }}
+                    <input type="hidden" name="parent" value="">
+                    <label for="new-top-folder" class="visually-hidden">{{ 'vault.folder.new_shared'|trans }}</label>
+                    <input id="new-top-folder" name="name" required maxlength="190" placeholder="{{ 'vault.folder.new_shared'|trans }}">
+                    <button type="submit" class="secondary">{{ 'vault.folder.create'|trans }}</button>
+                </form>
+            {% endif %}
+            {% if roots.others is not empty %}
+                <h2>{{ 'vault.nav.others'|trans }}</h2>
+                <p class="muted">{{ 'vault.nav.others_hint'|trans }}</p>
+                <ul class="folder-list">
+                    {% for root in roots.others %}
+                        <li><a href="{{ path('vault_folder', {id: root.id}) }}"{% if root.id == folder.id %} aria-current="page"{% endif %}>{{ ui.folder_name(root) }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </nav>
+    </aside>
+
+    <section class="vault-main">
+        {% if ancestors is not empty %}{{ ui.breadcrumbs(ancestors, ui.folder_name(folder)) }}{% endif %}
+        <div class="page-head">
+            <h1>{{ ui.folder_name(folder) }}</h1>
+            <div class="actions">
+                {% if may_write %}
+                    <a class="button" href="{{ path('vault_item_new', {id: folder.id, type: 'login'}) }}">{{ 'vault.item.new_login'|trans }}</a>
+                    <a class="button secondary" href="{{ path('vault_item_new', {id: folder.id, type: 'note'}) }}">{{ 'vault.item.new_note'|trans }}</a>
+                {% endif %}
+                {% if may_manage and shared %}
+                    <a class="button secondary" href="{{ path('vault_access', {kind: 'folders', id: folder.id}) }}">{{ 'vault.access.title'|trans }}</a>
+                {% endif %}
+                {% if may_manage and not folder.personalRoot %}
+                    <form method="post" action="{{ path('vault_folder_delete', {id: folder.id}) }}" data-turbo-confirm="{{ 'vault.folder.delete_confirm'|trans }}">
+                        {{ ui.csrf('vault_folder') }}
+                        <button type="submit" class="danger">{{ 'vault.folder.delete'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+        {% if not may_write and items is empty and subfolders is empty %}
+            <p class="muted">{{ 'vault.folder.empty'|trans }}</p>
+        {% endif %}
+
+        {% if subfolders is not empty or may_manage %}
+            <h2>{{ 'vault.folder.subfolders'|trans }}</h2>
+            {% if subfolders is not empty %}
+                <ul class="folder-list">
+                    {% for child in subfolders %}
+                        <li><a href="{{ path('vault_folder', {id: child.id}) }}">{{ child.name }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if may_manage %}
+                <form method="post" action="{{ path('vault_folder_create') }}" class="inline-form">
+                    {{ ui.csrf('vault_folder') }}
+                    <input type="hidden" name="parent" value="{{ folder.id }}">
+                    <label for="new-folder" class="visually-hidden">{{ 'vault.folder.new'|trans }}</label>
+                    <input id="new-folder" name="name" required maxlength="190" placeholder="{{ 'vault.folder.new'|trans }}">
+                    <button type="submit" class="secondary">{{ 'vault.folder.create'|trans }}</button>
+                </form>
+            {% endif %}
+        {% endif %}
+
+        <h2>{{ 'vault.folder.items'|trans }}</h2>
+        {% if items is empty %}
+            <p class="muted">{{ 'vault.folder.no_items'|trans }}</p>
+        {% else %}
+            <table class="items">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'vault.item.title'|trans }}</th>
+                        <th scope="col">{{ 'vault.item.username'|trans }}</th>
+                        <th scope="col">{{ 'vault.item.tags'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in items %}
+                        {% set item = entry.item %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('vault_item', {id: item.id}) }}">{{ item.metadata.title }}</a>
+                                <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span>
+                                {% if item.rotationRecommended %}<span class="badge badge-warn">{{ 'vault.item.rotate_badge'|trans }}</span>{% endif %}
+                            </td>
+                            <td>{{ item.metadata.username }}</td>
+                            <td>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

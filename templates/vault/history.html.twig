@@ -1,0 +1,20 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% block title %}{{ 'vault.history.title'|trans }} – {{ item.metadata.title }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {{ ui.breadcrumbs(ancestors) }}
+    <h1>{{ 'vault.history.heading'|trans({title: item.metadata.title}) }}</h1>
+    <p><a href="{{ path('vault_item', {id: item.id}) }}">{{ 'vault.item.back'|trans({title: item.metadata.title}) }}</a></p>
+    <p class="muted">{{ 'vault.history.intro'|trans }}</p>
+    <ol class="history" reversed>
+        {% for version in versions %}
+            <li>
+                <h2>{{ 'vault.history.version'|trans({version: version.version}) }}{% if version.version == item.currentVersion %} <span class="badge">{{ 'vault.history.current'|trans }}</span>{% endif %}</h2>
+                <p class="muted">{{ version.createdAt|date('Y-m-d H:i') }} · {{ authors[version.authorId] }}</p>
+                {% include 'vault/_reveal_form.html.twig' with {frame_id: 'secrets-v' ~ version.version, version: version.version} %}
+            </li>
+        {% endfor %}
+    </ol>
+{% endblock %}

@@ -70,8 +70,9 @@ final class TenantLoginTest extends WebTestCase
         self::assertResponseRedirects('/');
         self::assertNotSame($before, $this->client->getCookieJar()->get('MOCKSESSID')?->getValue(), 'new session id after sign-in');
 
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('main', 'Signed in as '.$this->tenant->prefix()->value.'\\jdoe');
+        $this->followRedirects();
+        self::assertSelectorTextContains('.site-header', 'Signed in as '.$this->tenant->prefix()->value.'\\jdoe');
+        self::assertSelectorTextContains('h1', 'My items', 'signed-in users land in their vault');
         self::assertSame(['login.succeeded'], $this->auditActions('login.%'));
 
         $this->client->submitForm('Sign out');
@@ -218,7 +219,7 @@ final class TenantLoginTest extends WebTestCase
 
         $this->client->submitForm('Verify', ['_code' => $code]);
         self::assertResponseRedirects('/');
-        $this->client->followRedirect();
+        $this->followRedirects();
         self::assertSelectorExists('form.logout');
 
         // The same code cannot be used again.
@@ -241,8 +242,7 @@ final class TenantLoginTest extends WebTestCase
         $this->client->submitForm('Verify', ['_code' => strtolower($first)]);
         self::assertResponseRedirects('/');
         self::assertContains('recovery_code.used', $this->auditActions('recovery_code.%'));
-
-        $this->client->followRedirect();
+        $this->followRedirects();
         $this->client->submitForm('Sign out');
         $this->client->setServerParameter('REMOTE_ADDR', self::address());
         $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
@@ -283,7 +283,7 @@ final class TenantLoginTest extends WebTestCase
         self::assertContains('second_factor.enabled', $this->auditActions('second_factor.%'));
 
         $this->client->request('GET', '/');
-        self::assertResponseIsSuccessful();
+        self::assertResponseRedirects('/vault', null, 'the vault is reachable after setup');
         $this->client->request('GET', '/account/second-factor');
         self::assertSelectorTextContains('main', 'is on');
     }
@@ -331,6 +331,13 @@ final class TenantLoginTest extends WebTestCase
         $this->login($other->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
 
         self::assertResponseRedirects('/login');
+    }
+
+    private function followRedirects(): void
+    {
+        for ($i = 0; $i < 5 && $this->client->getResponse()->isRedirection(); ++$i) {
+            $this->client->followRedirect();
+        }
     }
 
     private function login(string $username, string $password): void

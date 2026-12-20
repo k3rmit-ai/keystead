@@ -6,6 +6,8 @@ framework:
         # only the compiled JavaScript is served.
         excluded_patterns:
             - '*/assets/src/*'
+            # Tests of the compiled modules (npm test) are not served either.
+            - '*/assets/tests/*'
         missing_import_mode: strict
         # Every supported browser understands import maps natively.
         importmap_polyfill: false

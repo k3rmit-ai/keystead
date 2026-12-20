@@ -1,0 +1,79 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% block title %}{{ 'vault.access.title'|trans }} – {{ title }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% set back = kind == 'items' ? path('vault_item', {id: target.id}) : path('vault_folder', {id: target.id}) %}
+
+{% block body %}
+    <h1>{{ 'vault.access.heading'|trans({title: title}) }}</h1>
+    <p><a href="{{ back }}">{{ 'vault.access.back'|trans }}</a></p>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+
+    {% if personal %}
+        <p>{{ 'vault.error.personal'|trans }}</p>
+    {% else %}
+        <p class="muted">{{ 'vault.access.intro'|trans }}</p>
+        {% if rules is empty %}
+            <p class="muted">{{ 'vault.access.none'|trans }}</p>
+        {% else %}
+            <table class="rules">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'vault.access.principal'|trans }}</th>
+                        <th scope="col">{{ 'vault.access.level'|trans }}</th>
+                        <th scope="col"><span class="visually-hidden">{{ 'vault.access.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rule in rules %}
+                        <tr>
+                            <td>{{ ('vault.access.type.' ~ rule.type)|trans }}: {{ rule.name }}</td>
+                            <td>{{ ('vault.access.levels.' ~ rule.level)|trans }}</td>
+                            <td>
+                                <form method="post" class="inline-form">
+                                    {{ ui.csrf('vault_access') }}
+                                    <input type="hidden" name="principal_type" value="{{ rule.type }}">
+                                    <input type="hidden" name="principal" value="{{ rule.name }}">
+                                    <label class="visually-hidden" for="level-{{ loop.index }}">{{ 'vault.access.level'|trans }}</label>
+                                    <select id="level-{{ loop.index }}" name="level">
+                                        {% for level in ['read', 'write', 'manage', 'deny'] %}
+                                            <option value="{{ level }}"{% if level == rule.level %} selected{% endif %}>{{ ('vault.access.levels.' ~ level)|trans }}</option>
+                                        {% endfor %}
+                                        <option value="remove">{{ 'vault.access.remove'|trans }}</option>
+                                    </select>
+                                    <button type="submit" class="secondary">{{ 'vault.access.change'|trans }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <h2>{{ 'vault.access.add'|trans }}</h2>
+        <form method="post" class="access-form">
+            {{ ui.csrf('vault_access') }}
+            <p>
+                <label for="principal_type">{{ 'vault.access.principal_type'|trans }}</label>
+                <select id="principal_type" name="principal_type">
+                    <option value="user"{% if values.principal_type == 'user' %} selected{% endif %}>{{ 'vault.access.type.user'|trans }}</option>
+                    <option value="group"{% if values.principal_type == 'group' %} selected{% endif %}>{{ 'vault.access.type.group'|trans }}</option>
+                </select>
+            </p>
+            <p>
+                <label for="principal">{{ 'vault.access.name'|trans }}</label>
+                <input id="principal" name="principal" value="{{ values.principal }}" required maxlength="256" autocapitalize="none" spellcheck="false">
+            </p>
+            <p>
+                <label for="level">{{ 'vault.access.level'|trans }}</label>
+                <select id="level" name="level">
+                    {% for level in ['read', 'write', 'manage', 'deny'] %}
+                        <option value="{{ level }}"{% if level == values.level %} selected{% endif %}>{{ ('vault.access.levels.' ~ level)|trans }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <button type="submit">{{ 'vault.access.save'|trans }}</button>
+        </form>
+    {% endif %}
+{% endblock %}

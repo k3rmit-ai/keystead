@@ -1,0 +1,72 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% set heading = item ? 'vault.item.edit_title'|trans({title: item.metadata.title}) : ('vault.item.new_' ~ form.type.value)|trans %}
+{% block title %}{{ heading }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% macro error(form, field) %}
+    {% if form.errors[field] is defined %}<p class="field-error" id="{{ field }}-error">{{ form.errors[field]|trans }}</p>{% endif %}
+{% endmacro %}
+
+{% macro invalid(form, field) %}{% if form.errors[field] is defined %} aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}{% endmacro %}
+
+{% block body %}
+    <h1>{{ heading }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if form.errors is not empty %}<p class="flash flash-error" role="alert">{{ 'vault.item.error.form'|trans }}</p>{% endif %}
+
+    <form method="post" class="item-form" autocomplete="off">
+        {{ ui.csrf('vault_item') }}
+        {% if item %}<input type="hidden" name="version" value="{{ item.currentVersion }}">{% endif %}
+
+        <p>
+            <label for="title">{{ 'vault.item.title'|trans }}</label>
+            <input id="title" name="title" value="{{ form.title }}" required maxlength="190" autofocus{{ _self.invalid(form, 'title') }}>
+            {{ _self.error(form, 'title') }}
+        </p>
+
+        {% if form.type.value == 'login' %}
+            <p>
+                <label for="username">{{ 'vault.item.username'|trans }}</label>
+                <input id="username" name="username" value="{{ form.username }}" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false"{{ _self.invalid(form, 'username') }}>
+                {{ _self.error(form, 'username') }}
+            </p>
+            <div class="field" data-controller="generator visibility"
+                 data-visibility-show-label-value="{{ 'vault.secret.show'|trans }}" data-visibility-hide-label-value="{{ 'vault.secret.hide'|trans }}">
+                <label for="password">{{ 'vault.field.password'|trans }}</label>
+                <div class="secret-row">
+                    <input id="password" name="password" type="password" value="{{ form.secret('password') }}" autocomplete="new-password" spellcheck="false"
+                           data-generator-target="output" data-visibility-target="input"{{ _self.invalid(form, 'password') }}>
+                    <button type="button" class="secondary" data-action="visibility#toggle" data-visibility-target="button" aria-controls="password" aria-pressed="false">{{ 'vault.secret.show'|trans }}</button>
+                    <button type="button" class="secondary" data-action="generator#generate visibility#reveal">{{ 'vault.generator.generate'|trans }}</button>
+                </div>
+                {{ _self.error(form, 'password') }}
+                {% include 'vault/_generator_options.html.twig' with {prefix: 'password'} %}
+            </div>
+            <p>
+                <label for="url">{{ 'vault.item.url'|trans }}</label>
+                <input id="url" name="url" value="{{ form.url }}" maxlength="2048" inputmode="url" spellcheck="false" placeholder="https://"{{ _self.invalid(form, 'url') }}>
+                {{ _self.error(form, 'url') }}
+            </p>
+        {% endif %}
+
+        <p>
+            <label for="notes">{{ (form.type.value == 'note' ? 'vault.field.content' : 'vault.field.notes')|trans }}</label>
+            <textarea id="notes" name="notes" rows="{{ form.type.value == 'note' ? 12 : 4 }}" spellcheck="false"{{ _self.invalid(form, 'notes') }}>{{ form.secret('notes') }}</textarea>
+            <span class="hint">{{ 'vault.item.notes_hint'|trans }}</span>
+            {{ _self.error(form, 'notes') }}
+        </p>
+
+        <p>
+            <label for="tags">{{ 'vault.item.tags'|trans }}</label>
+            <input id="tags" name="tags" value="{{ form.tags }}" maxlength="1100"{{ _self.invalid(form, 'tags') }} aria-describedby="tags-hint">
+            <span class="hint" id="tags-hint">{{ 'vault.item.tags_hint'|trans }}</span>
+            {{ _self.error(form, 'tags') }}
+        </p>
+
+        <div class="actions">
+            <button type="submit">{{ 'vault.item.save'|trans }}</button>
+            <a class="button secondary" href="{{ item ? path('vault_item', {id: item.id}) : path('vault_folder', {id: folder.id}) }}">{{ 'vault.cancel'|trans }}</a>
+        </div>
+    </form>
+{% endblock %}

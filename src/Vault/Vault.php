@@ -37,6 +37,7 @@ use Keystead\Vault\Domain\ItemMetadata;
 use Keystead\Vault\Domain\ItemType;
 use Keystead\Vault\Domain\ItemVersion;
 use Keystead\Vault\Domain\SecretFields;
+use Keystead\Vault\Domain\Text;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -111,12 +112,15 @@ final readonly class Vault
      * its creator then manages).
      *
      * @throws NoAccess
-     * @throws \InvalidArgumentException for an invalid name or a parent that no longer exists
+     * @throws RuleViolation             for a parent that no longer exists or is too deep
+     * @throws \InvalidArgumentException for an invalid name
      */
     public function createFolder(string $name, ?Folder $parent, TenantUser $author): Folder
     {
         $this->assertSameTenant($author);
         $this->assertSameTenant($parent);
+        // Validated here: an exception inside the transaction would close the entity manager.
+        Text::singleLine($name, Folder::MAX_NAME_LENGTH, 'A folder name');
         if (null === $parent ? !$this->access->mayCreateTopLevelFolder($author) : !$this->allows($author, $this->paths->forFolder($parent), Permission::Manage)) {
             $this->deniedFolder($parent, $author, 'create_folder');
         }
@@ -145,8 +149,8 @@ final readonly class Vault
         });
 
         return match ($folder) {
-            'gone' => throw new \InvalidArgumentException('The parent folder no longer exists.'),
-            'too_deep' => throw new \InvalidArgumentException(\sprintf('Folders nest at most %d levels deep.', self::MAX_DEPTH)),
+            'gone' => throw new RuleViolation(RuleViolation::GONE, 'The parent folder no longer exists.'),
+            'too_deep' => throw new RuleViolation(RuleViolation::TOO_DEEP, \sprintf('Folders nest at most %d levels deep.', self::MAX_DEPTH)),
             'denied' => $this->deniedFolder($parent, $author, 'create_folder'),
             default => $folder,
         };
@@ -156,13 +160,13 @@ final readonly class Vault
      * Deletes an empty folder (no items, no subfolders).
      *
      * @throws NoAccess
-     * @throws \InvalidArgumentException when the folder is a personal root or not empty
+     * @throws RuleViolation when the folder is a personal root or not empty
      */
     public function deleteFolder(Folder $folder, TenantUser $actor): void
     {
         $this->assertSameTenant($folder);
         if ($folder->isPersonalRoot()) {
-            throw new \InvalidArgumentException('A personal root folder cannot be deleted.');
+            throw new RuleViolation(RuleViolation::PERSONAL_ROOT, 'A personal root folder cannot be deleted.');
         }
         if (!$this->allows($actor, $this->paths->forFolder($folder), Permission::Manage)) {
             $this->deniedFolder($folder, $actor, 'delete_folder');
@@ -183,7 +187,7 @@ final readonly class Vault
             return true;
         });
         if (!$deleted) {
-            throw new \InvalidArgumentException('Only empty folders can be deleted.');
+            throw new RuleViolation(RuleViolation::NOT_EMPTY, 'Only empty folders can be deleted.');
         }
     }
 
@@ -193,17 +197,17 @@ final readonly class Vault
      * below inherit other ACLs afterwards, so their key shares are renewed.
      *
      * @throws NoAccess
-     * @throws \InvalidArgumentException
+     * @throws RuleViolation
      */
     public function moveFolder(Folder $folder, ?Folder $parent, TenantUser $actor): void
     {
         $this->assertSameTenant($folder);
         $this->assertSameTenant($parent);
         if ($folder->isPersonalRoot()) {
-            throw new \InvalidArgumentException('A personal root folder cannot be moved.');
+            throw new RuleViolation(RuleViolation::PERSONAL_ROOT, 'A personal root folder cannot be moved.');
         }
         if ($parent?->owner() !== $folder->owner() || (null === $parent && null !== $folder->owner())) {
-            throw new \InvalidArgumentException('Folders move only within the same personal or shared area.');
+            throw new RuleViolation(RuleViolation::OTHER_AREA, 'Folders move only within the same personal or shared area.');
         }
         $mayLeave = $this->allows($actor, $this->paths->forFolder($folder), Permission::Manage);
         $mayEnter = null === $parent ? $this->access->mayCreateTopLevelFolder($actor) : $this->allows($actor, $this->paths->forFolder($parent), Permission::Manage);
@@ -255,9 +259,9 @@ final readonly class Vault
         });
         match ($outcome) {
             'denied' => $this->deniedFolder($folder, $actor, 'move_folder'),
-            'cycle' => throw new \InvalidArgumentException('A folder cannot be moved into itself.'),
-            'too_deep' => throw new \InvalidArgumentException(\sprintf('Folders nest at most %d levels deep.', self::MAX_DEPTH)),
-            'orphan' => throw new \InvalidArgumentException('After this move nobody could read some items; give someone access first.'),
+            'cycle' => throw new RuleViolation(RuleViolation::CYCLE, 'A folder cannot be moved into itself.'),
+            'too_deep' => throw new RuleViolation(RuleViolation::TOO_DEEP, \sprintf('Folders nest at most %d levels deep.', self::MAX_DEPTH)),
+            'orphan' => throw new RuleViolation(RuleViolation::ORPHAN, 'After this move nobody could read some items; give someone access first.'),
             default => null,
         };
     }
@@ -320,22 +324,23 @@ final readonly class Vault
      */
     public function saveSecrets(Item $item, SecretFields $secrets, TenantUser $author): ItemVersion
     {
-        $this->requirePermission($item, $author, Permission::Write, 'save');
-        $version = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author): ?ItemVersion {
-            $this->entityManager->refresh($item, LockMode::PESSIMISTIC_WRITE);
-            $dataKey = $this->tryDataKey($item, $item->dataKeyVersion(), $author);
-            if (null === $dataKey) {
-                return null;
-            }
-            $version = $this->writeVersion($item, $dataKey, $secrets, $author);
-            $item->recommendRotation(false);
-            $this->entityManager->flush();
-            $this->trail->recordTenantEvent('item.secrets_saved', $this->actor($author), ['version' => $version->version(), 'fields' => implode(',', $secrets->names())], 'item', $item->id());
+        $version = $this->writeSecrets($item, $secrets, $author, false);
+        \assert(null !== $version);
 
-            return $version;
-        });
+        return $version;
+    }
 
-        return $version ?? $this->denied($item, $author, 'save');
+    /**
+     * Like saveSecrets(), but writes no version when the values equal the
+     * current ones (an edit that changed only the metadata).
+     *
+     * @return ItemVersion|null the new version, null when nothing changed
+     *
+     * @throws NoAccess
+     */
+    public function saveSecretsIfChanged(Item $item, SecretFields $secrets, TenantUser $author): ?ItemVersion
+    {
+        return $this->writeSecrets($item, $secrets, $author, true);
     }
 
     /**
@@ -356,6 +361,7 @@ final readonly class Vault
      * user. Audited, with the field names only; refusals are audited too.
      *
      * @throws NoAccess
+     * @throws RuleViolation for a version that does not exist
      */
     public function reveal(Item $item, TenantUser $user, ?int $version = null): SecretFields
     {
@@ -363,15 +369,7 @@ final readonly class Vault
         $itemVersion = $this->version($item, $version ?? $item->currentVersion());
         $dataKey = $this->tryDataKey($item, $itemVersion->dataKeyVersion(), $user) ?? $this->denied($item, $user, 'reveal');
 
-        $values = [];
-        foreach ($this->entityManager->getRepository(ItemField::class)->findBy(['version' => $itemVersion]) as $field) {
-            try {
-                $values[$field->name()] = ItemCrypto::decryptField($dataKey, $item, $itemVersion->version(), $itemVersion->dataKeyVersion(), $field->name(), $field->ciphertext());
-            } catch (DecryptionFailed $e) {
-                throw new \RuntimeException(\sprintf('A secret of item %s is damaged.', $item->id()), 0, $e);
-            }
-        }
-        $secrets = new SecretFields($values);
+        $secrets = new SecretFields($this->decryptFields($item, $itemVersion, $dataKey));
         $this->trail->recordTenantEvent('item.secrets_revealed', $this->actor($user), ['version' => $itemVersion->version(), 'fields' => implode(',', $secrets->names())], 'item', $item->id());
 
         return $secrets;
@@ -394,18 +392,18 @@ final readonly class Vault
      * data key.
      *
      * @throws NoAccess
-     * @throws \InvalidArgumentException for a personal folder, another tenant, or removing the last manager
+     * @throws RuleViolation for a personal folder, another tenant, or removing the last manager
      */
     public function setAccess(Folder|Item $target, TenantUser|Group $principal, ?Permission $level, TenantUser $actor): void
     {
         $this->assertSameTenant($principal);
         $this->assertSameTenant($target);
         if ($principal instanceof Group && GroupSource::System === $principal->source()) {
-            throw new \InvalidArgumentException('The administrator group gets access through the administrator visibility setting, not through rules.');
+            throw new RuleViolation(RuleViolation::SYSTEM_GROUP, 'The administrator group gets access through the administrator visibility setting, not through rules.');
         }
         $path = $target instanceof Item ? $this->paths->forItem($target) : $this->paths->forFolder($target);
         if (null !== $path->personalOwnerId) {
-            throw new \InvalidArgumentException('Personal folders and their items take no access rules.');
+            throw new RuleViolation(RuleViolation::PERSONAL, 'Personal folders and their items take no access rules.');
         }
         $own = $this->access->permission($actor, $path);
         if (!$own->atLeast(Permission::Manage) || (null !== $level && !$own->atLeast($level))) {
@@ -477,8 +475,8 @@ final readonly class Vault
         }
         match ($outcome) {
             'denied' => $target instanceof Item ? $this->denied($target, $actor, 'set_access') : $this->deniedFolder($target, $actor, 'set_access'),
-            'last_manager' => throw new \InvalidArgumentException('A top-level folder keeps at least one entry with manage.'),
-            'orphan' => throw new \InvalidArgumentException('After this change nobody could read some items; give someone else access first.'),
+            'last_manager' => throw new RuleViolation(RuleViolation::LAST_MANAGER, 'A top-level folder keeps at least one entry with manage.'),
+            'orphan' => throw new RuleViolation(RuleViolation::ORPHAN, 'After this change nobody could read some items; give someone else access first.'),
             default => null,
         };
     }
@@ -662,6 +660,57 @@ final readonly class Vault
         return $height;
     }
 
+    /**
+     * @throws NoAccess
+     */
+    private function writeSecrets(Item $item, SecretFields $secrets, TenantUser $author, bool $skipUnchanged): ?ItemVersion
+    {
+        $this->requirePermission($item, $author, Permission::Write, 'save');
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $skipUnchanged): ItemVersion|string {
+            $this->entityManager->refresh($item, LockMode::PESSIMISTIC_WRITE);
+            $dataKey = $this->tryDataKey($item, $item->dataKeyVersion(), $author);
+            if (null === $dataKey) {
+                return 'denied';
+            }
+            if ($skipUnchanged) {
+                $current = $this->version($item, $item->currentVersion());
+                if ($current->dataKeyVersion() === $item->dataKeyVersion() && $this->decryptFields($item, $current, $dataKey) === $secrets->all()) {
+                    return 'unchanged';
+                }
+            }
+            $version = $this->writeVersion($item, $dataKey, $secrets, $author);
+            $item->recommendRotation(false);
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('item.secrets_saved', $this->actor($author), ['version' => $version->version(), 'fields' => implode(',', $secrets->names())], 'item', $item->id());
+
+            return $version;
+        });
+
+        return match ($outcome) {
+            'denied' => $this->denied($item, $author, 'save'),
+            'unchanged' => null,
+            default => $outcome,
+        };
+    }
+
+    /**
+     * @return array<string, string> field name => value, sorted by name
+     */
+    private function decryptFields(Item $item, ItemVersion $itemVersion, SymmetricKey $dataKey): array
+    {
+        $values = [];
+        foreach ($this->entityManager->getRepository(ItemField::class)->findBy(['version' => $itemVersion]) as $field) {
+            try {
+                $values[$field->name()] = ItemCrypto::decryptField($dataKey, $item, $itemVersion->version(), $itemVersion->dataKeyVersion(), $field->name(), $field->ciphertext());
+            } catch (DecryptionFailed $e) {
+                throw new \RuntimeException(\sprintf('A secret of item %s is damaged.', $item->id()), 0, $e);
+            }
+        }
+        ksort($values, \SORT_STRING);
+
+        return $values;
+    }
+
     private function writeVersion(Item $item, SymmetricKey $dataKey, SecretFields $secrets, TenantUser $author): ItemVersion
     {
         $number = $item->nextVersion($this->clock->now());
@@ -743,7 +792,7 @@ final readonly class Vault
     private function version(Item $item, int $version): ItemVersion
     {
         return $this->entityManager->getRepository(ItemVersion::class)->findOneBy(['item' => $item, 'version' => $version])
-            ?? throw new \InvalidArgumentException('No such version.');
+            ?? throw new RuleViolation(RuleViolation::NO_VERSION, 'No such version.');
     }
 
     private function findPersonalRoot(TenantUser $user): ?Folder
@@ -765,12 +814,12 @@ final readonly class Vault
     }
 
     /**
-     * @throws \InvalidArgumentException for an object of another tenant
+     * @throws RuleViolation for an object of another tenant
      */
     private function assertSameTenant(TenantUser|Group|Folder|Item|null $object): void
     {
         if (null !== $object && !$object->tenantId()->equals($this->context->current())) {
-            throw new \InvalidArgumentException('Object of another tenant.');
+            throw new RuleViolation(RuleViolation::OTHER_TENANT, 'Object of another tenant.');
         }
     }
 

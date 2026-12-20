@@ -25,3 +25,4 @@ that supersedes the old one.
 | [0017](0017-groups-and-principal-keys.md) | Groups and principal key pairs | Accepted |
 | [0018](0018-vault-data-model.md) | Vault data model: folders, items, versions, fields and key shares | Accepted |
 | [0019](0019-access-control.md) | Access control: permissions, ACL resolution and key shares | Accepted |
+| [0020](0020-vault-web-interface.md) | Vault web interface: revealing secrets, caching and the generator | Accepted |

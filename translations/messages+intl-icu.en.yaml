@@ -44,3 +44,139 @@ account:
   logout: Sign out
 platform:
   title: Platform administration
+nav:
+  label: Main navigation
+  vault: Vault
+  generator: Password generator
+  account: Two-step verification
+vault:
+  breadcrumbs: Folder path
+  cancel: Cancel
+  nav:
+    label: Folders
+    shared: Shared folders
+    no_shared: No shared folders yet.
+    others: Personal folders of users
+    others_hint: Visible because administrator visibility is on. Every access is audited.
+  type:
+    login: Login
+    note: Note
+  folder:
+    personal: My items
+    personal_of: "Personal items of {name}"
+    new: New subfolder
+    new_shared: New shared folder
+    create: Create
+    created: Folder created.
+    delete: Delete folder
+    delete_confirm: Delete this folder? Only empty folders can be deleted.
+    deleted: Folder deleted.
+    subfolders: Folders
+    items: Items
+    no_items: No items in this folder.
+    empty: This folder is empty.
+  item:
+    title: Title
+    username: User name
+    url: URL
+    tags: Tags
+    tags_hint: Separate tags with commas.
+    notes_hint: Stored encrypted, like the password.
+    updated: Last changed
+    new_login: New login
+    new_note: New note
+    edit: Edit
+    edit_title: "Edit {title}"
+    save: Save
+    created: Item created.
+    saved: Item saved.
+    delete: Delete
+    delete_confirm: Delete this item with all its versions? This cannot be undone.
+    deleted: Item deleted.
+    back: "Back to {title}"
+    rotate_badge: Change password
+    rotate_hint: Someone lost access to this item and may still know the password. Change the password.
+    error:
+      form: Please correct the marked fields.
+      title: Enter a title of up to 190 characters, without line breaks.
+      username: The user name has up to 256 characters and no line breaks.
+      url: "The URL starts with a scheme such as https:// and has up to 2048 characters."
+      tags: Up to 20 tags of up to 50 characters each.
+      secret: This field holds at most 64 KiB of text.
+      changed: Someone changed this item in the meantime. Reload it and make your change again.
+  field:
+    password: Password
+    notes: Notes
+    content: Content
+  secret:
+    title: Secrets
+    hidden: Hidden. Showing them is recorded in the audit log.
+    reveal: Show secrets
+    version: "Version {version}"
+    auto_hide: "Hidden again after {seconds} seconds."
+    hide_all: Hide
+    show: Show
+    hide: Hide
+    copy: Copy
+    copied: Copied. The clipboard is cleared after 30 seconds.
+    none: This version has no secret fields.
+  history:
+    title: History
+    heading: "History of {title}"
+    intro: Every saved change is kept as a version. Restoring a version will follow in a later release.
+    version: "Version {version}"
+    current: current
+  access:
+    title: Access
+    heading: "Access to {title}"
+    back: Back
+    intro: Rules on a folder apply to everything in it unless a deeper folder or the item has its own rule. Your own rule beats group rules; a group deny beats a group allow.
+    none: No rules here; access comes from the folders above.
+    principal: Who
+    level: Access
+    actions: Actions
+    principal_type: User or group
+    name: Name
+    add: Add a rule
+    save: Save rule
+    change: Change
+    remove: Remove rule
+    saved: Access changed.
+    type:
+      user: User
+      group: Group
+    levels:
+      read: Read
+      write: Read and change
+      manage: Manage
+      deny: Deny
+    error:
+      unknown_principal: There is no user or group with this name.
+      level: Choose an access level.
+      denied: You cannot grant more access than you have.
+  generator:
+    title: Password generator
+    intro: Passwords are generated in your browser and never sent to the server.
+    result: Generated password
+    again: Generate again
+    generate: Generate
+    options: Options
+    length: Length
+    characters: Characters
+    avoid_ambiguous: Avoid look-alikes (I, l, 1, O, 0)
+    bits: "Strength: about {bits} bits"
+  error:
+    expired: The form has expired. Please try again.
+    folder_name: Enter a folder name of up to 190 characters, without line breaks.
+    gone: The folder no longer exists.
+    too_deep: Folders nest at most 64 levels deep.
+    personal_root: Your personal folder cannot be deleted or moved.
+    not_empty: Only empty folders can be deleted.
+    other_area: Folders move only within the same personal or shared area.
+    cycle: A folder cannot be moved into itself.
+    orphan: After this change nobody could read some items. Give someone else access first.
+    system_group: The administrator group gets access through the administrator visibility setting, not through rules.
+    personal: Personal folders and their items take no access rules.
+    last_manager: A top-level folder keeps at least one rule with manage access.
+    other_tenant: This object belongs to another tenant.
+    no_version: This version does not exist.

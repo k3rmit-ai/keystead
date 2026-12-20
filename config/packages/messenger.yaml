@@ -37,7 +37,10 @@ framework:
                     queue_name: failed
             sync: 'sync://'
 
-        routing: {}
+        routing:
+            # Runs after the tenant change that asked for it has committed
+            # (the async transport stores messages in the same database).
+            'Keystead\Vault\Message\ResealVault': async
 
 when@test:
     framework:
@@ -47,3 +50,4 @@ when@test:
                 failed: 'in-memory://'
             routing:
                 'Keystead\Tests\Fixtures\Tenancy\TenantProbe': async
+                'Keystead\Vault\Message\ResealVault': async

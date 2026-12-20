@@ -32,8 +32,16 @@ case. Use the tenant's NetBIOS domain name if it has an Active Directory;
 otherwise pick a short code.
 
 `--admin-visibility=allow` lets the tenant's administrators read every
-secret of the tenant; each access is audited. The default is `deny`. The
-setting cannot be changed through the web interface (ADR 0009).
+secret of the tenant, personal items included; each access is audited. The
+default is `deny`. The setting cannot be changed through the web interface
+(ADR 0009).
+
+Changing it later (`keystead:tenant:admin-visibility`) takes effect for
+permissions at once; the item keys are re-sealed for (or taken from) the
+administrator group by the background worker (`keystead-worker` service or
+the compose `worker`). Make sure the worker runs; until it has processed
+the job, administrators cannot yet open items after switching to `allow`
+(ADR 0019).
 
 ## Isolation
 

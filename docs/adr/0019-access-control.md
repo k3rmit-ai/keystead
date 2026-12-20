@@ -48,16 +48,24 @@ as a cap, and, where the tenant allows it, administrator visibility.
   principal with an allowing entry (at least `read`) on the item or any of
   its folders, for the personal owner, and for the administrator group
   when visibility is `allow`. Shares of principals no longer in that set
-  are revoked, which replaces the data key (ADR 0018). Re-sealing needs a
-  user who can open the current key; it runs as the acting user.
+  are revoked, which replaces the data key (ADR 0018). Re-sealing opens
+  the current key with any existing share (all principal keys are wrapped
+  by the tenant key, ADR 0017), but only after the access-control layer
+  allowed the change. Moving a folder re-seals the items below it.
+- **Administrator visibility changes** queue a `ResealVault` message for
+  the tenant (async transport, stored in the same database, so it exists
+  only if the change committed). The worker synchronises the administrator
+  group and re-seals every item; until it has run, the change has no
+  cryptographic effect yet.
 - **Shares are necessary, not sufficient.** A deny, a nearer entry or the
   read-only cap can take away access that a share would technically allow
   (a group share opens the key for every member). The cryptography limits
   who could ever decrypt; the ACL decides who may. Every vault operation
   goes through `AccessControlService` first.
-- **Changing ACLs** is audited (principal, old and new level, no titles).
-  Nobody can raise a level above their own, and the last `manage` entry
-  of a shared top-level folder cannot be removed by its holder.
+- **Changing ACLs** (`Vault::setAccess`) needs `manage` on the folder or
+  item and is audited (principal, old and new level, no titles). The last
+  `manage` entry of a top-level shared folder cannot be removed or
+  lowered. ACL rows of deleted users or groups stay but never match.
 
 ## Consequences
 

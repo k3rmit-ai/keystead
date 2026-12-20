@@ -359,15 +359,12 @@ final class VaultTest extends KernelTestCase
 
         $lifecycle = self::getContainer()->get(TenantLifecycle::class);
         $lifecycle->changeAdminVisibility($this->tenant(), \Keystead\Tenancy\Domain\AdminVisibility::Allow);
-        $this->in(function (): void {
-            self::getContainer()->get(\Keystead\Identity\Group\AdministratorGroup::class)->synchronise();
-            self::assertSame(1, $this->vault()->resealAll());
-        });
+        $this->runQueuedReseals();
         self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($root))->get('password')));
         self::assertSame(Permission::Read, $this->in(fn (): Permission => $this->vault()->permission($this->item($item), $this->user($root))), 'read, not more');
 
         $lifecycle->changeAdminVisibility($this->tenant(), \Keystead\Tenancy\Domain\AdminVisibility::Deny);
-        $this->in(fn () => $this->vault()->resealAll());
+        $this->runQueuedReseals();
         $this->assertNoAccess($item, $root);
         self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')), 'the owner keeps access');
     }
@@ -501,6 +498,23 @@ final class VaultTest extends KernelTestCase
             'level' => $level->value,
             'updated_at' => '2026-12-20 12:00:00',
         ]);
+    }
+
+    /**
+     * Handles the queued ResealVault messages the way the worker does:
+     * received, in the tenant of their stamp.
+     */
+    private function runQueuedReseals(): void
+    {
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(\Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport::class, $transport);
+        $queued = array_filter($transport->getSent(), static fn ($e): bool => $e->getMessage() instanceof \Keystead\Vault\Message\ResealVault);
+        self::assertNotEmpty($queued, 'changing the visibility queues a reseal');
+        $transport->reset();
+        foreach ($queued as $envelope) {
+            self::assertSame($this->tenant->id()->value, $envelope->last(\Keystead\Tenancy\Messenger\TenantStamp::class)?->tenantId);
+            self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch($envelope->with(new \Symfony\Component\Messenger\Stamp\ReceivedStamp('async')));
+        }
     }
 
     private function tenant(): Tenant

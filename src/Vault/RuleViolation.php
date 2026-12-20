@@ -24,6 +24,7 @@ final class RuleViolation extends \InvalidArgumentException
     public const string LAST_MANAGER = 'last_manager';
     public const string OTHER_TENANT = 'other_tenant';
     public const string NO_VERSION = 'no_version';
+    public const string CHANGED = 'changed';
 
     public function __construct(public readonly string $reason, string $message)
     {

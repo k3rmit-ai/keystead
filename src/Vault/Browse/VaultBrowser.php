@@ -28,6 +28,13 @@ use Keystead\Vault\Vault;
  */
 final readonly class VaultBrowser
 {
+    /**
+     * Folders one walk may look at below folders the user cannot read
+     * itself. Beyond that, what lies deeper counts as not visible: a page
+     * view must not cost an unbounded number of queries.
+     */
+    public const int WALK_BUDGET = 2000;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private Vault $vault,
@@ -45,8 +52,10 @@ final readonly class VaultBrowser
         $personal = $this->vault->personalRoot($user);
         $shared = [];
         $others = [];
+        $memo = [];
+        $budget = self::WALK_BUDGET;
         foreach ($this->vault->subfolders(null) as $folder) {
-            if ($folder->id() === $personal->id() || !$this->isVisible($folder, $user)) {
+            if ($folder->id() === $personal->id() || !$this->visible($folder, $user, $memo, 0, $budget)) {
                 continue;
             }
             if (null === $folder->owner()) {
@@ -62,8 +71,9 @@ final readonly class VaultBrowser
     public function isVisible(Folder $folder, TenantUser $user): bool
     {
         $memo = [];
+        $budget = self::WALK_BUDGET;
 
-        return $this->visible($folder, $user, $memo, 0);
+        return $this->visible($folder, $user, $memo, 0, $budget);
     }
 
     /**
@@ -72,11 +82,12 @@ final readonly class VaultBrowser
     public function subfolders(Folder $folder, TenantUser $user): array
     {
         $memo = [];
+        $budget = self::WALK_BUDGET;
 
         return array_values(array_filter(
             $this->vault->subfolders($folder),
-            function (Folder $child) use ($user, &$memo): bool {
-                return $this->visible($child, $user, $memo, 0);
+            function (Folder $child) use ($user, &$memo, &$budget): bool {
+                return $this->visible($child, $user, $memo, 0, $budget);
             },
         ));
     }
@@ -130,12 +141,16 @@ final readonly class VaultBrowser
     }
 
     /**
-     * @param array<string, bool> $memo folder id => visible, for one walk
+     * @param array<string, bool> $memo   folder id => visible, for one walk
+     * @param int                 $budget folders this walk may still look at
      */
-    private function visible(Folder $folder, TenantUser $user, array &$memo, int $depth): bool
+    private function visible(Folder $folder, TenantUser $user, array &$memo, int $depth, int &$budget): bool
     {
         if (isset($memo[$folder->id()])) {
             return $memo[$folder->id()];
+        }
+        if (--$budget < 0) {
+            return false;
         }
         $visible = $this->folderPermission($folder, $user)->atLeast(Permission::Read);
         // Personal trees take no ACLs: what is not readable at the top is
@@ -143,7 +158,7 @@ final readonly class VaultBrowser
         if (!$visible && null === $folder->owner() && $depth <= Vault::MAX_DEPTH) {
             $visible = [] !== $this->items($folder, $user);
             foreach ($visible ? [] : $this->vault->subfolders($folder) as $child) {
-                if ($this->visible($child, $user, $memo, $depth + 1)) {
+                if ($this->visible($child, $user, $memo, $depth + 1, $budget)) {
                     $visible = true;
                     break;
                 }

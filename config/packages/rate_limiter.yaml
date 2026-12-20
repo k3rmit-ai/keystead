@@ -12,6 +12,12 @@ framework:
             policy: sliding_window
             limit: 50
             interval: '15 minutes'
+        # Revealing secrets (and opening the edit form, which reveals
+        # them) per user: generous for people, a brake for scripts.
+        keystead_reveal:
+            policy: sliding_window
+            limit: 120
+            interval: '10 minutes'
 
 when@test:
     framework:

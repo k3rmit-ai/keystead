@@ -324,23 +324,29 @@ final readonly class Vault
      */
     public function saveSecrets(Item $item, SecretFields $secrets, TenantUser $author): ItemVersion
     {
-        $version = $this->writeSecrets($item, $secrets, $author, false);
+        $version = $this->writeSecrets($item, $secrets, $author, null, null);
         \assert(null !== $version);
 
         return $version;
     }
 
     /**
-     * Like saveSecrets(), but writes no version when the values equal the
-     * current ones (an edit that changed only the metadata).
+     * Saves an edit made in a form that shows only some fields: fields
+     * outside $managed are carried over from the current version, empty
+     * managed fields are dropped. Writes no version when nothing changed,
+     * and refuses (RuleViolation::CHANGED) when the item is no longer at
+     * $expectedVersion, checked under the item lock.
+     *
+     * @param list<string> $managed field names the form edits
      *
      * @return ItemVersion|null the new version, null when nothing changed
      *
      * @throws NoAccess
+     * @throws RuleViolation when someone saved in the meantime
      */
-    public function saveSecretsIfChanged(Item $item, SecretFields $secrets, TenantUser $author): ?ItemVersion
+    public function saveSecretsIfChanged(Item $item, SecretFields $secrets, TenantUser $author, array $managed, int $expectedVersion): ?ItemVersion
     {
-        return $this->writeSecrets($item, $secrets, $author, true);
+        return $this->writeSecrets($item, $secrets, $author, $managed, $expectedVersion);
     }
 
     /**
@@ -663,20 +669,37 @@ final readonly class Vault
     /**
      * @throws NoAccess
      */
-    private function writeSecrets(Item $item, SecretFields $secrets, TenantUser $author, bool $skipUnchanged): ?ItemVersion
+    /**
+     * @param list<string>|null $managed null: $secrets replace all fields
+     *
+     * @throws NoAccess
+     * @throws RuleViolation
+     */
+    private function writeSecrets(Item $item, SecretFields $secrets, TenantUser $author, ?array $managed, ?int $expectedVersion): ?ItemVersion
     {
         $this->requirePermission($item, $author, Permission::Write, 'save');
-        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $skipUnchanged): ItemVersion|string {
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $managed, $expectedVersion): ItemVersion|string {
             $this->entityManager->refresh($item, LockMode::PESSIMISTIC_WRITE);
+            if (null !== $expectedVersion && $item->currentVersion() !== $expectedVersion) {
+                return 'changed';
+            }
             $dataKey = $this->tryDataKey($item, $item->dataKeyVersion(), $author);
             if (null === $dataKey) {
                 return 'denied';
             }
-            if ($skipUnchanged) {
+            if (null !== $managed) {
                 $current = $this->version($item, $item->currentVersion());
-                if ($current->dataKeyVersion() === $item->dataKeyVersion() && $this->decryptFields($item, $current, $dataKey) === $secrets->all()) {
+                $currentKey = $current->dataKeyVersion() === $item->dataKeyVersion() ? $dataKey : $this->tryDataKey($item, $current->dataKeyVersion(), $author);
+                if (null === $currentKey) {
+                    return 'denied';
+                }
+                $old = $this->decryptFields($item, $current, $currentKey);
+                $merged = array_diff_key($old, array_flip($managed)) + $secrets->all();
+                ksort($merged, \SORT_STRING);
+                if ($merged === $old) {
                     return 'unchanged';
                 }
+                $secrets = new SecretFields($merged);
             }
             $version = $this->writeVersion($item, $dataKey, $secrets, $author);
             $item->recommendRotation(false);
@@ -688,6 +711,7 @@ final readonly class Vault
 
         return match ($outcome) {
             'denied' => $this->denied($item, $author, 'save'),
+            'changed' => throw new RuleViolation(RuleViolation::CHANGED, 'The item was changed in the meantime.'),
             'unchanged' => null,
             default => $outcome,
         };

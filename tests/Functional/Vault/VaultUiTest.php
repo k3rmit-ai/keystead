@@ -327,6 +327,33 @@ final class VaultUiTest extends WebTestCase
         self::assertSame(2, $this->currentVersion('Switch'));
     }
 
+    public function testEditingKeepsSecretFieldsTheFormDoesNotShow(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $this->signIn($alice);
+        $itemUrl = $this->createLogin('With extra field');
+        $itemId = basename($itemUrl);
+        // A field the form does not know (as an import or the CLI could add).
+        self::getContainer()->get(TenantContext::class)->runAs($this->tenant->id(), static function () use ($itemId, $alice): void {
+            $em = self::getContainer()->get(EntityManagerInterface::class);
+            $item = $em->find(\Keystead\Vault\Domain\Item::class, $itemId);
+            $user = $em->find(TenantUser::class, $alice->id());
+            self::assertNotNull($item);
+            self::assertNotNull($user);
+            self::getContainer()->get(\Keystead\Vault\Vault::class)->saveSecrets($item, new \Keystead\Vault\Domain\SecretFields(['password' => self::SECRET, 'totp_seed' => 'JBSWY3DPEHPK3PXP']), $user);
+        });
+
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $this->client->submit($crawler->selectButton('Save')->form(), ['password' => 'changed in the form']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(3, $this->currentVersion('With extra field'));
+
+        $crawler = $this->client->request('GET', $itemUrl);
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame('changed in the form', $crawler->filter('#secrets-password')->attr('value'));
+        self::assertSame('JBSWY3DPEHPK3PXP', $crawler->filter('#secrets-totp_seed')->attr('value'), 'fields outside the form are kept');
+    }
+
     public function testNotesAndTheGenerator(): void
     {
         $this->signIn($this->fixtures->user($this->tenant, 'alice'));

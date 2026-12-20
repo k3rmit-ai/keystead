@@ -180,3 +180,4 @@ vault:
     last_manager: A top-level folder keeps at least one rule with manage access.
     other_tenant: This object belongs to another tenant.
     no_version: This version does not exist.
+    throttled: Too many secrets shown in a short time. Wait a few minutes and try again.

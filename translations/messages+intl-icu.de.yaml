@@ -180,3 +180,4 @@ vault:
     last_manager: Ein Ordner der obersten Ebene behält mindestens eine Regel mit Verwalten-Zugriff.
     other_tenant: Dieses Objekt gehört zu einem anderen Mandanten.
     no_version: Diese Version gibt es nicht.
+    throttled: Zu viele geheime Felder in kurzer Zeit angezeigt. Warten Sie einige Minuten und versuchen Sie es erneut.

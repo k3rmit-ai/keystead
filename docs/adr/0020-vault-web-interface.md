@@ -28,12 +28,18 @@ generator.
   are hidden again after 60 seconds or on request: the fields are cleared
   and the masked frame is loaded. Copying clears the clipboard after 30
   seconds if it still holds the copied value.
-- **Editing** shows the current secrets (an audited reveal). Saving writes
-  a new version only if a secret changed
-  (`Vault::saveSecretsIfChanged`); changed metadata alone updates the item.
-  The form carries the version it was based on; if someone saved in the
-  meantime, the change is refused with a message instead of overwriting
-  theirs silently (their version would stay in the history anyway).
+- **Editing** shows the current secrets (an audited reveal). They stay in
+  the form while it is open (no auto-hide: it would discard the user's
+  typing); the session ends after 30 minutes without activity. Saving
+  writes a new version only if a secret changed
+  (`Vault::saveSecretsIfChanged`); fields the form does not show (added by
+  an import or the command line) are carried over. The form carries the
+  version it was based on, checked under the item lock: if someone saved
+  in the meantime, the change is refused with a message instead of
+  overwriting theirs (their version would stay in the history anyway).
+- **Throttling.** Revealing (including opening the edit form) is limited
+  per user (120 per 10 minutes), so a script with a stolen session cannot
+  dump the vault at full speed.
 - **What a user may not read does not exist.** Folders and items without
   read access answer 404, so their ids reveal nothing; actions on a
   readable object that need more access answer 403. A folder is listed
@@ -58,9 +64,12 @@ generator.
 
 ## Consequences
 
-- A revealed secret is in the DOM for at most 60 seconds per reveal, and
-  every reveal is in the audit chain, including the one an edit performs.
-- Browsing walks the folder tree per request. This is fine for the alpha;
+- A revealed secret is in the DOM for at most 60 seconds per reveal
+  (the edit form excepted, see above), and every reveal is in the audit
+  chain, including the one an edit performs.
+- Browsing walks the folder tree per request, bounded to 2000 folders
+  below unreadable ones per walk (deeper counts as not visible). This is
+  fine for the alpha;
   search (milestone 0.3, part 5) adds a set-based permission filter that
   browsing can reuse for large vaults.
 - Moving folders and items, restoring old versions and group management

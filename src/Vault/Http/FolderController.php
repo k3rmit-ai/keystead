@@ -68,6 +68,9 @@ final class FolderController extends VaultHttp
         $user = $this->currentUser();
         $parentId = self::field($request, 'parent', 64);
         $parent = '' === $parentId ? null : $this->folderOr404($parentId);
+        if (null !== $parent && !$this->browser->isVisible($parent, $user)) {
+            throw $this->createNotFoundException();
+        }
         $back = null === $parent
             ? $this->redirectToRoute('vault', status: Response::HTTP_SEE_OTHER)
             : $this->redirectToRoute('vault_folder', ['id' => $parent->id()], Response::HTTP_SEE_OTHER);

@@ -14,8 +14,10 @@ use Keystead\Vault\Domain\ItemVersion;
 use Keystead\Vault\NoAccess;
 use Keystead\Vault\RuleViolation;
 use Keystead\Vault\Vault;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -34,6 +36,8 @@ final class ItemController extends VaultHttp
         EntityManagerInterface $entityManager,
         VaultBrowser $browser,
         private readonly Vault $vault,
+        #[Autowire(service: 'limiter.keystead_reveal')]
+        private readonly RateLimiterFactoryInterface $revealLimiter,
     ) {
         parent::__construct($entityManager, $browser);
     }
@@ -61,6 +65,8 @@ final class ItemController extends VaultHttp
                     $item = $this->vault->createItem($folder, $itemType, $form->metadata(), $form->secretFields(), $user);
                 } catch (NoAccess) {
                     throw $this->createAccessDeniedException();
+                } catch (RuleViolation) {
+                    throw $this->createNotFoundException();
                 }
                 $this->addFlash('success', 'vault.item.created');
 
@@ -96,8 +102,14 @@ final class ItemController extends VaultHttp
         // The Turbo frame the answer replaces: the item page or a history row.
         $frame = self::field($request, 'frame', 20);
         $frameId = 1 === preg_match('/^secrets(-v[0-9]{1,9})?$/D', $frame) ? $frame : 'secrets';
+        $refused = null;
         if (!$this->validCsrf($request, 'vault_reveal')) {
-            return $this->page('vault/reveal.html.twig', ['item' => $item, 'version' => $version, 'frame_id' => $frameId, 'secrets' => [], 'field_order' => [], 'error' => 'vault.error.expired'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            $refused = ['vault.error.expired', Response::HTTP_UNPROCESSABLE_ENTITY];
+        } elseif (!$this->mayReveal($user)) {
+            $refused = ['vault.error.throttled', Response::HTTP_TOO_MANY_REQUESTS];
+        }
+        if (null !== $refused) {
+            return $this->page('vault/reveal.html.twig', ['item' => $item, 'version' => $version, 'frame_id' => $frameId, 'secrets' => [], 'field_order' => [], 'error' => $refused[0]], $refused[1]);
         }
         try {
             $secrets = $this->vault->reveal($item, $user, $version);
@@ -126,28 +138,42 @@ final class ItemController extends VaultHttp
             throw $this->createAccessDeniedException();
         }
         $error = null;
+        $form = ItemForm::empty($item->type());
         try {
             if ($request->isMethod('POST')) {
                 $form = ItemForm::fromRequest($request, $item->type());
                 if (!$this->validCsrf($request, 'vault_item')) {
                     $error = 'vault.error.expired';
-                } elseif ((string) $item->currentVersion() !== self::field($request, 'version', 12)) {
+                } elseif (!ctype_digit($expected = self::field($request, 'version', 9)) || (int) $expected !== $item->currentVersion()) {
                     $error = 'vault.item.error.changed';
                 } elseif ($form->isValid()) {
+                    // Secrets first: the version check under the item lock
+                    // refuses a stale form before anything is changed. Fields
+                    // the form does not show are kept.
+                    $this->vault->saveSecretsIfChanged($item, $form->secretFields(), $user, $form->secretNames(), (int) $expected);
                     if (!$form->sameMetadataAs($item->metadata())) {
                         $this->vault->describe($item, $form->metadata(), $user);
                     }
-                    $this->vault->saveSecretsIfChanged($item, $form->secretFields(), $user);
                     $this->addFlash('success', 'vault.item.saved');
 
                     return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
                 }
             } else {
                 // Editing shows the current secrets: an audited reveal.
+                if (!$this->mayReveal($user)) {
+                    $this->addFlash('error', 'vault.error.throttled');
+
+                    return $this->redirectToRoute('vault_item', ['id' => $item->id()]);
+                }
                 $form = ItemForm::fromItem($item, $this->vault->reveal($item, $user));
             }
         } catch (NoAccess) {
             throw $this->createAccessDeniedException();
+        } catch (RuleViolation $e) {
+            if (RuleViolation::CHANGED !== $e->reason) {
+                throw $this->createNotFoundException();
+            }
+            $error = 'vault.item.error.changed';
         }
 
         return $this->page('vault/item_form.html.twig', [
@@ -200,6 +226,11 @@ final class ItemController extends VaultHttp
             'authors' => $authors,
             'ancestors' => [...$this->browser->ancestors($item->folder()), $item->folder()],
         ]);
+    }
+
+    private function mayReveal(TenantUser $user): bool
+    {
+        return $this->revealLimiter->create($user->tenantId()->value.'/'.$user->id())->consume()->isAccepted();
     }
 
     /**

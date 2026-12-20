@@ -1,4 +1,4 @@
-// Tests of the password generator (compiled module in assets/build).
+// Tests of the password generator (compiled module in assets/build/lib).
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import {
   entropyBits,
   generate,
   randomInt,
-} from '../build/lib/password_generator.js';
+} from '../../assets/build/lib/password_generator.js';
 
 const random = (array) => webcrypto.getRandomValues(array);
 const options = (overrides = {}) => ({ ...DEFAULT_OPTIONS, ...overrides });

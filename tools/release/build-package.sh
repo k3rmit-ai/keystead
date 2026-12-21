@@ -43,6 +43,9 @@ git -c tar.umask=0022 archive --format=tar HEAD | tar -x -C "$stage"
   cd "$stage"
   composer install --no-dev --no-interaction --no-progress \
     --prefer-dist --classmap-authoritative --no-scripts
+  # Repository metadata some packages ship (CI workflows, issue templates):
+  # not needed at runtime, and the package check refuses .github folders.
+  find vendor -type d -name .github -prune -exec rm -rf {} +
   sed -i 's/^APP_ENV=.*/APP_ENV=prod/' .env
   echo "$version" > VERSION
   # Versioned assets in public/assets/ (the compiled JavaScript in

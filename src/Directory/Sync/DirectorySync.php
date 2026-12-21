@@ -11,15 +11,13 @@ use Doctrine\ORM\EntityNotFoundException;
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
 use Keystead\Directory\DirectoryConnections;
-use Keystead\Directory\DirectoryEntries;
-use Keystead\Directory\DirectoryGroups;
 use Keystead\Directory\DirectoryMappings;
 use Keystead\Directory\DirectoryUser;
 use Keystead\Directory\Domain\DirectoryConnection;
 use Keystead\Directory\Domain\DirectoryGroupMapping;
-use Keystead\Directory\Domain\MembershipLookup;
-use Keystead\Directory\Ldap\LdapClient;
-use Keystead\Directory\LdapDirectory;
+use Keystead\Directory\Domain\EntraConnection;
+use Keystead\Directory\Domain\SynchronisedDirectory;
+use Keystead\Directory\Entra\EntraConnections;
 use Keystead\Identity\Account\AccountOrigin;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Directory\DirectoryAccounts;
@@ -28,13 +26,16 @@ use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Identity\Group\GroupMembership;
 use Keystead\Identity\Group\GroupSource;
 use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Domain\AuthSource;
 use Keystead\Tenancy\TenantRepository;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Lock\LockFactory;
 
 /**
  * Brings the current tenant's directory accounts in line with the
- * directory (ADR 0025), every 15 minutes and on demand:
+ * directory (ADR 0025): Active Directory or LDAP (LdapSyncReader), or
+ * Microsoft Entra ID through Graph (EntraSyncReader, ADR 0026), every 15
+ * minutes and on demand:
  *
  * - people the directory no longer has, or no longer lets sign in, lose
  *   access (offboarding, audited per person); they get it back when the
@@ -57,9 +58,9 @@ final readonly class DirectorySync
 {
     public function __construct(
         private DirectoryConnections $connections,
-        private LdapDirectory $directory,
-        private DirectoryEntries $entries,
-        private DirectoryGroups $groups,
+        private EntraConnections $entraConnections,
+        private LdapSyncReader $ldapReader,
+        private EntraSyncReader $entraReader,
         private DirectoryMappings $mappings,
         private DirectoryAccounts $accounts,
         private TenantRepository $tenants,
@@ -77,8 +78,13 @@ final readonly class DirectorySync
     public function run(Actor $actor, bool $dryRun = false, bool $allowMassChange = false): SyncReport
     {
         $tenant = $this->tenants->find($this->context->current());
-        $connection = $this->connections->current();
-        if (null === $tenant || null === $connection || $tenant->signInPolicy()->source !== $connection->type()) {
+        $source = $tenant?->signInPolicy()->source;
+        $connection = match (true) {
+            null === $source || !$source->isDirectory() => null,
+            AuthSource::Entra === $source => $this->entraConnections->current(),
+            default => $this->connections->current()?->type() === $source ? $this->connections->current() : null,
+        };
+        if (null === $tenant || null === $connection) {
             return SyncReport::skipped('no_directory_sign_in');
         }
         $lock = $this->locks->createLock('keystead.directory_sync.'.$tenant->id()->value, 3600);
@@ -117,90 +123,17 @@ final readonly class DirectorySync
      *
      * @throws DirectoryUnavailable
      */
-    private function plan(DirectoryConnection $connection): SyncPlan
+    private function plan(SynchronisedDirectory $connection): SyncPlan
     {
-        $client = $this->directory->open($connection);
-        try {
-            [$users, $ambiguous, $byKey] = $this->users($client, $connection);
-            $mappings = $this->mappings->all();
-            $memberOf = [];
-            $missing = [];
-            $followed = [];
-            $allGroups = null;
-            foreach ($mappings as $mapping) {
-                $group = $this->groups->findById($client, $connection, $mapping->directoryGroupId());
-                if (null === $group) {
-                    $missing[] = $mapping->directoryGroupName();
-                    continue;
-                }
-                if (MembershipLookup::MemberDn === $connection->membershipLookup()) {
-                    $allGroups ??= $this->groups->allGroups($client, $connection);
-                }
-                $members = $this->groups->membersOf($client, $connection, $group, $allGroups);
-                if ([] === $members->ids && [] === $members->keys) {
-                    // Read as empty: more often a missing read right or a
-                    // mistake than intended; treated like a missing group.
-                    $missing[] = $mapping->directoryGroupName();
-                    continue;
-                }
-                foreach ($members->ids as $id) {
-                    $memberOf[$id][] = $mapping->directoryGroupId();
-                }
-                foreach ($members->keys as $key) {
-                    if (isset($byKey[$key])) {
-                        $memberOf[$byKey[$key]][] = $mapping->directoryGroupId();
-                    }
-                }
-                $followed[] = [$mapping, $group];
-            }
-        } finally {
-            $client->close();
-        }
-
-        $plan = $this->compare($users, $ambiguous, $mappings, $memberOf, $missing);
-        $plan->followed = $followed;
+        $snapshot = match (true) {
+            $connection instanceof EntraConnection => $this->entraReader->read($connection),
+            $connection instanceof DirectoryConnection => $this->ldapReader->read($connection),
+            default => throw new \LogicException('Unknown directory connection.'),
+        };
+        $plan = $this->compare($snapshot->users, $snapshot->ambiguous, $snapshot->mappings, $snapshot->memberOf, $snapshot->missing);
+        $plan->followed = $snapshot->followed;
 
         return $plan;
-    }
-
-    /**
-     * Every user below the base DN, by stable id; ids that occur twice are
-     * left alone (neither changed nor offboarded).
-     *
-     * @return array{array<string, DirectoryUser>, array<string, true>, array<string, string>} users, ambiguous ids, user id per normalised DN or lower-case login
-     *
-     * @throws DirectoryUnavailable
-     */
-    private function users(LdapClient $client, DirectoryConnection $connection): array
-    {
-        $users = [];
-        $ambiguous = [];
-        foreach ($client->search($connection->baseDn(), $connection->userFilter(), $this->entries->userAttributes($connection), complete: true) as $entry) {
-            $user = $this->entries->user($entry, $connection);
-            if (null === $user) {
-                continue;
-            }
-            $id = $user->identity->externalId;
-            if (isset($users[$id]) || isset($ambiguous[$id])) {
-                $ambiguous[$id] = true;
-                unset($users[$id]);
-                continue;
-            }
-            $users[$id] = $user;
-        }
-        $byKey = [];
-        $collisions = [];
-        foreach ($users as $id => $user) {
-            $key = MembershipLookup::MemberUid === $connection->membershipLookup() ? mb_strtolower($user->identity->username) : DirectoryEntries::normalizeDn($user->dn);
-            if (isset($byKey[$key])) {
-                // Two people behind one login name: nobody gets its memberships.
-                $collisions[$key] = true;
-            }
-            $byKey[$key] = $id;
-        }
-        $byKey = array_diff_key($byKey, $collisions);
-
-        return [$users, $ambiguous, $byKey];
     }
 
     /**
@@ -254,7 +187,7 @@ final readonly class DirectorySync
         return $plan;
     }
 
-    private function apply(SyncPlan $plan, DirectoryConnection $connection, Actor $actor): SyncReport
+    private function apply(SyncPlan $plan, SynchronisedDirectory $connection, Actor $actor): SyncReport
     {
         // Mapped groups the directory renamed or moved.
         foreach ($plan->followed as [$mapping, $group]) {
@@ -305,7 +238,7 @@ final readonly class DirectorySync
         return new SyncReport(SyncReport::OK, $skipped > 0 ? 'skipped_'.$skipped : '', false, $plan->directoryUsers, $plan->activeAccounts, $departed, $connection->maxDepartures($plan->activeAccounts), $returned, $profiles, $assignments, $plan->missingGroups);
     }
 
-    private function report(SyncPlan $plan, DirectoryConnection $connection, string $status, string $reason, bool $dryRun): SyncReport
+    private function report(SyncPlan $plan, SynchronisedDirectory $connection, string $status, string $reason, bool $dryRun): SyncReport
     {
         return new SyncReport(
             $status,
@@ -323,7 +256,7 @@ final readonly class DirectorySync
         );
     }
 
-    private function finish(DirectoryConnection $connection, Actor $actor, SyncReport $report, bool $dryRun, bool $override = false): SyncReport
+    private function finish(SynchronisedDirectory $connection, Actor $actor, SyncReport $report, bool $dryRun, bool $override = false): SyncReport
     {
         if ($dryRun) {
             return $report;
@@ -334,7 +267,7 @@ final readonly class DirectorySync
                 $this->entityManager->flush();
             });
         } else {
-            $this->entityManager->getConnection()->update('directory_connections', [
+            $this->entityManager->getConnection()->update($this->entityManager->getClassMetadata($connection::class)->getTableName(), [
                 'last_sync_at' => $this->clock->now(),
                 'last_sync_status' => $report->status,
                 'last_sync_summary' => $report->summary(),
@@ -352,6 +285,7 @@ final readonly class DirectorySync
         if ([] !== $report->missingGroups) {
             $context['missing'] = mb_substr(implode(', ', $report->missingGroups), 0, 500);
         }
+        $context['source'] = $connection instanceof EntraConnection ? 'entra' : 'ldap';
         $this->trail->recordTenantEvent($action, $actor, $context, 'directory', $connection->id());
 
         return $report;

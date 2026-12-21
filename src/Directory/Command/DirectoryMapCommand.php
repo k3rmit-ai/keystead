@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Keystead\Directory\Command;
 
 use Keystead\Audit\Actor;
-use Keystead\Directory\DirectoryConnections;
-use Keystead\Directory\DirectoryGroups;
+use Keystead\Directory\DirectoryInspector;
 use Keystead\Directory\DirectoryMappings;
-use Keystead\Directory\LdapDirectory;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Identity\Group\GroupExists;
@@ -30,9 +28,7 @@ final class DirectoryMapCommand extends Command
     public function __construct(
         private readonly TenantRepository $tenants,
         private readonly TenantContext $context,
-        private readonly DirectoryConnections $connections,
-        private readonly LdapDirectory $directory,
-        private readonly DirectoryGroups $groups,
+        private readonly DirectoryInspector $inspector,
         private readonly DirectoryMappings $mappings,
     ) {
         parent::__construct();
@@ -86,19 +82,8 @@ final class DirectoryMapCommand extends Command
 
             return Command::INVALID;
         }
-        $connection = $this->connections->current();
-        if (null === $connection) {
-            $output->writeln('<error>The tenant has no directory connection (keystead:directory:configure).</error>');
-
-            return Command::FAILURE;
-        }
         try {
-            $client = $this->directory->open($connection);
-            try {
-                $group = $this->groups->findByName($client, $connection, $name);
-            } finally {
-                $client->close();
-            }
+            $group = $this->inspector->findGroupByName($name);
         } catch (DirectoryUnavailable $e) {
             $output->writeln('<error>'.OutputFormatter::escape($e->getMessage()).'</error>');
 

@@ -168,6 +168,8 @@ final readonly class EntraSignIn implements ExternalSignIn
         if (!\is_string($objectId)) {
             throw new ExternalSignInFailed('token_object_id');
         }
+        // The same form Graph's ids are compared in (sync, session checks).
+        $objectId = strtolower($objectId);
         $upn = self::text($claims['preferred_username'] ?? null) ?? $objectId;
         $email = self::text($claims['email'] ?? null) ?? (str_contains($upn, '@') ? $upn : null);
         $identity = new DirectoryIdentity($objectId, $upn, self::text($claims['name'] ?? null) ?? $upn, $email, $this->assignment($connection, $objectId));

@@ -320,6 +320,21 @@ settings:
     departure_limit: Abgangsgrenze
     departure_limit_value: "Höchstens {percent} % der Verzeichniskonten (mindestens 3) je Abgleich"
     connection_hint: Die Verbindung wird nur auf dem Server geändert (keystead:directory:configure), denn wer den Mandanten auf einen anderen Verzeichnisserver umleiten kann, kann sich als jede Person darin anmelden.
+    entra_tenant: Entra-Tenant-ID (Verzeichnis-ID)
+    entra_client: Anwendungs-ID (Client-ID)
+    entra_cloud: Cloud
+    cloud_global: Microsoft global
+    cloud_us_government: Microsoft US Government
+    cloud_china: Microsoft China (21Vianet)
+    entra_credential: Zugangsnachweis der App
+    credential_certificate: Zertifikat
+    credential_secret: Client-Secret
+    expires: "läuft ab am {date}"
+    entra_expires_soon: "Der Zugangsnachweis der App läuft am {date} ab (oder ist abgelaufen). Erneuern Sie ihn in der App-Registrierung und auf dem Server (keystead:entra:configure), sonst funktioniert die Anmeldung mit Microsoft nicht mehr."
+    connection_hint_entra: Die Verbindung wird nur auf dem Server geändert (keystead:entra:configure), denn wer den Mandanten auf einen anderen Entra-Tenant oder eine andere App umleiten kann, kann sich als jede Person dort anmelden.
+    tested_entra: "Microsoft Graph ({server}) hat den Zugangsnachweis und die Berechtigungen der App angenommen."
+    test_user_hint_entra: Sucht eine Person in Entra ID und zeigt, welche Rolle und Gruppen sie bekäme. Passwörter prüft nur Microsoft. Es wird nichts angelegt oder geändert.
+    username_entra: Benutzerprinzipalname oder Objekt-ID
     test: Verbindung testen
     tested: "Verbunden mit {server}; das Dienstkonto wurde angenommen."
     test_user: Test-Anmeldung und Vorschau
@@ -397,6 +412,7 @@ settings:
       role_or_import: Wählen Sie eine Rolle, spiegeln Sie die Gruppe oder beides.
       group_exists: Eine Keystead-Gruppe mit diesem Namen gibt es schon. Bitte einen anderen Namen wählen.
       mapping: Die Gruppe ist schon zugeordnet, oder die Grenze von 200 Zuordnungen ist erreicht.
+      entra_password: Passwörter von Entra-ID-Konten prüft nur Microsoft.
   sign_in:
     title: Anmeldeeinstellungen
     source: Wie sich Benutzer anmelden

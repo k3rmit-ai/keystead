@@ -320,6 +320,21 @@ settings:
     departure_limit: Departure limit
     departure_limit_value: "At most {percent} % of the directory accounts (at least 3) per synchronisation"
     connection_hint: The connection is changed only on the server (keystead:directory:configure), because whoever can point the tenant at another directory server can sign in as anybody in it.
+    entra_tenant: Entra tenant (directory) id
+    entra_client: Application (client) id
+    entra_cloud: Cloud
+    cloud_global: Microsoft global
+    cloud_us_government: Microsoft US Government
+    cloud_china: Microsoft China (21Vianet)
+    entra_credential: App credential
+    credential_certificate: Certificate
+    credential_secret: Client secret
+    expires: "expires {date}"
+    entra_expires_soon: "The app credential expires on {date} (or has expired). Renew it in the app registration and on the server (keystead:entra:configure), or sign-in with Microsoft stops."
+    connection_hint_entra: The connection is changed only on the server (keystead:entra:configure), because whoever can point the tenant at another Entra tenant or app can sign in as anybody there.
+    tested_entra: "Microsoft Graph ({server}) accepted the app credential and its permissions."
+    test_user_hint_entra: Looks a person up in Entra ID and shows which role and groups they would get. Passwords are checked by Microsoft only. Nothing is created or changed.
+    username_entra: User principal name or object id
     test: Test connection
     tested: "Connected to {server}; the service account was accepted."
     test_user: Test sign-in and preview
@@ -397,6 +412,7 @@ settings:
       role_or_import: Choose a role, mirror the group, or both.
       group_exists: A Keystead group with this name exists. Choose another name.
       mapping: The group is already mapped, or the limit of 200 mappings is reached.
+      entra_password: Passwords of Entra ID accounts are checked by Microsoft only.
   sign_in:
     title: Sign-in settings
     source: How users sign in

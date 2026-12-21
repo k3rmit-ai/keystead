@@ -20,7 +20,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'directory_connections')]
 #[ORM\UniqueConstraint(name: 'uniq_directory_connections_tenant', columns: ['tenant_id'])]
-class DirectoryConnection implements TenantOwned
+class DirectoryConnection implements TenantOwned, SynchronisedDirectory
 {
     public const int MAX_HOSTS = 10;
     public const int MAX_DN_LENGTH = 1024;

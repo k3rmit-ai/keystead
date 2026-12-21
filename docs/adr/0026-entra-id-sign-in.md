@@ -87,7 +87,8 @@ against a local stand-in, including attacks.
   also allows the three Microsoft sign-in hosts, because browsers apply it
   to the redirect after the form.
 - **Tests:** `FakeEntra` stands in for the token endpoint, with a PKCE
-  check, client authentication, signing keys and Graph. The attack tests
+  check, client authentication, signing keys and Graph (users with paging,
+  groups, transitive members, search). The attack tests
   cover:
   - a foreign key, HMAC and `none` signatures;
   - a foreign tenant or issuer, another app, a wrong nonce, and expired or
@@ -98,13 +99,37 @@ against a local stand-in, including attacks.
   - a tenant or connection change in the middle;
   - a cancelled sign-in.
 
+- **Synchronisation** (every 15 minutes, ADR 0025) through Graph:
+  `EntraSyncReader` reads every user (`/users`, pages of 999, following
+  `@odata.nextLink` on the Graph host only, at most 2000 pages), and the
+  transitive members of each mapped group
+  (`/groups/{id}/transitiveMembers/microsoft.graph.user`). A mapped group
+  that is gone or reads as empty freezes roles and groups, as for LDAP.
+  - The comparison, the limits (departures, demotions, empty directory)
+    and how changes are applied are shared with LDAP (`DirectorySync`).
+    `accountEnabled = false` or a deleted user is a departure;
+    `account.disabled_by_directory` is the offboarding record.
+  - Strict reading: a page without a value list, an entry without a valid
+    object id or without `accountEnabled` (missing permission), a repeated
+    next link, more than 1000 pages or 30 minutes end the run as failed
+    instead of making people look like leavers. Object ids are compared in
+    lower case everywhere.
+  - **Deviation from the plan:** no delta queries. Each run reads the full
+    list, so nothing depends on a stored delta token that could miss a
+    change or need a reset; for the directory sizes Keystead expects this
+    stays well inside Graph's limits. Delta queries can follow if large
+    tenants need them.
+- **Administration page and commands** work with Entra too: the connection
+  (read-only, with a credential expiry warning), Graph test, person preview
+  by UPN or object id (no password check: that is Microsoft's), group
+  search (`startswith`) and mapping by group object id, sync preview and
+  run. `keystead:directory:groups` and `keystead:directory:map` (by exact
+  display name) work for either directory.
+
 ## Consequences
 
-- The scheduled synchronisation through Graph (delta queries, offboarding of
-  people who never sign in again, ADR 0025's limits) and the administration
-  page for Entra follow in the next pull request. Until then a person
-  disabled in Entra loses their running session within five minutes, and
-  cannot sign in again.
+- A person disabled or deleted in Entra loses their running session within
+  five minutes and their account at the next synchronisation.
 - The sign-in page reveals whether a domain signs in through Entra ID
   (redirect or message). Tenant prefixes are like domain names, not
   secrets; accepted.

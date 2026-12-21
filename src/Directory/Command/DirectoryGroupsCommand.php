@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Keystead\Directory\Command;
 
-use Keystead\Directory\DirectoryConnections;
-use Keystead\Directory\DirectoryGroups;
+use Keystead\Audit\Actor;
+use Keystead\Directory\DirectoryInspector;
 use Keystead\Directory\DirectoryMappings;
-use Keystead\Directory\LdapDirectory;
+use Keystead\Directory\Domain\DirectoryConnection;
 use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\TenantRepository;
@@ -27,9 +27,7 @@ final class DirectoryGroupsCommand extends Command
     public function __construct(
         private readonly TenantRepository $tenants,
         private readonly TenantContext $context,
-        private readonly DirectoryConnections $connections,
-        private readonly LdapDirectory $directory,
-        private readonly DirectoryGroups $groups,
+        private readonly DirectoryInspector $inspector,
         private readonly DirectoryMappings $mappings,
     ) {
         parent::__construct();
@@ -39,7 +37,7 @@ final class DirectoryGroupsCommand extends Command
     {
         $this
             ->addArgument('prefix', InputArgument::REQUIRED, 'Login prefix of the tenant')
-            ->addOption('search', null, InputOption::VALUE_REQUIRED, 'Only directory groups whose name contains this')
+            ->addOption('search', null, InputOption::VALUE_REQUIRED, 'Only directory groups whose name contains this (Entra ID: starts with)')
             ->addOption('user', null, InputOption::VALUE_REQUIRED, 'Preview: the groups of this sign-in name and the role and groups they give')
             ->setHelp('Reads the directory only; nothing changes.');
     }
@@ -49,14 +47,18 @@ final class DirectoryGroupsCommand extends Command
         if (null === $this->enterTenant($input, $output, $this->tenants, $this->context)) {
             return Command::FAILURE;
         }
-        $connection = $this->connections->current();
+        $connection = $this->inspector->connection();
         if (null === $connection) {
-            $output->writeln('<error>The tenant has no directory connection (keystead:directory:configure).</error>');
+            $output->writeln('<error>The tenant has no directory connection (keystead:directory:configure or keystead:entra:configure).</error>');
 
             return Command::FAILURE;
         }
         $mappings = $this->mappings->all();
-        $output->writeln(\sprintf('Groups:   %s below %s, members by %s', OutputFormatter::escape($connection->groupFilter()), OutputFormatter::escape($connection->groupBaseDn()), $connection->membershipLookup()->value));
+        if ($connection instanceof DirectoryConnection) {
+            $output->writeln(\sprintf('Groups:   %s below %s, members by %s', OutputFormatter::escape($connection->groupFilter()), OutputFormatter::escape($connection->groupBaseDn()), $connection->membershipLookup()->value));
+        } else {
+            $output->writeln(\sprintf('Groups:   Microsoft Entra ID %s (nested groups resolved by Graph)', $connection->entraTenantId()));
+        }
         $output->writeln('Mapped:');
         foreach ($mappings as $mapping) {
             $output->writeln(\sprintf('  %s  role: %s, Keystead group: %s', OutputFormatter::escape($mapping->directoryGroupName()), $mapping->role()->value ?? '–', OutputFormatter::escape($mapping->group()?->name() ?? '–')));
@@ -66,35 +68,25 @@ final class DirectoryGroupsCommand extends Command
         }
 
         try {
-            $client = $this->directory->open($connection);
-        } catch (DirectoryUnavailable $e) {
-            $output->writeln('<error>Connection failed: '.OutputFormatter::escape($e->getMessage()).'</error>');
-
-            return Command::FAILURE;
-        }
-        try {
             $username = $input->getOption('user');
             if (\is_string($username) && '' !== $username) {
-                $user = $this->directory->find($client, $connection, $username);
-                if (null === $user) {
+                $preview = $this->inspector->previewUser($username, null, Actor::cli());
+                if (null === $preview) {
                     $output->writeln('<error>No single user with that sign-in name.</error>');
 
                     return Command::FAILURE;
                 }
-                $ids = $this->groups->groupsOf($client, $connection, $user);
-                $mapped = array_filter($mappings, static fn ($m): bool => \in_array($m->directoryGroupId(), $ids, true));
-                $output->writeln(\sprintf('%s is in %d directory group(s), %d of them mapped:', OutputFormatter::escape($user->identity->username), \count($ids), \count($mapped)));
-                foreach ($mapped as $mapping) {
-                    $output->writeln('  '.OutputFormatter::escape($mapping->directoryGroupName()));
+                $output->writeln(\sprintf('%s is in %d directory group(s), %d of them mapped:', OutputFormatter::escape($preview->user->identity->username), $preview->groupCount, \count($preview->mappedGroups)));
+                foreach ($preview->mappedGroups as $name) {
+                    $output->writeln('  '.OutputFormatter::escape($name));
                 }
-                $assignment = DirectoryMappings::assignment($mappings, $ids);
-                $output->writeln(\sprintf('Role:     %s', $assignment->role->value ?? 'set in Keystead (no role mappings)'));
-                $output->writeln(\sprintf('Groups:   %d Keystead group(s) mirrored', \count($assignment->groupIds)));
+                $output->writeln(\sprintf('Role:     %s', $preview->assignment->role->value ?? 'set in Keystead (no role mappings)'));
+                $output->writeln(\sprintf('Groups:   %d Keystead group(s) mirrored', \count($preview->assignment->groupIds)));
 
                 return Command::SUCCESS;
             }
             $search = $input->getOption('search');
-            $found = $this->groups->search($client, $connection, \is_string($search) ? $search : '', 100);
+            $found = $this->inspector->searchGroups(\is_string($search) ? $search : '', 100);
             $output->writeln(\sprintf('Directory groups (%d%s):', \count($found), 100 === \count($found) ? ', first 100' : ''));
             foreach ($found as $group) {
                 $output->writeln(\sprintf('  %s  <comment>%s</comment>', OutputFormatter::escape($group->name), OutputFormatter::escape($group->dn)));
@@ -105,8 +97,6 @@ final class DirectoryGroupsCommand extends Command
             $output->writeln('<error>'.OutputFormatter::escape($e->getMessage()).'</error>');
 
             return Command::FAILURE;
-        } finally {
-            $client->close();
         }
     }
 }

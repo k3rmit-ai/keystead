@@ -86,6 +86,9 @@ whether the directory allows the account to sign in; it creates nothing.
   refused and recorded as `directory.account_conflict`; rename or remove the
   local account to resolve it.
 
+Microsoft Entra ID uses the same mappings, page and synchronisation; see
+[entra.md](entra.md).
+
 ## Administration page
 
 Tenant administrators find the directory under **Administration →

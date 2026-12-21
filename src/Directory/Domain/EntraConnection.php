@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'entra_connections')]
 #[ORM\UniqueConstraint(name: 'uniq_entra_connections_tenant', columns: ['tenant_id'])]
-class EntraConnection implements TenantOwned
+class EntraConnection implements TenantOwned, SynchronisedDirectory
 {
     public const int MAX_PEM_LENGTH = 65536;
     /** Warn this long before the certificate or secret expires. */

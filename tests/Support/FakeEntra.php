@@ -36,9 +36,17 @@ final class FakeEntra implements HttpClientInterface
     private static array $tokenHeader = [];
     /** @var array<string, bool> object id => accountEnabled */
     private static array $users = [];
-    /** @var array<string, list<string>> object id => group ids */
+    /** @var array<string, list<string>> object id => group ids (transitive) */
     private static array $groups = [];
+    /** @var array<string, array{string, string}> object id => [user principal name, display name] */
+    private static array $profiles = [];
+    /** @var array<string, string> group id => display name */
+    private static array $groupNames = [];
+    /** Users per page of the user list (to exercise paging). */
+    public const int PAGE_SIZE = 2;
     private static bool $down = false;
+    /** Answers like an app with only User.ReadBasic.All (no accountEnabled). */
+    private static bool $basicPermissions = false;
     /** @var list<string> requested URLs */
     public static array $requests = [];
 
@@ -56,7 +64,10 @@ final class FakeEntra implements HttpClientInterface
         self::$tokenHeader = [];
         self::$users = [];
         self::$groups = [];
+        self::$profiles = [];
+        self::$groupNames = [];
         self::$down = false;
+        self::$basicPermissions = false;
         self::$requests = [];
     }
 
@@ -77,15 +88,26 @@ final class FakeEntra implements HttpClientInterface
     /**
      * @param list<string> $groups
      */
-    public static function user(string $objectId, bool $enabled = true, array $groups = []): void
+    public static function user(string $objectId, bool $enabled = true, array $groups = [], ?string $upn = null, ?string $name = null): void
     {
         self::$users[$objectId] = $enabled;
         self::$groups[$objectId] = $groups;
+        self::$profiles[$objectId] = [$upn ?? self::$profiles[$objectId][0] ?? $objectId.'@contoso.test', $name ?? self::$profiles[$objectId][1] ?? 'User '.substr($objectId, -4)];
+    }
+
+    public static function group(string $groupId, string $name): void
+    {
+        self::$groupNames[$groupId] = $name;
     }
 
     public static function removeUser(string $objectId): void
     {
-        unset(self::$users[$objectId], self::$groups[$objectId]);
+        unset(self::$users[$objectId], self::$groups[$objectId], self::$profiles[$objectId]);
+    }
+
+    public static function basicPermissions(bool $basic = true): void
+    {
+        self::$basicPermissions = $basic;
     }
 
     public static function down(bool $down = true): void
@@ -135,14 +157,70 @@ final class FakeEntra implements HttpClientInterface
         if (1 === preg_match('#^/v1\.0/users/([0-9a-f-]{36})/getMemberGroups$#', $path, $m)) {
             return isset(self::$users[$m[1]]) ? self::json(['value' => self::$groups[$m[1]] ?? []]) : self::json(['error' => ['code' => 'Request_ResourceNotFound']], 404);
         }
-        if (1 === preg_match('#^/v1\.0/users/([0-9a-f-]{36})$#', $path, $m)) {
-            return isset(self::$users[$m[1]]) ? self::json(['id' => $m[1], 'accountEnabled' => self::$users[$m[1]]]) : self::json(['error' => ['code' => 'Request_ResourceNotFound']], 404);
+        parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
+        if (1 === preg_match('#^/v1\.0/users/([^/]+)$#', $path, $m)) {
+            $key = rawurldecode($m[1]);
+            foreach (array_keys(self::$users) as $id) {
+                if ($id === $key || 0 === strcasecmp(self::$profiles[$id][0] ?? '', $key)) {
+                    return self::json(self::userJson($id));
+                }
+            }
+
+            return self::json(['error' => ['code' => 'Request_ResourceNotFound']], 404);
         }
         if ('/v1.0/users' === $path) {
-            return self::json(['value' => array_map(static fn (string $id): array => ['id' => $id], array_keys(self::$users))]);
+            $ids = array_keys(self::$users);
+            $offset = is_numeric($query['$skiptoken'] ?? null) ? (int) $query['$skiptoken'] : 0;
+            $page = ['value' => array_map(self::userJson(...), \array_slice($ids, $offset, self::PAGE_SIZE))];
+            if ($offset + self::PAGE_SIZE < \count($ids)) {
+                $page['@odata.nextLink'] = 'https://graph.microsoft.com/v1.0/users?$skiptoken='.($offset + self::PAGE_SIZE);
+            }
+
+            return self::json($page);
+        }
+        if (1 === preg_match('#^/v1\.0/groups/([0-9a-f-]{36})/transitiveMembers/microsoft\.graph\.user$#', $path, $m)) {
+            if (!isset(self::$groupNames[$m[1]])) {
+                return self::json(['error' => ['code' => 'Request_ResourceNotFound']], 404);
+            }
+            $members = array_keys(array_filter(self::$groups, static fn (array $groups): bool => \in_array($m[1], $groups, true)));
+
+            return self::json(['value' => array_map(static fn (string $id): array => ['id' => $id], $members)]);
+        }
+        if (1 === preg_match('#^/v1\.0/groups/([0-9a-f-]{36})$#', $path, $m)) {
+            return isset(self::$groupNames[$m[1]]) ? self::json(['id' => $m[1], 'displayName' => self::$groupNames[$m[1]]]) : self::json(['error' => ['code' => 'Request_ResourceNotFound']], 404);
+        }
+        if ('/v1.0/groups' === $path) {
+            $filter = \is_string($query['$filter'] ?? null) ? $query['$filter'] : '';
+            $matches = array_filter(self::$groupNames, static function (string $name) use ($filter): bool {
+                if (1 === preg_match("/^startswith\\(displayName,'(.*)'\\)$/", $filter, $f)) {
+                    return str_starts_with(strtolower($name), strtolower(str_replace("''", "'", $f[1])));
+                }
+                if (1 === preg_match("/^displayName eq '(.*)'$/", $filter, $f)) {
+                    return $name === str_replace("''", "'", $f[1]);
+                }
+
+                return '' === $filter;
+            });
+
+            return self::json(['value' => array_map(static fn (string $id, string $name): array => ['id' => $id, 'displayName' => $name], array_keys($matches), $matches)]);
         }
 
         return self::json(['error' => 'not_found'], 404);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function userJson(string $id): array
+    {
+        [$upn, $name] = self::$profiles[$id] ?? [$id, $id];
+
+        $user = ['id' => $id, 'userPrincipalName' => $upn, 'displayName' => $name, 'mail' => $upn, 'accountEnabled' => self::$users[$id] ?? false];
+        if (self::$basicPermissions) {
+            unset($user['accountEnabled']);
+        }
+
+        return $user;
     }
 
     /**

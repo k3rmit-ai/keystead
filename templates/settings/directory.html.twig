@@ -14,11 +14,20 @@
         <p>{{ 'settings.directory.none'|trans }}</p>
         <p class="hint">{{ 'settings.directory.none_hint'|trans({prefix: tenant.prefix.value}) }}</p>
     {% else %}
-        {% set uses = tenant.signInPolicy.source.value == connection.type.value %}
-
         <section aria-labelledby="directory-connection">
             <h2 id="directory-connection">{{ 'settings.directory.connection'|trans }}</h2>
-            {% if not uses %}<p class="flash flash-warn">{{ 'settings.directory.not_in_use'|trans }}</p>{% endif %}
+            {% if not in_use %}<p class="flash flash-warn">{{ 'settings.directory.not_in_use'|trans }}</p>{% endif %}
+            {% if kind == 'entra' %}
+                {% if expires_soon %}<p class="flash flash-warn" role="alert">{{ 'settings.directory.entra_expires_soon'|trans({date: connection.credentialExpiresAt|date('Y-m-d')}) }}</p>{% endif %}
+                <dl class="details">
+                    <dt>{{ 'settings.directory.type'|trans }}</dt><dd>{{ 'settings.sign_in.source_entra'|trans }}</dd>
+                    <dt>{{ 'settings.directory.entra_tenant'|trans }}</dt><dd><code>{{ connection.entraTenantId }}</code></dd>
+                    <dt>{{ 'settings.directory.entra_client'|trans }}</dt><dd><code>{{ connection.clientId }}</code></dd>
+                    <dt>{{ 'settings.directory.entra_cloud'|trans }}</dt><dd>{{ ('settings.directory.cloud_' ~ connection.cloud.value)|trans }}</dd>
+                    <dt>{{ 'settings.directory.entra_credential'|trans }}</dt><dd>{{ ('settings.directory.credential_' ~ connection.credentialType.value)|trans }}{% if connection.credentialExpiresAt %} · {{ 'settings.directory.expires'|trans({date: connection.credentialExpiresAt|date('Y-m-d')}) }}{% endif %}</dd>
+                    <dt>{{ 'settings.directory.departure_limit'|trans }}</dt><dd>{{ 'settings.directory.departure_limit_value'|trans({percent: connection.maxDeparturePercent}) }}</dd>
+                </dl>
+            {% else %}
             <dl class="details">
                 <dt>{{ 'settings.directory.type'|trans }}</dt><dd>{{ ('settings.sign_in.source_' ~ connection.type.value)|trans }}</dd>
                 <dt>{{ 'settings.directory.servers'|trans }}</dt><dd>{{ connection.hosts|join(', ') }} ({{ connection.transport.value == 'ldaps' ? 'LDAPS' : 'StartTLS' }})</dd>
@@ -28,29 +37,32 @@
                 <dt>{{ 'settings.directory.groups'|trans }}</dt><dd><code>{{ connection.groupFilter }}</code> {{ 'settings.directory.below'|trans }} <code>{{ connection.groupBaseDn }}</code> · {{ ('settings.directory.lookup_' ~ connection.membershipLookup.value)|trans }}</dd>
                 <dt>{{ 'settings.directory.departure_limit'|trans }}</dt><dd>{{ 'settings.directory.departure_limit_value'|trans({percent: connection.maxDeparturePercent}) }}</dd>
             </dl>
-            <p class="hint">{{ 'settings.directory.connection_hint'|trans }}</p>
+            {% endif %}
+            <p class="hint">{{ (kind == 'entra' ? 'settings.directory.connection_hint_entra' : 'settings.directory.connection_hint')|trans }}</p>
             <form method="post" data-turbo="false" class="inline-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
                 <button type="submit" name="action" value="test">{{ 'settings.directory.test'|trans }}</button>
             </form>
-            {% if tested is defined %}<p class="flash flash-success" role="status">{{ 'settings.directory.tested'|trans({server: tested}) }}</p>{% endif %}
+            {% if tested is defined %}<p class="flash flash-success" role="status">{{ (kind == 'entra' ? 'settings.directory.tested_entra' : 'settings.directory.tested')|trans({server: tested}) }}</p>{% endif %}
         </section>
 
         <section aria-labelledby="directory-test-user">
             <h2 id="directory-test-user">{{ 'settings.directory.test_user'|trans }}</h2>
-            <p class="hint">{{ 'settings.directory.test_user_hint'|trans }}</p>
+            <p class="hint">{{ (kind == 'entra' ? 'settings.directory.test_user_hint_entra' : 'settings.directory.test_user_hint')|trans }}</p>
             <form method="post" data-turbo="false" class="item-form" autocomplete="off">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
                 <p>
-                    <label for="test-username">{{ 'settings.directory.username'|trans }}</label>
+                    <label for="test-username">{{ (kind == 'entra' ? 'settings.directory.username_entra' : 'settings.directory.username')|trans }}</label>
                     <input id="test-username" name="username" required maxlength="256" value="{{ username|default('') }}" spellcheck="false" autocapitalize="off">
                 </p>
+{% if kind != 'entra' %}
                 <p>
                     <label for="test-password">{{ 'settings.directory.password'|trans }}</label>
                     <input id="test-password" name="password" type="password" autocomplete="new-password" aria-describedby="test-password-hint">
                     <span class="hint" id="test-password-hint">{{ 'settings.directory.password_hint'|trans }}</span>
                 </p>
                 {% include 'settings/_step_up.html.twig' with {id: 'test-code', optional: true} %}
+                {% endif %}
                 <p><button type="submit" name="action" value="test_user">{{ 'settings.directory.test_user_submit'|trans }}</button></p>
             </form>
             {% if preview is defined %}

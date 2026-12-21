@@ -7,9 +7,10 @@ namespace Keystead\Admin\Http;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\ActorType;
-use Keystead\Directory\DirectoryConnections;
 use Keystead\Directory\DirectoryInspector;
 use Keystead\Directory\DirectoryMappings;
+use Keystead\Directory\Domain\DirectoryConnection;
+use Keystead\Directory\Domain\EntraConnection;
 use Keystead\Directory\Sync\DirectorySync;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
@@ -20,6 +21,7 @@ use Keystead\Identity\Security\StepUp;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\TenantRepository;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,7 +33,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * The tenant's directory for its administrators (ADR 0025): connection
+ * The tenant's directory for its administrators (ADR 0025, 0026), Active
+ * Directory, LDAP or Microsoft Entra ID: connection
  * (read-only), connection test, test sign-in with a preview of role and
  * groups, group mappings and the synchronisation.
  *
@@ -53,7 +56,7 @@ final class DirectorySettingsController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly TenantRepository $tenants,
         private readonly TenantContext $context,
-        private readonly DirectoryConnections $connections,
+        private readonly ClockInterface $clock,
         private readonly DirectoryInspector $inspector,
         private readonly DirectoryMappings $mappings,
         private readonly DirectorySync $sync,
@@ -78,7 +81,7 @@ final class DirectorySettingsController extends AbstractController
     {
         [$account, $admin] = $this->administrator();
         $action = self::field($request, 'action', 32);
-        if (!\in_array($action, self::ACTIONS, true) || null === $this->connections->current()) {
+        if (!\in_array($action, self::ACTIONS, true) || null === $this->inspector->connection()) {
             return $this->page($request, $account, ['error' => 'settings.directory.error.action'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         $token = $request->request->get('_csrf_token');
@@ -124,7 +127,11 @@ final class DirectorySettingsController extends AbstractController
     private function testUser(Request $request, AuthenticatedAccount $account, #[\SensitiveParameter] ?string $password, Actor $actor): Response
     {
         $username = self::field($request, 'username', 256);
-        $preview = $this->inspector->previewUser($username, $password, $actor);
+        try {
+            $preview = $this->inspector->previewUser($username, $password, $actor);
+        } catch (\InvalidArgumentException) {
+            return $this->page($request, $account, ['username' => $username, 'error' => 'settings.directory.error.entra_password'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
         if (null === $preview) {
             return $this->page($request, $account, ['username' => $username, 'error' => 'settings.directory.error.no_user'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -217,9 +224,18 @@ final class DirectorySettingsController extends AbstractController
         if (!$tenant instanceof Tenant) {
             throw $this->createAccessDeniedException();
         }
+        $connection = $this->inspector->connection();
+        $kind = $connection instanceof EntraConnection ? 'entra' : 'ldap';
         $response = $this->render('settings/directory.html.twig', $parameters + [
             'tenant' => $tenant,
-            'connection' => $this->connections->current(),
+            'connection' => $connection,
+            'kind' => $kind,
+            'in_use' => match (true) {
+                $connection instanceof EntraConnection => 'entra' === $tenant->signInPolicy()->source->value,
+                $connection instanceof DirectoryConnection => $connection->type() === $tenant->signInPolicy()->source,
+                default => false,
+            },
+            'expires_soon' => $connection instanceof EntraConnection && $connection->credentialExpiresSoon($this->clock->now()),
             'mappings' => $this->mappings->all(),
             'roles' => TenantRole::cases(),
             'error' => null,

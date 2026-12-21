@@ -74,7 +74,7 @@ final readonly class IdTokenValidator
             'token_not_yet_valid' => !isset($claims['nbf']) || (\is_int($claims['nbf']) && $claims['nbf'] - self::LEEWAY_SECONDS <= $now),
             'token_issued_at' => \is_int($claims['iat'] ?? null) && $claims['iat'] - self::LEEWAY_SECONDS <= $now,
             'token_nonce' => \is_string($claims['nonce'] ?? null) && hash_equals($nonce, $claims['nonce']),
-            'token_object_id' => \is_string($claims['oid'] ?? null) && 1 === preg_match(self::GUID, $claims['oid']),
+            'token_object_id' => \is_string($claims['oid'] ?? null) && 1 === preg_match(self::GUID, strtolower($claims['oid'])),
         ];
         foreach ($checks as $reason => $ok) {
             if (!$ok) {

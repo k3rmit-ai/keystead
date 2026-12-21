@@ -22,7 +22,7 @@ use Psr\Container\ContainerInterface;
  *   docker compose --profile directory up -d openldap samba
  *   docker compose run --rm -e KEYSTEAD_TEST_DIRECTORIES=/app/var/directory-tls php vendor/bin/phpunit --group directory
  *
- * In CI: tools/ci/directory-tests.sh.
+ * In CI: tools/directory/start.sh (host ports, see the Tests job).
  * Tests using them are skipped unless KEYSTEAD_TEST_DIRECTORIES points at
  * the folder with the test certificates.
  */

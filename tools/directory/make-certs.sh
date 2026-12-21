@@ -27,7 +27,7 @@ make_server() {
 basicConstraints=CA:FALSE
 keyUsage=digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:$name,DNS:localhost,IP:127.0.0.1
+subjectAltName=DNS:$name,DNS:localhost,IP:127.0.0.1,IP:127.0.0.2
 EXT
     openssl req -newkey rsa:3072 -nodes -subj "/CN=$name" -keyout "$name.key" -out "$name.csr" 2>/dev/null
     openssl x509 -req -in "$name.csr" -CA "$ca.crt" -CAkey "$ca.key" -CAcreateserial -days 30 \

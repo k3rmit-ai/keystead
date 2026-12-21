@@ -83,8 +83,9 @@ first sign-in, and integration tests against Samba AD and OpenLDAP.
   password from a prompt or standard input), `keystead:directory:test`
   (connection, user lookup, optional password check; creates nothing).
 - **Tests:** own test images (Debian slapd, Debian Samba AD DC) with two
-  separate test CAs; the CI job "Directory" runs the `directory` group
-  against both. The Samba image stores NT ACLs in a user xattr so it runs
+  separate test CAs; the CI test job starts both (`tools/directory/start.sh`)
+  and runs the `directory` group with the rest, and once more with
+  `--fail-on-skipped` so the tests cannot silently drop out. The Samba image stores NT ACLs in a user xattr so it runs
   unprivileged.
 
 ## Consequences

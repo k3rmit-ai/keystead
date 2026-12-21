@@ -446,3 +446,85 @@ settings:
       gone: The tenant no longer exists.
       code_invalid: The code is not valid. Enter the current code from your authenticator app.
       code_throttled: Too many attempts. Please wait a minute.
+import:
+  title: Import
+  button: Import
+  back: "Back to {folder}"
+  intro: "Import a KeePass or Bitwarden export into “{folder}”. You see a preview first; nothing is saved before you confirm."
+  hint:
+    limits: "Up to {megabytes} MiB and {entries} entries per file."
+    unencrypted: Export without encryption (KeePass XML or CSV, Bitwarden JSON or CSV). Keystead never asks for an export password.
+    delete: The file is read and deleted on the server at once. Delete your copy of the export securely afterwards.
+  format:
+    label: Format
+    keepass_xml: KeePass XML (2.x), also KeePassXC
+    keepass_csv: KeePass or KeePassXC CSV
+    bitwarden_json: Bitwarden JSON (unencrypted)
+    bitwarden_csv: Bitwarden CSV
+  file: Export file
+  keep_folders: Keep the folder structure (creates subfolders)
+  keep_folders_needs_manage: Creating subfolders needs the permission to manage this folder; all entries are imported directly into it.
+  preview: Show preview
+  preview_title: Import preview
+  again: Choose another file
+  summary: "{items, plural, one {# entry} other {# entries}} and {folders, plural, =0 {no new folders} one {# new folder} other {# new folders}} from {format}, into “{target}”."
+  flat: All entries go directly into this folder.
+  skipped:
+    title: "Not imported:"
+    attachments: "{count, plural, one {# attachment} other {# attachments}}"
+    history: "{count, plural, one {# old version} other {# old versions}} (entry history)"
+    recycle_bin: "{count, plural, one {# entry} other {# entries}} in the recycle bin"
+    trash: "{count, plural, one {# deleted item} other {# deleted items}}"
+    passkeys: "{count, plural, one {# passkey} other {# passkeys}}"
+    linked_fields: "{count, plural, one {# linked field} other {# linked fields}}"
+  blocked: "{count, plural, one {# entry cannot} other {# entries cannot}} be imported. Nothing is imported until the file is corrected:"
+  warnings: "{count, plural, one {# adjustment} other {# adjustments}}, see the table. Check them before you confirm."
+  entry: "Entry {number}"
+  table:
+    caption: "{shown} of {total} entries. Secret values are not shown."
+    folder: Folder
+    title: Title
+    username: User name
+    url: URL
+    fields: Secret fields
+    notes: Remarks
+    note: Note
+  warning:
+    line_breaks: Line breaks replaced by spaces.
+    title_derived: Title was missing and has been derived.
+    url_scheme_added: "https:// added to the URL."
+    url_kept_as_field: The URL cannot be linked; it is kept as a secret field.
+    url_with_credentials: The URL contains credentials; it is kept as a secret field.
+    tags_dropped: Tags beyond 20, or longer than 50 characters, are left out.
+  error:
+    title_too_long: The title is longer than 190 characters.
+    username_too_long: The user name is longer than 256 characters.
+    folder_name_too_long: A folder name is longer than 190 characters.
+    too_deep: The folders nest too deeply.
+    too_many_fields: More than 50 secret fields.
+    value_too_large: A value is larger than 64 KiB.
+    invalid: The entry is invalid.
+    format: Choose a format.
+    no_file: Choose a file.
+    throttled: Too many imports in a short time. Wait a few minutes.
+    expired: The preview has expired or was already used. Upload the file again.
+    blocked: The import cannot run. Upload the corrected file again.
+    denied: You may no longer import into this folder.
+    busy: Another import is running in this tenant. Try again in a moment.
+    failed: The import failed; nothing was imported. Try again or contact your administrator.
+    gone: The folder no longer exists.
+  unreadable:
+    not_utf8: The file is not UTF-8 encoded.
+    too_large: "The file is larger than {megabytes} MiB."
+    empty: The file contains no entries.
+    too_many: "The file contains more than {entries} entries. Split it and import the parts one by one."
+    malformed: The file is damaged or not in the chosen format.
+    doctype: The XML file contains a document type declaration, which is not accepted.
+    wrong_format: The file is not in the chosen format.
+    encrypted: The export is encrypted. Export again without encryption.
+    columns: The CSV file lacks the expected column headings for the chosen format.
+  confirm: "Import {count, plural, one {# entry} other {# entries}}"
+  cancel: Discard
+  expires: "The preview stays valid for {minutes} minutes."
+  cancelled: The import was discarded.
+  done: "{items, plural, one {# entry} other {# entries}} imported{folders, plural, =0 {} one {, # folder created} other {, # folders created}}."

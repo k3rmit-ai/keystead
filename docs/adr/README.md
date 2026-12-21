@@ -32,3 +32,4 @@ that supersedes the old one.
 | [0024](0024-directory-sign-in.md) | Sign-in through Active Directory and LDAP | Accepted (AD beta) |
 | [0025](0025-directory-groups-and-sync.md) | Directory groups, roles and synchronisation | Accepted (AD beta) |
 | [0026](0026-entra-id-sign-in.md) | Sign-in with Microsoft Entra ID | Accepted (beta) |
+| [0027](0027-import.md) | Importing KeePass and Bitwarden exports | Accepted |

@@ -17,6 +17,9 @@ parameters:
     env(KEYSTEAD_DEPLOYMENT): 'vm'
     # Root key file (docs/ops/keys.md). Docker images set /run/secrets/root_key.
     env(KEYSTEAD_ROOT_KEY_FILE): '/etc/keystead/root.key'
+    # Previewed imports awaiting confirmation, as ciphertext (ADR 0027). Keep
+    # it on tmpfs: /tmp is one in Docker; on a VM use PrivateTmp or a tmpfs.
+    env(KEYSTEAD_IMPORT_STAGING_DIR): '/tmp/keystead-import'
     # How long a retiring tenant key is kept after a rotation (seconds); longer
     # than any request or background job may hold a key.
     keystead.key_rotation_grace_seconds: 300
@@ -90,6 +93,13 @@ services:
         factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
         arguments:
             - { timeout: 10, max_duration: 20, max_redirects: 0, headers: { User-Agent: 'Keystead' } }
+
+    keystead.import_staging:
+        class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+        arguments:
+            $namespace: 'staging'
+            $defaultLifetime: 900
+            $directory: '%env(KEYSTEAD_IMPORT_STAGING_DIR)%'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

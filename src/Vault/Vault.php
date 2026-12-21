@@ -29,6 +29,7 @@ use Keystead\Vault\Crypto\ItemShares;
 use Keystead\Vault\Crypto\ResealOutcome;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\FolderAclEntry;
+use Keystead\Vault\Domain\ImportedItem;
 use Keystead\Vault\Domain\Item;
 use Keystead\Vault\Domain\ItemAclEntry;
 use Keystead\Vault\Domain\ItemField;
@@ -314,6 +315,89 @@ final readonly class Vault
         });
 
         return $item ?? $this->deniedFolder($folder, $author, 'create_item');
+    }
+
+    /**
+     * Creates the items of an import below $target in one transaction: all
+     * of them or none. Folder paths become new subfolders (never merged
+     * into existing ones, so no foreign ACL decides where items land);
+     * that needs manage on the target, items alone need write.
+     *
+     * Audited like single creations, plus one vault.imported event with
+     * $summary (counts and format only, never names).
+     *
+     * @param list<ImportedItem>                  $items
+     * @param array<string, string|int|bool|null> $summary
+     *
+     * @return array{items: int, folders: int}
+     *
+     * @throws NoAccess
+     * @throws RuleViolation for a target that no longer exists or paths too deep
+     */
+    public function import(Folder $target, array $items, TenantUser $author, array $summary): array
+    {
+        $this->assertSameTenant($author);
+        $this->assertSameTenant($target);
+        $height = max([0, ...array_map(static fn (ImportedItem $item): int => \count($item->path), $items)]);
+        $needed = $height > 0 ? Permission::Manage : Permission::Write;
+        if (!$this->allows($author, $this->paths->forFolder($target), $needed)) {
+            $this->deniedFolder($target, $author, 'import');
+        }
+
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($target, $items, $author, $summary, $height, $needed): array|string {
+            $this->lockFolderTree();
+            if (null === $this->entityManager->find(Folder::class, $target->id())) {
+                return 'gone';
+            }
+            if (!$this->allows($author, $this->paths->forFolder($target), $needed)) {
+                return 'denied';
+            }
+            if ($this->depthOf($target) + $height > self::MAX_DEPTH) {
+                return 'too_deep';
+            }
+            $actor = $this->actor($author);
+            $now = $this->clock->now();
+            /** @var array<string, Folder> $folders path (names joined by "\0") => folder */
+            $folders = [];
+            $created = 0;
+            foreach ($items as $index => $imported) {
+                $folder = $target;
+                $key = '';
+                foreach ($imported->path as $name) {
+                    $key .= "\0".$name;
+                    if (!isset($folders[$key])) {
+                        $folders[$key] = new Folder($this->context->current(), $name, $folder, null, $now);
+                        $this->entityManager->persist($folders[$key]);
+                        // Flushed at once: the key shares below read the folder chain.
+                        $this->entityManager->flush();
+                        $this->trail->recordTenantEvent('folder.created', $actor, ['parent' => $folder->id(), 'import' => true], 'folder', $folders[$key]->id());
+                    }
+                    $folder = $folders[$key];
+                }
+                $item = new Item($this->context->current(), $folder, $imported->type, $imported->metadata, $now);
+                $this->entityManager->persist($item);
+                $dataKey = SymmetricKey::generate();
+                $this->writeVersion($item, $dataKey, $imported->secrets, $author);
+                $this->shares->sealNew($item, $dataKey);
+                $this->trail->recordTenantEvent('item.created', $actor, ['type' => $imported->type->value, 'folder' => $folder->id(), 'import' => true], 'item', $item->id());
+                ++$created;
+                if (0 === $index % 50) {
+                    $this->entityManager->flush();
+                }
+            }
+            $this->entityManager->flush();
+            $result = ['items' => $created, 'folders' => \count($folders)];
+            $this->trail->recordTenantEvent('vault.imported', $actor, [...$summary, ...$result], 'folder', $target->id());
+
+            return $result;
+        });
+
+        return match ($outcome) {
+            'gone' => throw new RuleViolation(RuleViolation::GONE, 'The target folder no longer exists.'),
+            'too_deep' => throw new RuleViolation(RuleViolation::TOO_DEEP, \sprintf('Folders nest at most %d levels deep.', self::MAX_DEPTH)),
+            'denied' => $this->deniedFolder($target, $author, 'import'),
+            default => $outcome,
+        };
     }
 
     /**

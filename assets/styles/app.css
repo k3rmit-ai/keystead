@@ -133,6 +133,12 @@ fieldset label { display: inline-flex; gap: 0.3rem; align-items: center; margin-
 table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
 th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
 th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+/* Import preview: wide tables scroll instead of squeezing. */
+.table-scroll { overflow-x: auto; }
+.import-preview caption { text-align: left; color: var(--muted); padding: 0.5rem 0; }
+.import-preview th, .import-preview td { overflow-wrap: break-word; }
+.import-preview .row-error td { background: var(--error-bg); }
+.import-errors { margin: 0.5rem 0 0; }
 .badge, .tag {
     display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 999px;
     border: 1px solid var(--border); color: var(--muted); margin-left: 0.35rem;

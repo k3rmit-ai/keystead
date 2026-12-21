@@ -446,3 +446,85 @@ settings:
       gone: Den Mandanten gibt es nicht mehr.
       code_invalid: Der Code ist ungültig. Geben Sie den aktuellen Code aus Ihrer Authenticator-App ein.
       code_throttled: Zu viele Versuche. Bitte eine Minute warten.
+import:
+  title: Import
+  button: Importieren
+  back: "Zurück zu {folder}"
+  intro: "Importieren Sie einen KeePass- oder Bitwarden-Export nach „{folder}“. Sie sehen zuerst eine Vorschau; gespeichert wird erst, wenn Sie bestätigen."
+  hint:
+    limits: "Bis zu {megabytes} MiB und {entries} Einträge pro Datei."
+    unencrypted: Exportieren Sie ohne Verschlüsselung (KeePass XML oder CSV, Bitwarden JSON oder CSV). Keystead fragt nie nach einem Export-Passwort.
+    delete: Die Datei wird auf dem Server sofort gelesen und gelöscht. Löschen Sie Ihre Kopie des Exports danach sicher.
+  format:
+    label: Format
+    keepass_xml: KeePass XML (2.x), auch KeePassXC
+    keepass_csv: KeePass- oder KeePassXC-CSV
+    bitwarden_json: Bitwarden JSON (unverschlüsselt)
+    bitwarden_csv: Bitwarden CSV
+  file: Exportdatei
+  keep_folders: Ordnerstruktur übernehmen (legt Unterordner an)
+  keep_folders_needs_manage: Unterordner anlegen erfordert das Recht, diesen Ordner zu verwalten; alle Einträge werden direkt in ihn importiert.
+  preview: Vorschau anzeigen
+  preview_title: Import-Vorschau
+  again: Andere Datei wählen
+  summary: "{items, plural, one {# Eintrag} other {# Einträge}} und {folders, plural, =0 {keine neuen Ordner} one {# neuer Ordner} other {# neue Ordner}} aus {format}, nach „{target}“."
+  flat: Alle Einträge kommen direkt in diesen Ordner.
+  skipped:
+    title: "Nicht importiert:"
+    attachments: "{count, plural, one {# Anhang} other {# Anhänge}}"
+    history: "{count, plural, one {# ältere Version} other {# ältere Versionen}} (Eintragsverlauf)"
+    recycle_bin: "{count, plural, one {# Eintrag} other {# Einträge}} im Papierkorb"
+    trash: "{count, plural, one {# gelöschter Eintrag} other {# gelöschte Einträge}}"
+    passkeys: "{count, plural, one {# Passkey} other {# Passkeys}}"
+    linked_fields: "{count, plural, one {# verknüpftes Feld} other {# verknüpfte Felder}}"
+  blocked: "{count, plural, one {# Eintrag lässt} other {# Einträge lassen}} sich nicht importieren. Nichts wird importiert, bis die Datei korrigiert ist:"
+  warnings: "{count, plural, one {# Anpassung} other {# Anpassungen}}, siehe Tabelle. Prüfen Sie sie vor dem Bestätigen."
+  entry: "Eintrag {number}"
+  table:
+    caption: "{shown} von {total} Einträgen. Geheime Werte werden nicht angezeigt."
+    folder: Ordner
+    title: Titel
+    username: Benutzername
+    url: URL
+    fields: Geheime Felder
+    notes: Hinweise
+    note: Notiz
+  warning:
+    line_breaks: Zeilenumbrüche durch Leerzeichen ersetzt.
+    title_derived: Der Titel fehlte und wurde abgeleitet.
+    url_scheme_added: "https:// zur URL ergänzt."
+    url_kept_as_field: Die URL lässt sich nicht verlinken; sie bleibt als geheimes Feld erhalten.
+    url_with_credentials: Die URL enthält Zugangsdaten; sie bleibt als geheimes Feld erhalten.
+    tags_dropped: Tags über 20 oder länger als 50 Zeichen werden weggelassen.
+  error:
+    title_too_long: Der Titel ist länger als 190 Zeichen.
+    username_too_long: Der Benutzername ist länger als 256 Zeichen.
+    folder_name_too_long: Ein Ordnername ist länger als 190 Zeichen.
+    too_deep: Die Ordner sind zu tief verschachtelt.
+    too_many_fields: Mehr als 50 geheime Felder.
+    value_too_large: Ein Wert ist größer als 64 KiB.
+    invalid: Der Eintrag ist ungültig.
+    format: Wählen Sie ein Format.
+    no_file: Wählen Sie eine Datei.
+    throttled: Zu viele Importe in kurzer Zeit. Warten Sie einige Minuten.
+    expired: Die Vorschau ist abgelaufen oder wurde schon verwendet. Laden Sie die Datei erneut hoch.
+    blocked: Der Import kann nicht laufen. Laden Sie die korrigierte Datei erneut hoch.
+    denied: Sie dürfen nicht mehr in diesen Ordner importieren.
+    busy: In diesem Mandanten läuft gerade ein anderer Import. Versuchen Sie es gleich noch einmal.
+    failed: Der Import ist fehlgeschlagen; es wurde nichts importiert. Versuchen Sie es erneut oder wenden Sie sich an Ihre Administration.
+    gone: Der Ordner existiert nicht mehr.
+  unreadable:
+    not_utf8: Die Datei ist nicht UTF-8-kodiert.
+    too_large: "Die Datei ist größer als {megabytes} MiB."
+    empty: Die Datei enthält keine Einträge.
+    too_many: "Die Datei enthält mehr als {entries} Einträge. Teilen Sie sie auf und importieren Sie die Teile nacheinander."
+    malformed: Die Datei ist beschädigt oder nicht im gewählten Format.
+    doctype: Die XML-Datei enthält eine Dokumenttyp-Deklaration; das wird nicht akzeptiert.
+    wrong_format: Die Datei ist nicht im gewählten Format.
+    encrypted: Der Export ist verschlüsselt. Exportieren Sie erneut ohne Verschlüsselung.
+    columns: Der CSV-Datei fehlen die für das gewählte Format erwarteten Spaltenüberschriften.
+  confirm: "{count, plural, one {# Eintrag} other {# Einträge}} importieren"
+  cancel: Verwerfen
+  expires: "Die Vorschau bleibt {minutes} Minuten gültig."
+  cancelled: Der Import wurde verworfen.
+  done: "{items, plural, one {# Eintrag} other {# Einträge}} importiert{folders, plural, =0 {} one {, # Ordner angelegt} other {, # Ordner angelegt}}."

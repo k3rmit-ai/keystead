@@ -39,6 +39,7 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 - [Installing on a Linux VM](docs/ops/install-vm.md) and [upgrading from 0.1 to 0.2](docs/ops/upgrade-0.2.md)
 - [Running with Docker](docs/ops/docker.md)
 - [Database](docs/ops/database.md), [tenants](docs/ops/tenants.md), [keys](docs/ops/keys.md), [accounts](docs/ops/accounts.md) and [audit log](docs/ops/audit.md)
+- [Importing from KeePass and Bitwarden](docs/ops/import.md)
 - [Release signing](docs/ops/signing.md) and [release keys](docs/security/release-keys.md)
 - [Architecture decision records](docs/adr/)
 - [Security policy](SECURITY.md)

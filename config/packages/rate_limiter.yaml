@@ -42,6 +42,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Import uploads per user (each one parses a file of up to 5 MiB).
+        keystead_import:
+            policy: sliding_window
+            limit: 10
+            interval: '15 minutes'
 
 when@test:
     framework:

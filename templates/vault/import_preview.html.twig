@@ -1,0 +1,87 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% block title %}{{ 'import.preview_title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {% set folder_name = folder.personalRoot ? 'vault.folder.personal'|trans : folder.name %}
+    <p><a href="{{ path('vault_import', {id: folder.id}) }}">{{ 'import.again'|trans }}</a></p>
+    <h1>{{ 'import.preview_title'|trans }}</h1>
+
+    <p>{{ 'import.summary'|trans({items: plan.entries|length, folders: plan.folders, target: folder_name, format: ('import.format.' ~ format.value)|trans}) }}</p>
+    {% if not keep_folders %}<p class="muted">{{ 'import.flat'|trans }}</p>{% endif %}
+
+    {% if plan.skipped is not empty %}
+        <div class="flash flash-warn" role="status">
+            <p>{{ 'import.skipped.title'|trans }}</p>
+            <ul>
+                {% for kind, count in plan.skipped %}
+                    <li>{{ ('import.skipped.' ~ kind)|trans({count: count}) }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if plan.hasErrors %}
+        <div class="flash flash-error" role="alert">
+            <p>{{ 'import.blocked'|trans({count: plan.errors|length}) }}</p>
+            <ul class="import-errors">
+                {% for entry in plan.errors %}
+                    <li>{{ 'import.entry'|trans({number: entry.number}) }} „{{ entry.title }}“: {{ ('import.error.' ~ entry.error)|trans }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% elseif plan.warningCount > 0 %}
+        <p class="flash flash-warn" role="status">{{ 'import.warnings'|trans({count: plan.warningCount}) }}</p>
+    {% endif %}
+
+    <div class="table-scroll">
+        <table class="import-preview">
+            <caption>{{ 'import.table.caption'|trans({shown: rows|length, total: plan.entries|length}) }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">{{ 'import.table.folder'|trans }}</th>
+                    <th scope="col">{{ 'import.table.title'|trans }}</th>
+                    <th scope="col">{{ 'import.table.username'|trans }}</th>
+                    <th scope="col">{{ 'import.table.url'|trans }}</th>
+                    <th scope="col">{{ 'import.table.fields'|trans }}</th>
+                    <th scope="col">{{ 'import.table.notes'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in rows %}
+                    <tr{% if entry.error %} class="row-error"{% endif %}>
+                        <td>{{ entry.number }}</td>
+                        <td>{{ entry.path is empty ? '–' : entry.path|join(' / ') }}</td>
+                        <td>{{ entry.title }}{% if entry.note %} <span class="tag">{{ 'import.table.note'|trans }}</span>{% endif %}</td>
+                        <td>{{ entry.username }}</td>
+                        <td class="break">{{ entry.url }}</td>
+                        <td>{{ entry.fieldNames|join(', ') }}</td>
+                        <td>
+                            {% if entry.error %}<strong>{{ ('import.error.' ~ entry.error)|trans }}</strong>{% endif %}
+                            {% for warning in entry.warnings %}<span class="muted">{{ ('import.warning.' ~ warning)|trans }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="actions">
+        {% if ticket %}
+            <form method="post" action="{{ path('vault_import_confirm', {id: folder.id}) }}" data-turbo="false">
+                {{ ui.csrf('vault_import') }}
+                <input type="hidden" name="ticket" value="{{ ticket }}">
+                <button type="submit">{{ 'import.confirm'|trans({count: plan.entries|length}) }}</button>
+            </form>
+            <form method="post" action="{{ path('vault_import_cancel', {id: folder.id}) }}" data-turbo="false">
+                {{ ui.csrf('vault_import') }}
+                <button type="submit" class="secondary">{{ 'import.cancel'|trans }}</button>
+            </form>
+            <p class="muted">{{ 'import.expires'|trans({minutes: lifetime_minutes}) }}</p>
+        {% else %}
+            <a class="button secondary" href="{{ path('vault_folder', {id: folder.id}) }}">{{ 'vault.cancel'|trans }}</a>
+        {% endif %}
+    </div>
+{% endblock %}

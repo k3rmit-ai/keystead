@@ -8,10 +8,8 @@ use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
 use Keystead\Directory\Domain\DirectoryConnection;
 use Keystead\Directory\Ldap\LdapClient;
-use Keystead\Identity\Directory\DirectoryAuthenticator;
 use Keystead\Identity\Directory\DirectoryIdentity;
 use Keystead\Identity\Directory\DirectoryUnavailable;
-use Keystead\Tenancy\Domain\AuthSource;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -26,7 +24,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * 4. bind as the user with the password (never an empty one);
  * 5. read the user's groups for the mapped directory groups (ADR 0025).
  */
-final readonly class LdapDirectory implements DirectoryAuthenticator
+final readonly class LdapDirectory
 {
     /** After a failure the directory is not asked again for this long. */
     public const int PAUSE_SECONDS = 30;
@@ -40,11 +38,6 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
         #[Autowire(service: 'cache.app')]
         private CacheItemPoolInterface $cache,
     ) {
-    }
-
-    public function configuredSource(): ?AuthSource
-    {
-        return $this->connections->current()?->type();
     }
 
     public function authenticate(string $username, #[\SensitiveParameter] string $password): ?DirectoryIdentity

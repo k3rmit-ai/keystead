@@ -60,6 +60,15 @@ final class SecurityHeadersTest extends WebTestCase
         }
     }
 
+    public function testTheSignInPageMayContinueToMicrosoft(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/login');
+
+        $csp = (string) $client->getResponse()->headers->get('Content-Security-Policy');
+        self::assertStringContainsString("form-action 'self' https://login.microsoftonline.com https://login.microsoftonline.us https://login.chinacloudapi.cn;", $csp);
+    }
+
     public function testContentSecurityPolicyIsStrict(): void
     {
         $client = self::createClient();
@@ -70,7 +79,7 @@ final class SecurityHeadersTest extends WebTestCase
         self::assertStringContainsString("object-src 'none'", $csp);
         self::assertStringContainsString("base-uri 'none'", $csp);
         self::assertStringContainsString("frame-ancestors 'none'", $csp);
-        self::assertStringContainsString("form-action 'self'", $csp);
+        self::assertStringContainsString("form-action 'self';", $csp, 'only the own origin outside the sign-in page');
         self::assertStringNotContainsString('unsafe-inline', $csp);
         self::assertStringNotContainsString('unsafe-eval', $csp);
         self::assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\\/]{22,}={0,2}'/", $csp);

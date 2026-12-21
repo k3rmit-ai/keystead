@@ -48,6 +48,11 @@ login:
   code_label: Code aus Ihrer Authenticator-App oder ein Wiederherstellungscode
   code_help: Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code ein. Haben Sie das Gerät verloren, geben Sie einen Ihrer Wiederherstellungscodes ein.
   code_submit: Bestätigen
+  entra_title: Mit Microsoft anmelden
+  entra_tenant: Domäne
+  entra_placeholder: DOMÄNE
+  entra_submit: Weiter zu Microsoft
+  entra_unavailable: Die Anmeldung mit Microsoft ist für diese Domäne nicht eingerichtet.
   second_factor_required: Geben Sie Ihren Bestätigungscode ein.
   error:
     invalid: Die Anmeldung ist fehlgeschlagen. Prüfen Sie Ihre Angaben und versuchen Sie es erneut.

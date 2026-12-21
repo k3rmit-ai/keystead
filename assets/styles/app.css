@@ -112,6 +112,8 @@ fieldset label { display: inline-flex; gap: 0.3rem; align-items: center; margin-
 .flash ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
 .flash p { margin: 0; }
 .nowrap { white-space: nowrap; }
+.login-alternative { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.login-alternative h2 { font-size: 1rem; }
 
 /* Vault layout */
 .vault-layout { display: grid; grid-template-columns: 16rem 1fr; gap: 2rem; }

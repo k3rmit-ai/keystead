@@ -8,20 +8,22 @@ use Keystead\Tenancy\Domain\AuthSource;
 
 /**
  * Checks sign-in names and passwords against the current tenant's
- * directory. Implemented by the Directory module (ADR 0024); Identity only
- * knows this port.
+ * directory, and whether people may keep their sessions. Implemented by
+ * the Directory module (ADR 0024, 0026); Identity only knows this port.
  */
 interface DirectoryAuthenticator
 {
     /**
-     * The directory type configured for the current tenant, or null.
+     * Whether the current tenant has a directory of this type configured.
      */
-    public function configuredSource(): ?AuthSource;
+    public function isConfigured(AuthSource $source): bool;
 
     /**
      * @return ?DirectoryIdentity the person, or null for an unknown name, a
-     *                            wrong or empty password, or an account the
-     *                            directory has disabled, locked or expired
+     *                            wrong or empty password, an account the
+     *                            directory has disabled, locked or expired,
+     *                            or a directory without password sign-in
+     *                            (Entra ID)
      *
      * @throws DirectoryUnavailable
      */

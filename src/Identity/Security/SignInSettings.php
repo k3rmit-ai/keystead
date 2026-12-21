@@ -67,7 +67,7 @@ final readonly class SignInSettings
             if ($from->equals($policy)) {
                 return 'unchanged';
             }
-            if ($policy->source !== $from->source && $policy->source->isDirectory() && $this->directory->configuredSource() !== $policy->source) {
+            if ($policy->source !== $from->source && $policy->source->isDirectory() && !$this->directory->isConfigured($policy->source)) {
                 return SignInPolicyRefused::UNAVAILABLE;
             }
             if ($policy->source->isDirectory() && 0 === $this->emergencyAdministrators()) {

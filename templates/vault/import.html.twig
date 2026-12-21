@@ -22,7 +22,7 @@
         <fieldset>
             <legend>{{ 'import.format.label'|trans }}</legend>
             {% for format in formats %}
-                <p><label><input type="radio" id="format-{{ format.value }}" name="format" value="{{ format.value }}" required{{ (selected and selected == format) or (not selected and loop.first) ? ' checked' }}> {{ ('import.format.' ~ format.value)|trans }}</label></p>
+                <p><label><input type="radio" id="format-{{ format.value }}" name="format" value="{{ format.value }}" required{% if (selected and selected == format) or (not selected and loop.first) %} checked{% endif %}> {{ ('import.format.' ~ format.value)|trans }}</label></p>
             {% endfor %}
         </fieldset>
         <p>

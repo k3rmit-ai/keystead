@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.3.0-alpha.1...v0.4.0-alpha.1) (2026-12-21)
+
+
+### Features
+
+* **admin:** directory page with connection test, test sign-in, mappings and sync ([#41](https://github.com/k3rmit-ai/keystead/issues/41)) ([934e2ea](https://github.com/k3rmit-ai/keystead/commit/934e2ea38642e19ad810563cb373c09dfaa13142))
+* **directory:** roles and groups from directory groups, scheduled sync with offboarding ([#40](https://github.com/k3rmit-ai/keystead/issues/40)) ([c4bf482](https://github.com/k3rmit-ai/keystead/commit/c4bf4822053a244c0e891d7fb8be971b00555343))
+* **directory:** sign-in through Active Directory and LDAP per tenant ([#39](https://github.com/k3rmit-ai/keystead/issues/39)) ([d10c26c](https://github.com/k3rmit-ai/keystead/commit/d10c26ca34af92bd003154412efb9adfd7216b7a))
+* **directory:** sign-in with Microsoft Entra ID per tenant (beta) ([#43](https://github.com/k3rmit-ai/keystead/issues/43)) ([b7e47ac](https://github.com/k3rmit-ai/keystead/commit/b7e47acb27e0133f711aed17d9e1d40ec8bcff6e))
+* **directory:** synchronisation through Microsoft Graph and Entra on the admin page ([#44](https://github.com/k3rmit-ai/keystead/issues/44)) ([e618a72](https://github.com/k3rmit-ai/keystead/commit/e618a72cd582d41e3e46b07a2b0edd0d8117c710))
+* **identity:** sign-in source per tenant with purely local sign-in ([#36](https://github.com/k3rmit-ai/keystead/issues/36)) ([4dc994d](https://github.com/k3rmit-ai/keystead/commit/4dc994de37998b993d4c51e99c6cbf635b19c02a))
+* **identity:** user administration for tenant admins, activation, password change ([#38](https://github.com/k3rmit-ai/keystead/issues/38)) ([cbee0e2](https://github.com/k3rmit-ai/keystead/commit/cbee0e2fad61366cf4513efc6bff8b326e548818))
+* **import:** KeePass and Bitwarden import with preview, all or nothing ([#45](https://github.com/k3rmit-ai/keystead/issues/45)) ([c2282e8](https://github.com/k3rmit-ai/keystead/commit/c2282e8a423f4c26036c6505438a0a5894102550))
+
+
+### Bug Fixes
+
+* **deps:** update twig/twig to 3.32.1 ([#42](https://github.com/k3rmit-ai/keystead/issues/42)) ([7cbad2a](https://github.com/k3rmit-ai/keystead/commit/7cbad2a4d30832481f0b3c8b584d3e8c1e21b033))
+
+
+### Miscellaneous
+
+* release 0.4.0-alpha.1 ([#46](https://github.com/k3rmit-ai/keystead/issues/46)) ([47ce215](https://github.com/k3rmit-ai/keystead/commit/47ce215960bbe352ed11cfa04bc9f6618b00942d))
+
 ## [0.3.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.2.0-alpha.1...v0.3.0-alpha.1) (2026-12-20)
 
 

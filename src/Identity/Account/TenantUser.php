@@ -53,6 +53,14 @@ class TenantUser extends Account implements TenantOwned
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $directoryCheckedAt = null;
 
+    /**
+     * Disabled because the directory no longer has the person or no longer
+     * lets them sign in (ADR 0025); enabled again when the directory does.
+     * An account an administrator disabled stays disabled.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $directoryDisabled = false;
+
     /** Tenant key version of the encrypted TOTP secret (for key rotation). */
     #[ORM\Column(nullable: true)]
     private ?int $totpKeyVersion = null;
@@ -97,6 +105,17 @@ class TenantUser extends Account implements TenantOwned
         return $before !== [$this->username, $this->displayName, $this->email];
     }
 
+    /**
+     * Whether name, display name and e-mail address already match what
+     * the directory reports.
+     */
+    public function matchesDirectory(DirectoryIdentity $identity): bool
+    {
+        return $this->username === trim($identity->username)
+            && $this->displayName === self::displayNameOf($identity)
+            && $this->email === self::emailOf($identity->email);
+    }
+
     public function directoryCheckedAt(): ?\DateTimeImmutable
     {
         return $this->directoryCheckedAt;
@@ -105,6 +124,60 @@ class TenantUser extends Account implements TenantOwned
     public function markDirectoryChecked(\DateTimeImmutable $at): void
     {
         $this->directoryCheckedAt = $at;
+    }
+
+    /**
+     * Ends access because the directory says the person left or may not
+     * sign in. Does nothing for an account that is already disabled.
+     *
+     * @return bool whether the account was active before
+     */
+    public function disableByDirectory(): bool
+    {
+        if (AccountOrigin::Directory !== $this->origin) {
+            throw new \LogicException('Only directory accounts follow the directory.');
+        }
+        if (!$this->isActive()) {
+            return false;
+        }
+        $this->disable();
+        $this->directoryDisabled = true;
+
+        return true;
+    }
+
+    /**
+     * Gives access back when the directory lets the person sign in again,
+     * but only if the directory (not an administrator) took it away.
+     *
+     * @return bool whether the account was enabled
+     */
+    public function enableByDirectory(): bool
+    {
+        if (!$this->directoryDisabled || $this->isActive()) {
+            return false;
+        }
+        $this->enable();
+
+        return true;
+    }
+
+    public function isDisabledByDirectory(): bool
+    {
+        return $this->directoryDisabled && !$this->isActive();
+    }
+
+    public function enable(): void
+    {
+        parent::enable();
+        $this->directoryDisabled = false;
+    }
+
+    public function disable(): void
+    {
+        parent::disable();
+        // An administrator's decision; disableByDirectory() sets the flag afterwards.
+        $this->directoryDisabled = false;
     }
 
     public function externalId(): ?string

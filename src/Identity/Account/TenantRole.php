@@ -28,6 +28,20 @@ enum TenantRole: string
         };
     }
 
+    /**
+     * How much the role may do, for comparing roles: read-only 0 up to
+     * tenant administrator 3.
+     */
+    public function rank(): int
+    {
+        return match ($this) {
+            self::ReadOnly => 0,
+            self::User => 1,
+            self::Manager => 2,
+            self::TenantAdmin => 3,
+        };
+    }
+
     /** Accounts that can change settings or other accounts must use a second factor. */
     public function requiresSecondFactor(): bool
     {

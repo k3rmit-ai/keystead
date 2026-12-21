@@ -55,6 +55,9 @@ final readonly class DirectoryConnections
                 'custom_ca' => null !== $connection->caCertificates(),
                 'bind_dn' => $connection->bindDn(),
                 'base_dn' => $connection->baseDn(),
+                'group_base_dn' => $connection->groupBaseDn(),
+                'membership' => $connection->membershipLookup()->value,
+                'max_departure_percent' => $connection->maxDeparturePercent(),
                 'service_account_rekeyed' => null !== $bindPassword,
             ], 'directory', $connection->id());
         });

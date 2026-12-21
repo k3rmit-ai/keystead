@@ -7,6 +7,7 @@ namespace Keystead\Directory\Command;
 use Keystead\Audit\Actor;
 use Keystead\Directory\DirectoryConnections;
 use Keystead\Directory\Domain\DirectoryConnection;
+use Keystead\Directory\Domain\MembershipLookup;
 use Keystead\Directory\Domain\TransportSecurity;
 use Keystead\Identity\Command\PasswordPrompt;
 use Keystead\Tenancy\Context\TenantContext;
@@ -50,6 +51,12 @@ final class DirectoryConfigureCommand extends Command
             ->addOption('display-name-attribute', null, InputOption::VALUE_REQUIRED, 'Attribute with the display name')
             ->addOption('email-attribute', null, InputOption::VALUE_REQUIRED, 'Attribute with the e-mail address')
             ->addOption('id-attribute', null, InputOption::VALUE_REQUIRED, 'Attribute with a stable unique id (objectGUID, entryUUID, nsUniqueId, ipaUniqueID)')
+            ->addOption('group-base-dn', null, InputOption::VALUE_REQUIRED, 'Where groups are searched ("" for the base DN)')
+            ->addOption('group-filter', null, InputOption::VALUE_REQUIRED, 'LDAP filter for groups')
+            ->addOption('group-name-attribute', null, InputOption::VALUE_REQUIRED, 'Attribute with the group name (cn)')
+            ->addOption('membership', null, InputOption::VALUE_REQUIRED, 'How group members are found: ad_nested (Active Directory), member (member DNs, nested) or member_uid (posixGroup)')
+            ->addOption('member-attribute', null, InputOption::VALUE_REQUIRED, 'Group attribute with the members: member, uniqueMember or memberUid')
+            ->addOption('max-departures', null, InputOption::VALUE_REQUIRED, 'Synchronisation stops when more than this percentage of directory accounts would lose access at once (1 to 100)')
             ->addOption('timeout', null, InputOption::VALUE_REQUIRED, 'Seconds per server (1 to 60)')
             ->addOption('bind-password', null, InputOption::VALUE_NONE, 'Ask for a new service account password (asked for new connections anyway)')
             ->addOption('password-stdin', null, InputOption::VALUE_NONE, 'Read the service account password from the first line of standard input')
@@ -125,6 +132,22 @@ final class DirectoryConfigureCommand extends Command
                 self::option($input, 'id-attribute') ?? $connection->idAttribute(),
                 $now,
             );
+            $lookup = self::option($input, 'membership');
+            $lookup = null === $lookup ? null : (MembershipLookup::tryFrom($lookup) ?? throw new \InvalidArgumentException('--membership must be ad_nested, member or member_uid.'));
+            $memberAttribute = self::option($input, 'member-attribute') ?? (MembershipLookup::MemberUid === $lookup ? 'memberUid' : (null !== $lookup ? 'member' : $connection->memberAttribute()));
+            $groupBase = self::option($input, 'group-base-dn');
+            $connection->changeGroupSearch(
+                null === $groupBase ? ($connection->hasOwnGroupBaseDn() ? $connection->groupBaseDn() : null) : $groupBase,
+                self::option($input, 'group-filter') ?? $connection->groupFilter(),
+                self::option($input, 'group-name-attribute') ?? $connection->groupNameAttribute(),
+                $lookup ?? $connection->membershipLookup(),
+                $memberAttribute,
+                $now,
+            );
+            $departures = self::option($input, 'max-departures');
+            if (null !== $departures) {
+                $connection->changeDepartureLimit(1 === preg_match('/^\d{1,3}$/', $departures) ? (int) $departures : 0, $now);
+            }
             $timeout = self::option($input, 'timeout');
             if (null !== $timeout) {
                 $connection->changeTimeout(1 === preg_match('/^\d{1,2}$/', $timeout) ? (int) $timeout : 0, $now);

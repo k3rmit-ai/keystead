@@ -33,6 +33,9 @@ class DirectoryConnection implements TenantOwned
      */
     public const array ID_ATTRIBUTES = ['objectGUID', 'entryUUID', 'nsUniqueId', 'ipaUniqueID'];
 
+    /** Up to this many departures per synchronisation are always allowed. */
+    public const int MIN_DEPARTURES = 3;
+
     #[ORM\Id]
     #[ORM\Column(type: Types::GUID)]
     private string $id;
@@ -86,6 +89,41 @@ class DirectoryConnection implements TenantOwned
     #[ORM\Column(type: Types::SMALLINT)]
     private int $timeoutSeconds;
 
+    /** Where groups are searched; null: below the base DN. */
+    #[ORM\Column(length: self::MAX_DN_LENGTH, nullable: true)]
+    private ?string $groupBaseDn = null;
+
+    #[ORM\Column(length: self::MAX_FILTER_LENGTH, options: ['default' => '(objectClass=group)'])]
+    private string $groupFilter;
+
+    #[ORM\Column(length: 64, options: ['default' => 'cn'])]
+    private string $groupNameAttribute;
+
+    #[ORM\Column(length: 16, enumType: MembershipLookup::class, options: ['default' => 'ad_nested'])]
+    private MembershipLookup $membershipLookup;
+
+    /** For MembershipLookup::MemberDn: member or uniqueMember. */
+    #[ORM\Column(length: 64, options: ['default' => 'member'])]
+    private string $memberAttribute;
+
+    /**
+     * The synchronisation stops without changing anything when more than
+     * this share of the directory accounts would lose access at once (at
+     * least MIN_DEPARTURES are always allowed).
+     */
+    #[ORM\Column(type: Types::SMALLINT, options: ['default' => 10])]
+    private int $maxDeparturePercent = 10;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastSyncAt = null;
+
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $lastSyncStatus = null;
+
+    /** @var array<string, int|string>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $lastSyncSummary = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $updatedAt;
 
@@ -103,6 +141,10 @@ class DirectoryConnection implements TenantOwned
         $this->displayNameAttribute = $defaults['display_name'];
         $this->emailAttribute = $defaults['email'];
         $this->idAttribute = $defaults['id'];
+        $this->groupFilter = $defaults['group_filter'];
+        $this->groupNameAttribute = 'cn';
+        $this->membershipLookup = $defaults['membership'];
+        $this->memberAttribute = 'member';
         $this->timeoutSeconds = 5;
         $this->hosts = [];
         $this->transport = $transport;
@@ -115,13 +157,15 @@ class DirectoryConnection implements TenantOwned
     }
 
     /**
-     * @return array{user_filter: string, login: string, display_name: string, email: string, id: string}
+     * @return array{user_filter: string, login: string, display_name: string, email: string, id: string, group_filter: string, membership: MembershipLookup}
      */
     public static function defaults(AuthSource $type): array
     {
         return AuthSource::ActiveDirectory === $type
-            ? ['user_filter' => '(&(objectCategory=person)(objectClass=user))', 'login' => 'sAMAccountName', 'display_name' => 'displayName', 'email' => 'mail', 'id' => 'objectGUID']
-            : ['user_filter' => '(objectClass=inetOrgPerson)', 'login' => 'uid', 'display_name' => 'displayName', 'email' => 'mail', 'id' => 'entryUUID'];
+            ? ['user_filter' => '(&(objectCategory=person)(objectClass=user))', 'login' => 'sAMAccountName', 'display_name' => 'displayName', 'email' => 'mail', 'id' => 'objectGUID',
+                'group_filter' => '(objectClass=group)', 'membership' => MembershipLookup::ActiveDirectory]
+            : ['user_filter' => '(objectClass=inetOrgPerson)', 'login' => 'uid', 'display_name' => 'displayName', 'email' => 'mail', 'id' => 'entryUUID',
+                'group_filter' => '(|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))', 'membership' => MembershipLookup::MemberDn];
     }
 
     /**
@@ -151,12 +195,53 @@ class DirectoryConnection implements TenantOwned
 
     public function changeUserSearch(string $userFilter, string $loginAttribute, string $displayNameAttribute, string $emailAttribute, string $idAttribute, \DateTimeImmutable $now): void
     {
-        $this->userFilter = self::validFilter($userFilter);
+        $this->userFilter = self::validFilter($userFilter, 'user filter');
         $this->loginAttribute = self::validAttribute($loginAttribute);
         $this->displayNameAttribute = self::validAttribute($displayNameAttribute);
         $this->emailAttribute = self::validAttribute($emailAttribute);
         $this->idAttribute = self::validIdAttribute($idAttribute);
         $this->updatedAt = $now;
+    }
+
+    public function changeGroupSearch(?string $groupBaseDn, string $groupFilter, string $groupNameAttribute, MembershipLookup $lookup, string $memberAttribute, \DateTimeImmutable $now): void
+    {
+        if (MembershipLookup::ActiveDirectory === $lookup && !$this->isActiveDirectory()) {
+            throw new \InvalidArgumentException('Nested group lookup through the matching rule in chain needs Active Directory.');
+        }
+        $groupBaseDn = null === $groupBaseDn || '' === trim($groupBaseDn) ? null : self::validDn($groupBaseDn, 'group base DN');
+        $this->groupBaseDn = $groupBaseDn;
+        $this->groupFilter = self::validFilter($groupFilter, 'group filter');
+        $this->groupNameAttribute = self::validAttribute($groupNameAttribute);
+        $this->membershipLookup = $lookup;
+        $this->memberAttribute = self::validAttribute($memberAttribute);
+        $this->updatedAt = $now;
+    }
+
+    public function changeDepartureLimit(int $percent, \DateTimeImmutable $now): void
+    {
+        if ($percent < 1 || $percent > 100) {
+            throw new \InvalidArgumentException('The departure limit is between 1 and 100 percent.');
+        }
+        $this->maxDeparturePercent = $percent;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * How many directory accounts may lose access in one synchronisation.
+     */
+    public function maxDepartures(int $directoryAccounts): int
+    {
+        return max(self::MIN_DEPARTURES, intdiv($directoryAccounts * $this->maxDeparturePercent, 100));
+    }
+
+    /**
+     * @param array<string, int|string> $summary
+     */
+    public function recordSync(string $status, array $summary, \DateTimeImmutable $now): void
+    {
+        $this->lastSyncAt = $now;
+        $this->lastSyncStatus = $status;
+        $this->lastSyncSummary = $summary;
     }
 
     public function changeTimeout(int $seconds, \DateTimeImmutable $now): void
@@ -280,6 +365,59 @@ class DirectoryConnection implements TenantOwned
         return $this->timeoutSeconds;
     }
 
+    public function groupBaseDn(): string
+    {
+        return $this->groupBaseDn ?? $this->baseDn;
+    }
+
+    public function hasOwnGroupBaseDn(): bool
+    {
+        return null !== $this->groupBaseDn;
+    }
+
+    public function groupFilter(): string
+    {
+        return $this->groupFilter;
+    }
+
+    public function groupNameAttribute(): string
+    {
+        return $this->groupNameAttribute;
+    }
+
+    public function membershipLookup(): MembershipLookup
+    {
+        return $this->membershipLookup;
+    }
+
+    public function memberAttribute(): string
+    {
+        return $this->memberAttribute;
+    }
+
+    public function maxDeparturePercent(): int
+    {
+        return $this->maxDeparturePercent;
+    }
+
+    public function lastSyncAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSyncAt;
+    }
+
+    public function lastSyncStatus(): ?string
+    {
+        return $this->lastSyncStatus;
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    public function lastSyncSummary(): array
+    {
+        return $this->lastSyncSummary ?? [];
+    }
+
     public function updatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
@@ -329,12 +467,12 @@ class DirectoryConnection implements TenantOwned
         return self::validDn($dn, 'bind DN');
     }
 
-    private static function validFilter(string $filter): string
+    private static function validFilter(string $filter, string $what): string
     {
         $filter = trim($filter);
         if ('' === $filter || \strlen($filter) > self::MAX_FILTER_LENGTH || !str_starts_with($filter, '(') || !str_ends_with($filter, ')')
             || 1 === preg_match('/[\x00-\x1F\x7F]/', $filter)) {
-            throw new \InvalidArgumentException('The user filter is an LDAP filter in parentheses, for example (objectClass=inetOrgPerson).');
+            throw new \InvalidArgumentException(\sprintf('The %s is an LDAP filter in parentheses, for example (objectClass=inetOrgPerson).', $what));
         }
         $depth = 0;
         foreach (str_split($filter) as $char) {
@@ -344,7 +482,7 @@ class DirectoryConnection implements TenantOwned
             }
         }
         if (0 !== $depth) {
-            throw new \InvalidArgumentException('The parentheses of the user filter do not match.');
+            throw new \InvalidArgumentException(\sprintf('The parentheses of the %s do not match.', $what));
         }
 
         return $filter;

@@ -15,6 +15,8 @@ final readonly class DirectoryUser
         public string $dn,
         public DirectoryIdentity $identity,
         public bool $usable,
+        /** Active Directory: binary SID of the user's primary group (not listed in member/memberOf). */
+        public ?string $primaryGroupSid = null,
     ) {
     }
 }

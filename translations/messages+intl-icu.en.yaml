@@ -294,6 +294,104 @@ settings:
       directory_account: Directory accounts have no Keystead password.
       exists: An account with this user name already exists.
       gone: The account no longer exists.
+  directory:
+    title: Directory
+    none: This tenant has no directory connection.
+    none_hint: "The platform operator sets it up on the server: keystead:directory:configure {prefix}."
+    connection: Connection
+    not_in_use: The tenant does not sign in through this directory yet. The platform operator switches it on the server (keystead:tenant:sign-in).
+    type: Type
+    servers: Servers
+    ca: Certificate check
+    ca_system: Against the system's certificate authorities
+    ca_own: Against the tenant's own certificate authority
+    bind_dn: Service account
+    users: Users
+    groups: Groups
+    below: below
+    lookup_ad_nested: nested groups (Active Directory)
+    lookup_member: members by DN, nested groups followed
+    lookup_member_uid: members by login name (posixGroup)
+    departure_limit: Departure limit
+    departure_limit_value: "At most {percent} % of the directory accounts (at least 3) per synchronisation"
+    connection_hint: The connection is changed only on the server (keystead:directory:configure), because whoever can point the tenant at another directory server can sign in as anybody in it.
+    test: Test connection
+    tested: "Connected to {server}; the service account was accepted."
+    test_user: Test sign-in and preview
+    test_user_hint: Looks a person up in the directory and shows which role and groups they would get. With a password, it is also checked against the directory (recorded in the audit log). Nothing is created or changed.
+    username: Sign-in name (without the prefix)
+    password: Password
+    password_hint: Optional. Checking a password needs a code from your authenticator app.
+    test_user_submit: Look up
+    dn: Entry
+    id: Stable id
+    name: Name
+    state: State
+    usable: Can sign in
+    unusable: Disabled, locked or expired in the directory
+    password_ok: Accepted
+    password_refused: Refused
+    member_of: Directory groups
+    member_of_value: "{count, plural, one {# group} other {# groups}}, {mapped} of them mapped"
+    gets_role: Role in Keystead
+    role_keystead: Set in Keystead (no group gives a role)
+    gets_groups: Keystead groups
+    mappings: Group mappings
+    mappings_hint: Members of a mapped directory group get its role, become members of a Keystead group that mirrors it, or both. Once a group gives a role, the roles of all directory accounts come from the directory (the strongest role wins, "User" for everybody else). Local accounts are never changed. Sign-in adds rights at once; the synchronisation also takes them away.
+    mappings_none: No directory groups are mapped; roles are set in Keystead.
+    directory_group: Directory group
+    role: Role
+    no_role: No role
+    keystead_group: Keystead group
+    actions: Actions
+    unmap: Remove
+    unmap_label: Remove a mapping
+    unmap_hint: The Keystead group that mirrors it is deleted with it; rights granted to that group end.
+    search: Find directory groups
+    search_submit: Search
+    search_none: No groups found.
+    map: Map
+    import: Mirror as a Keystead group
+    group_name: Name of the Keystead group (optional)
+    mapped: The directory group was mapped. It takes effect at the next synchronisation or sign-in.
+    unmapped: The mapping was removed, together with its Keystead group.
+    sync: Synchronisation
+    sync_hint: Runs every 15 minutes. People removed, disabled or expired in the directory lose access; names, roles and groups follow the directory. If too many accounts would lose access, a role or a group at once, nothing changes.
+    last_sync: "Last run: {when} – {status}"
+    never_synced: Not run yet.
+    preview: Preview changes
+    dry_run: preview, nothing changed
+    allow_mass_change: Apply even beyond the departure limit
+    allow_mass_change_hint: Only after checking that the directory, its filters and base DNs are right.
+    sync_now: Synchronise now
+    status_ok: Completed
+    status_halted: Stopped, nothing changed
+    status_failed: Failed, nothing changed
+    status_skipped: Not run
+    reason:
+      no_directory_sign_in: the tenant does not sign in through this directory
+      already_running: a synchronisation is running
+      too_many_departures: too many accounts would lose access
+      too_many_demotions: too many accounts would lose a role or a group
+      directory_empty: the directory reported no users
+      interrupted: accounts changed during the run; it continues next time
+    report:
+      users: "{count} users in the directory, {accounts} active directory accounts"
+      departures: "Losing access: {count} (limit {limit})"
+      returns: "Getting access back: {count}"
+      changes: "Profiles updated: {profiles}; role or groups changed: {assignments}, of which weaker: {demotions}"
+      missing: Mapped groups missing or empty in the directory (roles and groups left unchanged)
+    error:
+      action: This action is not available.
+      expired: The form has expired. Please try again.
+      throttled: Too many directory requests. Please wait a minute.
+      unavailable: The directory could not be reached.
+      no_user: No single user has this sign-in name in the directory.
+      no_group: The group is no longer in the directory.
+      no_mapping: The mapping no longer exists.
+      role_or_import: Choose a role, mirror the group, or both.
+      group_exists: A Keystead group with this name exists. Choose another name.
+      mapping: The group is already mapped, or the limit of 200 mappings is reached.
   sign_in:
     title: Sign-in settings
     source: How users sign in

@@ -108,6 +108,10 @@ fieldset label { display: inline-flex; gap: 0.3rem; align-items: center; margin-
 .flash, .error { padding: 0.6rem 0.8rem; border-radius: var(--radius); margin: 0 0 1rem; }
 .flash-success { background: var(--ok-bg); color: var(--ok-text); }
 .flash-error, .error { background: var(--error-bg); color: var(--error-text); }
+.flash-warn { background: var(--warn-bg); color: var(--warn-text); }
+.flash ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.flash p { margin: 0; }
+.nowrap { white-space: nowrap; }
 
 /* Vault layout */
 .vault-layout { display: grid; grid-template-columns: 16rem 1fr; gap: 2rem; }

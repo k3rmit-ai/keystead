@@ -1,0 +1,197 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.directory.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ 'settings.directory.title'|trans }}</h1>
+    {% if error %}
+        <p class="flash flash-error" role="alert">{{ error|trans }}{% if detail is defined %} <span class="hint">{{ detail }}</span>{% endif %}</p>
+    {% endif %}
+
+    {% if connection is null %}
+        <p>{{ 'settings.directory.none'|trans }}</p>
+        <p class="hint">{{ 'settings.directory.none_hint'|trans({prefix: tenant.prefix.value}) }}</p>
+    {% else %}
+        {% set uses = tenant.signInPolicy.source.value == connection.type.value %}
+
+        <section aria-labelledby="directory-connection">
+            <h2 id="directory-connection">{{ 'settings.directory.connection'|trans }}</h2>
+            {% if not uses %}<p class="flash flash-warn">{{ 'settings.directory.not_in_use'|trans }}</p>{% endif %}
+            <dl class="details">
+                <dt>{{ 'settings.directory.type'|trans }}</dt><dd>{{ ('settings.sign_in.source_' ~ connection.type.value)|trans }}</dd>
+                <dt>{{ 'settings.directory.servers'|trans }}</dt><dd>{{ connection.hosts|join(', ') }} ({{ connection.transport.value == 'ldaps' ? 'LDAPS' : 'StartTLS' }})</dd>
+                <dt>{{ 'settings.directory.ca'|trans }}</dt><dd>{{ (connection.caCertificates is null ? 'settings.directory.ca_system' : 'settings.directory.ca_own')|trans }}</dd>
+                <dt>{{ 'settings.directory.bind_dn'|trans }}</dt><dd><code>{{ connection.bindDn }}</code></dd>
+                <dt>{{ 'settings.directory.users'|trans }}</dt><dd><code>{{ connection.userFilter }}</code> {{ 'settings.directory.below'|trans }} <code>{{ connection.baseDn }}</code></dd>
+                <dt>{{ 'settings.directory.groups'|trans }}</dt><dd><code>{{ connection.groupFilter }}</code> {{ 'settings.directory.below'|trans }} <code>{{ connection.groupBaseDn }}</code> · {{ ('settings.directory.lookup_' ~ connection.membershipLookup.value)|trans }}</dd>
+                <dt>{{ 'settings.directory.departure_limit'|trans }}</dt><dd>{{ 'settings.directory.departure_limit_value'|trans({percent: connection.maxDeparturePercent}) }}</dd>
+            </dl>
+            <p class="hint">{{ 'settings.directory.connection_hint'|trans }}</p>
+            <form method="post" data-turbo="false" class="inline-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                <button type="submit" name="action" value="test">{{ 'settings.directory.test'|trans }}</button>
+            </form>
+            {% if tested is defined %}<p class="flash flash-success" role="status">{{ 'settings.directory.tested'|trans({server: tested}) }}</p>{% endif %}
+        </section>
+
+        <section aria-labelledby="directory-test-user">
+            <h2 id="directory-test-user">{{ 'settings.directory.test_user'|trans }}</h2>
+            <p class="hint">{{ 'settings.directory.test_user_hint'|trans }}</p>
+            <form method="post" data-turbo="false" class="item-form" autocomplete="off">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                <p>
+                    <label for="test-username">{{ 'settings.directory.username'|trans }}</label>
+                    <input id="test-username" name="username" required maxlength="256" value="{{ username|default('') }}" spellcheck="false" autocapitalize="off">
+                </p>
+                <p>
+                    <label for="test-password">{{ 'settings.directory.password'|trans }}</label>
+                    <input id="test-password" name="password" type="password" autocomplete="new-password" aria-describedby="test-password-hint">
+                    <span class="hint" id="test-password-hint">{{ 'settings.directory.password_hint'|trans }}</span>
+                </p>
+                {% include 'settings/_step_up.html.twig' with {id: 'test-code', optional: true} %}
+                <p><button type="submit" name="action" value="test_user">{{ 'settings.directory.test_user_submit'|trans }}</button></p>
+            </form>
+            {% if preview is defined %}
+                <dl class="details" role="status">
+                    <dt>{{ 'settings.directory.dn'|trans }}</dt><dd><code>{{ preview.user.dn }}</code></dd>
+                    <dt>{{ 'settings.directory.id'|trans }}</dt><dd><code>{{ preview.user.identity.externalId }}</code></dd>
+                    <dt>{{ 'settings.directory.name'|trans }}</dt><dd>{{ preview.user.identity.username }} ({{ preview.user.identity.displayName }})</dd>
+                    <dt>{{ 'settings.directory.state'|trans }}</dt><dd>{{ (preview.user.usable ? 'settings.directory.usable' : 'settings.directory.unusable')|trans }}</dd>
+                    {% if preview.passwordAccepted is not null %}
+                        <dt>{{ 'settings.directory.password'|trans }}</dt><dd>{{ (preview.passwordAccepted ? 'settings.directory.password_ok' : 'settings.directory.password_refused')|trans }}</dd>
+                    {% endif %}
+                    <dt>{{ 'settings.directory.member_of'|trans }}</dt>
+                    <dd>{{ 'settings.directory.member_of_value'|trans({count: preview.groupCount, mapped: preview.mappedGroups|length}) }}{% if preview.mappedGroups is not empty %}: {{ preview.mappedGroups|join(', ') }}{% endif %}</dd>
+                    <dt>{{ 'settings.directory.gets_role'|trans }}</dt>
+                    <dd>{{ preview.assignment.role is null ? 'settings.directory.role_keystead'|trans : ('settings.users.roles.' ~ preview.assignment.role.value)|trans }}</dd>
+                    <dt>{{ 'settings.directory.gets_groups'|trans }}</dt>
+                    <dd>{{ preview_groups is empty ? '–' : preview_groups|join(', ') }}</dd>
+                </dl>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="directory-mappings">
+            <h2 id="directory-mappings">{{ 'settings.directory.mappings'|trans }}</h2>
+            <p class="hint">{{ 'settings.directory.mappings_hint'|trans }}</p>
+            {% if mappings is empty %}
+                <p>{{ 'settings.directory.mappings_none'|trans }}</p>
+            {% else %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'settings.directory.directory_group'|trans }}</th>
+                            <th scope="col">{{ 'settings.directory.role'|trans }}</th>
+                            <th scope="col">{{ 'settings.directory.keystead_group'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mapping in mappings %}
+                            <tr>
+                                <td>{{ mapping.directoryGroupName }}<br><span class="hint"><code>{{ mapping.directoryGroupDn }}</code></span></td>
+                                <td class="nowrap">{{ mapping.role is null ? '–' : ('settings.users.roles.' ~ mapping.role.value)|trans }}</td>
+                                <td>{{ mapping.group is null ? '–' : mapping.group.name }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <form method="post" data-turbo="false" class="item-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                    <p>
+                        <label for="unmap-mapping">{{ 'settings.directory.unmap_label'|trans }}</label>
+                        <select id="unmap-mapping" name="mapping" required aria-describedby="unmap-hint">
+                            {% for mapping in mappings %}<option value="{{ mapping.id }}">{{ mapping.directoryGroupName }}</option>{% endfor %}
+                        </select>
+                        <span class="hint" id="unmap-hint">{{ 'settings.directory.unmap_hint'|trans }}</span>
+                    </p>
+                    {% include 'settings/_step_up.html.twig' with {id: 'unmap-code'} %}
+                    <p><button type="submit" name="action" value="unmap" class="danger">{{ 'settings.directory.unmap'|trans }}</button></p>
+                </form>
+            {% endif %}
+
+            <form method="post" data-turbo="false" role="search" class="inline-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                <label for="group-query">{{ 'settings.directory.search'|trans }}</label>
+                <input id="group-query" type="search" name="query" maxlength="190" value="{{ query|default('') }}" spellcheck="false">
+                <button type="submit" name="action" value="search">{{ 'settings.directory.search_submit'|trans }}</button>
+            </form>
+            {% if found is defined %}
+                {% if found is empty %}
+                    <p>{{ 'settings.directory.search_none'|trans }}</p>
+                {% else %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'settings.directory.directory_group'|trans }}</th>
+                                <th scope="col">{{ 'settings.directory.map'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for group in found %}
+                                <tr>
+                                    <td>{{ group.name }}<br><span class="hint"><code>{{ group.dn }}</code></span></td>
+                                    <td>
+                                        <form method="post" data-turbo="false" class="item-form">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                                            <input type="hidden" name="group_id" value="{{ group.id }}">
+                                            <p>
+                                                <label for="role-{{ loop.index }}">{{ 'settings.directory.role'|trans }}</label>
+                                                <select id="role-{{ loop.index }}" name="role">
+                                                    <option value="">{{ 'settings.directory.no_role'|trans }}</option>
+                                                    {% for role in roles %}<option value="{{ role.value }}">{{ ('settings.users.roles.' ~ role.value)|trans }}</option>{% endfor %}
+                                                </select>
+                                            </p>
+                                            <p><label><input type="checkbox" name="import" value="1"> {{ 'settings.directory.import'|trans }}</label></p>
+                                            <p>
+                                                <label for="name-{{ loop.index }}">{{ 'settings.directory.group_name'|trans }}</label>
+                                                <input id="name-{{ loop.index }}" name="group_name" maxlength="190" placeholder="{{ group.name }}">
+                                            </p>
+                                            {% include 'settings/_step_up.html.twig' with {id: 'map-code-' ~ loop.index} %}
+                                            <p><button type="submit" name="action" value="map">{{ 'settings.directory.map'|trans }}</button></p>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="directory-sync">
+            <h2 id="directory-sync">{{ 'settings.directory.sync'|trans }}</h2>
+            <p class="hint">{{ 'settings.directory.sync_hint'|trans }}</p>
+            {% if connection.lastSyncAt %}
+                <p>{{ 'settings.directory.last_sync'|trans({when: connection.lastSyncAt|date('Y-m-d H:i'), status: ('settings.directory.status_' ~ connection.lastSyncStatus)|trans}) }}</p>
+            {% else %}
+                <p>{{ 'settings.directory.never_synced'|trans }}</p>
+            {% endif %}
+            {% if report is defined %}
+                <div class="flash {{ report.status == 'ok' ? 'flash-success' : 'flash-warn' }}" role="status">
+                    <p><strong>{{ ('settings.directory.status_' ~ report.status)|trans }}</strong>{% if report.dryRun %} ({{ 'settings.directory.dry_run'|trans }}){% endif %}{% if report.reason in ['no_directory_sign_in', 'already_running', 'too_many_departures', 'too_many_demotions', 'directory_empty', 'interrupted'] %} – {{ ('settings.directory.reason.' ~ report.reason)|trans }}{% elseif report.reason %} – {{ report.reason }}{% endif %}</p>
+                    {% if report.status != 'skipped' and report.status != 'failed' %}
+                        <ul>
+                            <li>{{ 'settings.directory.report.users'|trans({count: report.directoryUsers, accounts: report.accounts}) }}</li>
+                            <li>{{ 'settings.directory.report.departures'|trans({count: report.departed|length, limit: report.allowedDepartures}) }}{% if report.departed is not empty %}: {{ report.departed|join(', ') }}{% endif %}</li>
+                            <li>{{ 'settings.directory.report.returns'|trans({count: report.returned|length}) }}{% if report.returned is not empty %}: {{ report.returned|join(', ') }}{% endif %}</li>
+                            <li>{{ 'settings.directory.report.changes'|trans({profiles: report.profileUpdates, assignments: report.assignmentChanges, demotions: report.demotions}) }}</li>
+                            {% if report.missingGroups is not empty %}<li>{{ 'settings.directory.report.missing'|trans }}: {{ report.missingGroups|join(', ') }}</li>{% endif %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endif %}
+            <form method="post" data-turbo="false" class="inline-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                <button type="submit" name="action" value="preview">{{ 'settings.directory.preview'|trans }}</button>
+            </form>
+            <form method="post" data-turbo="false" class="item-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                <p><label><input type="checkbox" name="allow_mass_change" value="1" aria-describedby="mass-hint"> {{ 'settings.directory.allow_mass_change'|trans }}</label>
+                    <span class="hint" id="mass-hint">{{ 'settings.directory.allow_mass_change_hint'|trans }}</span></p>
+                {% include 'settings/_step_up.html.twig' with {id: 'sync-code'} %}
+                <p><button type="submit" name="action" value="sync">{{ 'settings.directory.sync_now'|trans }}</button></p>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}

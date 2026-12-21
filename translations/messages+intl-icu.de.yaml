@@ -294,6 +294,104 @@ settings:
       directory_account: Verzeichniskonten haben kein Keystead-Passwort.
       exists: Ein Konto mit diesem Benutzernamen gibt es schon.
       gone: Das Konto gibt es nicht mehr.
+  directory:
+    title: Verzeichnis
+    none: Dieser Mandant hat keine Verzeichnisverbindung.
+    none_hint: "Der Plattformbetreiber richtet sie auf dem Server ein: keystead:directory:configure {prefix}."
+    connection: Verbindung
+    not_in_use: Der Mandant meldet sich noch nicht über dieses Verzeichnis an. Der Plattformbetreiber schaltet das auf dem Server um (keystead:tenant:sign-in).
+    type: Art
+    servers: Server
+    ca: Zertifikatsprüfung
+    ca_system: Gegen die Zertifizierungsstellen des Systems
+    ca_own: Gegen die eigene Zertifizierungsstelle des Mandanten
+    bind_dn: Dienstkonto
+    users: Benutzer
+    groups: Gruppen
+    below: unterhalb von
+    lookup_ad_nested: verschachtelte Gruppen (Active Directory)
+    lookup_member: Mitglieder per DN, verschachtelte Gruppen werden verfolgt
+    lookup_member_uid: Mitglieder per Anmeldename (posixGroup)
+    departure_limit: Abgangsgrenze
+    departure_limit_value: "Höchstens {percent} % der Verzeichniskonten (mindestens 3) je Abgleich"
+    connection_hint: Die Verbindung wird nur auf dem Server geändert (keystead:directory:configure), denn wer den Mandanten auf einen anderen Verzeichnisserver umleiten kann, kann sich als jede Person darin anmelden.
+    test: Verbindung testen
+    tested: "Verbunden mit {server}; das Dienstkonto wurde angenommen."
+    test_user: Test-Anmeldung und Vorschau
+    test_user_hint: Sucht eine Person im Verzeichnis und zeigt, welche Rolle und Gruppen sie bekäme. Mit Passwort wird es zusätzlich gegen das Verzeichnis geprüft (im Audit-Log vermerkt). Es wird nichts angelegt oder geändert.
+    username: Anmeldename (ohne Präfix)
+    password: Passwort
+    password_hint: Optional. Eine Passwortprüfung braucht einen Code aus Ihrer Authenticator-App.
+    test_user_submit: Nachschlagen
+    dn: Eintrag
+    id: Stabile ID
+    name: Name
+    state: Zustand
+    usable: Darf sich anmelden
+    unusable: Im Verzeichnis deaktiviert, gesperrt oder abgelaufen
+    password_ok: Angenommen
+    password_refused: Abgelehnt
+    member_of: Verzeichnisgruppen
+    member_of_value: "{count, plural, one {# Gruppe} other {# Gruppen}}, davon {mapped} zugeordnet"
+    gets_role: Rolle in Keystead
+    role_keystead: Wird in Keystead festgelegt (keine Gruppe vergibt eine Rolle)
+    gets_groups: Keystead-Gruppen
+    mappings: Gruppenzuordnungen
+    mappings_hint: Mitglieder einer zugeordneten Verzeichnisgruppe bekommen deren Rolle, werden Mitglied einer Keystead-Gruppe, die sie spiegelt, oder beides. Sobald eine Gruppe eine Rolle vergibt, kommen die Rollen aller Verzeichniskonten aus dem Verzeichnis (die stärkste Rolle gilt, „Benutzer“ für alle anderen). Lokale Konten werden nie geändert. Eine Anmeldung gibt Rechte sofort dazu; der Abgleich nimmt sie auch weg.
+    mappings_none: Keine Verzeichnisgruppen zugeordnet; Rollen werden in Keystead vergeben.
+    directory_group: Verzeichnisgruppe
+    role: Rolle
+    no_role: Keine Rolle
+    keystead_group: Keystead-Gruppe
+    actions: Aktionen
+    unmap: Entfernen
+    unmap_label: Zuordnung entfernen
+    unmap_hint: Die Keystead-Gruppe, die sie spiegelt, wird mit gelöscht; Rechte dieser Gruppe enden.
+    search: Verzeichnisgruppen suchen
+    search_submit: Suchen
+    search_none: Keine Gruppen gefunden.
+    map: Zuordnen
+    import: Als Keystead-Gruppe spiegeln
+    group_name: Name der Keystead-Gruppe (optional)
+    mapped: Die Verzeichnisgruppe wurde zugeordnet. Das wirkt beim nächsten Abgleich oder bei der nächsten Anmeldung.
+    unmapped: Die Zuordnung wurde entfernt, zusammen mit ihrer Keystead-Gruppe.
+    sync: Abgleich
+    sync_hint: Läuft alle 15 Minuten. Wer im Verzeichnis gelöscht, deaktiviert oder abgelaufen ist, verliert den Zugang; Namen, Rollen und Gruppen folgen dem Verzeichnis. Würden zu viele Konten auf einmal Zugang, Rolle oder Gruppe verlieren, ändert sich nichts.
+    last_sync: "Letzter Lauf: {when} – {status}"
+    never_synced: Noch nicht gelaufen.
+    preview: Änderungen ansehen
+    dry_run: Vorschau, nichts geändert
+    allow_mass_change: Auch über die Abgangsgrenze hinaus anwenden
+    allow_mass_change_hint: Nur nachdem geprüft ist, dass Verzeichnis, Filter und Basis-DNs stimmen.
+    sync_now: Jetzt abgleichen
+    status_ok: Abgeschlossen
+    status_halted: Angehalten, nichts geändert
+    status_failed: Fehlgeschlagen, nichts geändert
+    status_skipped: Nicht gelaufen
+    reason:
+      no_directory_sign_in: der Mandant meldet sich nicht über dieses Verzeichnis an
+      already_running: ein Abgleich läuft gerade
+      too_many_departures: zu viele Konten würden den Zugang verlieren
+      too_many_demotions: zu viele Konten würden eine Rolle oder Gruppe verlieren
+      directory_empty: das Verzeichnis meldete keine Benutzer
+      interrupted: Konten haben sich während des Laufs geändert; es geht beim nächsten Mal weiter
+    report:
+      users: "{count} Benutzer im Verzeichnis, {accounts} aktive Verzeichniskonten"
+      departures: "Verlieren den Zugang: {count} (Grenze {limit})"
+      returns: "Bekommen den Zugang zurück: {count}"
+      changes: "Profile aktualisiert: {profiles}; Rolle oder Gruppen geändert: {assignments}, davon schwächer: {demotions}"
+      missing: Zugeordnete Gruppen fehlen im Verzeichnis oder sind leer (Rollen und Gruppen unverändert)
+    error:
+      action: Diese Aktion ist nicht verfügbar.
+      expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
+      throttled: Zu viele Verzeichnisanfragen. Bitte eine Minute warten.
+      unavailable: Das Verzeichnis war nicht erreichbar.
+      no_user: Im Verzeichnis hat nicht genau ein Benutzer diesen Anmeldenamen.
+      no_group: Die Gruppe ist nicht mehr im Verzeichnis.
+      no_mapping: Die Zuordnung gibt es nicht mehr.
+      role_or_import: Wählen Sie eine Rolle, spiegeln Sie die Gruppe oder beides.
+      group_exists: Eine Keystead-Gruppe mit diesem Namen gibt es schon. Bitte einen anderen Namen wählen.
+      mapping: Die Gruppe ist schon zugeordnet, oder die Grenze von 200 Zuordnungen ist erreicht.
   sign_in:
     title: Anmeldeeinstellungen
     source: Wie sich Benutzer anmelden

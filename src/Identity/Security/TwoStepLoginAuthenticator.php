@@ -85,6 +85,34 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     abstract protected function identifier(Account $account): string;
 
     /**
+     * Checks the password of a known account; the default compares it with
+     * the stored Keystead hash.
+     */
+    protected function checkPassword(Account $account, #[\SensitiveParameter] string $password): bool
+    {
+        return $this->passwords->verify($account->passwordHash(), $password);
+    }
+
+    /**
+     * For a name without account: authenticates elsewhere (a directory) and
+     * returns the account created or found for it, or null. The default
+     * knows no other place.
+     */
+    protected function provisionAccount(string $login, #[\SensitiveParameter] string $password): ?Account
+    {
+        return null;
+    }
+
+    /**
+     * Whether the account's password is a Keystead password (re-hashed on
+     * sign-in when the hashing parameters change).
+     */
+    protected function hasKeysteadPassword(Account $account): bool
+    {
+        return true;
+    }
+
+    /**
      * Why the account may not sign in with its Keystead password at all
      * (for example its tenant signs in through a directory), or null.
      */
@@ -167,12 +195,17 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
 
         $account = '' === $login ? null : $this->findAccount($login);
         if (null === $account) {
-            $this->passwords->verifyDummy($password);
-            throw new LoginFailed();
+            $account = '' === $password ? null : $this->provisionAccount($login, $password);
+            if (null === $account) {
+                $this->passwords->verifyDummy($password);
+                throw new LoginFailed();
+            }
+            $valid = true;
+        } else {
+            $valid = $this->checkPassword($account, $password);
         }
 
         $now = $this->clock->now();
-        $valid = $this->passwords->verify($account->passwordHash(), $password);
         if ($account->isLocked($now)) {
             // Rejected without counting: attempts during a lock must not extend it.
             $this->reject($account, 'locked');
@@ -186,7 +219,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         if (!$valid || !$account->isActive()) {
             $this->fail($account, $valid ? 'disabled' : 'password');
         }
-        if ($this->passwords->needsRehash($account->passwordHash())) {
+        if ($this->hasKeysteadPassword($account) && $this->passwords->needsRehash($account->passwordHash())) {
             $account->upgradePasswordHash($this->passwords->hash($password));
             $this->entityManager->flush();
         }

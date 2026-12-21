@@ -255,7 +255,7 @@ final class SignInPolicyTest extends WebTestCase
     {
         $tester = $this->command('keystead:tenant:sign-in', ['prefix' => $this->tenant->prefix()->value, '--source' => 'ldap']);
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('not available yet', $tester->getDisplay());
+        self::assertStringContainsString('Configure a directory of this type', $tester->getDisplay());
         self::assertSame(AuthSource::Local, $this->reloadTenant()->signInPolicy()->source);
     }
 

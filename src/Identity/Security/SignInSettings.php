@@ -12,8 +12,8 @@ use Keystead\Identity\Account\AccountOrigin;
 use Keystead\Identity\Account\AccountStatus;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
+use Keystead\Identity\Directory\DirectoryAuthenticator;
 use Keystead\Tenancy\Context\TenantContext;
-use Keystead\Tenancy\Domain\AuthSource;
 use Keystead\Tenancy\Domain\SignInPolicy;
 use Keystead\Tenancy\Domain\Tenant;
 
@@ -23,7 +23,8 @@ use Keystead\Tenancy\Domain\Tenant;
  *
  * - a directory tenant always keeps one active local tenant administrator
  *   with emergency access;
- * - directory sources become available with their directory configuration.
+ * - a directory source can be chosen once that directory is configured for
+ *   the tenant (keystead:directory:configure).
  *
  * The entities passed in are only read for their ids: switching the tenant
  * context clears the entity manager, so load them again after a change.
@@ -34,13 +35,11 @@ use Keystead\Tenancy\Domain\Tenant;
  */
 final readonly class SignInSettings
 {
-    /** Sources that can be selected in this version. */
-    public const array AVAILABLE_SOURCES = [AuthSource::Local];
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TenantContext $context,
         private AuditTrail $trail,
+        private DirectoryAuthenticator $directory,
     ) {
     }
 
@@ -68,7 +67,7 @@ final readonly class SignInSettings
             if ($from->equals($policy)) {
                 return 'unchanged';
             }
-            if ($policy->source !== $from->source && !\in_array($policy->source, self::AVAILABLE_SOURCES, true)) {
+            if ($policy->source !== $from->source && $policy->source->isDirectory() && $this->directory->configuredSource() !== $policy->source) {
                 return SignInPolicyRefused::UNAVAILABLE;
             }
             if ($policy->source->isDirectory() && 0 === $this->emergencyAdministrators()) {

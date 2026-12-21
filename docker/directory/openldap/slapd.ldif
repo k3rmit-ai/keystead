@@ -1,0 +1,62 @@
+# cn=config for the test server. TLS certificates are mounted at /tls.
+dn: cn=config
+objectClass: olcGlobal
+cn: config
+olcPidFile: /run/slapd/slapd.pid
+olcTLSCertificateFile: /tls/openldap.crt
+olcTLSCertificateKeyFile: /tls/openldap.key
+olcTLSCACertificateFile: /tls/ca-openldap.crt
+# Simple binds only over StartTLS or LDAPS; no anonymous binds.
+olcSecurity: simple_bind=128
+olcDisallows: bind_anon
+olcRequires: authc
+
+dn: cn=module{0},cn=config
+objectClass: olcModuleList
+cn: module{0}
+olcModulePath: /usr/lib/ldap
+olcModuleLoad: back_mdb
+olcModuleLoad: memberof
+
+dn: cn=schema,cn=config
+objectClass: olcSchemaConfig
+cn: schema
+
+include: file:///etc/ldap/schema/core.ldif
+include: file:///etc/ldap/schema/cosine.ldif
+include: file:///etc/ldap/schema/nis.ldif
+include: file:///etc/ldap/schema/inetorgperson.ldif
+
+dn: olcDatabase={-1}frontend,cn=config
+objectClass: olcDatabaseConfig
+objectClass: olcFrontendConfig
+olcDatabase: {-1}frontend
+olcSizeLimit: 500
+
+dn: olcDatabase={0}config,cn=config
+objectClass: olcDatabaseConfig
+olcDatabase: {0}config
+olcAccess: {0}to * by * none
+
+dn: olcDatabase={1}mdb,cn=config
+objectClass: olcDatabaseConfig
+objectClass: olcMdbConfig
+olcDatabase: {1}mdb
+olcSuffix: dc=example,dc=test
+# Seeded through ldapi by root (SASL EXTERNAL), so overlays such as memberof apply.
+olcRootDN: gidNumber=0+uidNumber=0,cn=peercred,cn=external,cn=auth
+olcDbDirectory: @DB@
+olcDbIndex: objectClass eq
+olcDbIndex: uid eq
+olcDbIndex: member eq
+# Users may bind with their password; the reader account reads; nothing writes.
+olcAccess: {0}to attrs=userPassword by anonymous auth by * none
+olcAccess: {1}to * by dn.exact="cn=keystead-reader,ou=service,dc=example,dc=test" read by self read by * none
+# A small size limit for the reader, so the tests need paged results.
+olcLimits: {0}dn.exact="cn=keystead-reader,ou=service,dc=example,dc=test" size.soft=5 size.hard=5 size.pr=5 size.prtotal=unlimited
+
+dn: olcOverlay={0}memberof,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+objectClass: olcMemberOf
+olcOverlay: {0}memberof
+olcMemberOfRefInt: FALSE

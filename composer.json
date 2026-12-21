@@ -8,9 +8,10 @@
     "require": {
         "php": ">=8.4",
         "ext-ctype": "*",
+        "ext-dom": "*",
         "ext-iconv": "*",
         "ext-intl": "*",
-        "ext-dom": "*",
+        "ext-ldap": "*",
         "ext-sodium": "*",
         "bacon/bacon-qr-code": "^3.0",
         "doctrine/doctrine-bundle": "^3.4",

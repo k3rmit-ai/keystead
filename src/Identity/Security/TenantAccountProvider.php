@@ -52,7 +52,7 @@ final readonly class TenantAccountProvider implements UserProviderInterface
 
         $user = $this->entityManager->find(TenantUser::class, $parts[1]);
         $policy = $tenant->signInPolicy();
-        if (!$user instanceof TenantUser || !$user->isActive() || !LocalSignIn::allows($policy, $user)) {
+        if (!$user instanceof TenantUser || !$user->isActive() || !LocalSignIn::allowsSession($policy, $user)) {
             throw new UserNotFoundException();
         }
 

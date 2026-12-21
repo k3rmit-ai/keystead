@@ -138,6 +138,22 @@ jobs:
           DB_IMAGE: ${{ matrix.image }}
         run: tools/ci/database-tests.sh keystead-dev:ci "$DB_IMAGE"
 
+  directory:
+    name: Directory (OpenLDAP, Samba AD)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build development image
+        run: docker build --target dev --tag keystead-dev:ci .
+
+      - name: Sign-in against OpenLDAP and Samba AD (TLS with test CAs)
+        run: tools/ci/directory-tests.sh keystead-dev:ci
+
   assets:
     name: Code quality (JS/TS)
     runs-on: ubuntu-24.04

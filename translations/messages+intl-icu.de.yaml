@@ -322,7 +322,7 @@ settings:
     error:
       expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
       length: Die Mindestlänge muss eine Zahl von 12 bis 128 sein.
-      unavailable: Diese Anmeldeart ist noch nicht verfügbar.
+      unavailable: Richten Sie zuerst ein Verzeichnis dieser Art für den Mandanten ein.
       no_emergency_admin: Die Anmeldung über ein Verzeichnis braucht mindestens einen aktiven lokalen Administrator mit Notfallzugang.
       gone: Den Mandanten gibt es nicht mehr.
       code_invalid: Der Code ist ungültig. Geben Sie den aktuellen Code aus Ihrer Authenticator-App ein.

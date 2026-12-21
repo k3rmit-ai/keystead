@@ -55,6 +55,21 @@ services:
       - ./docker/db/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - postgres-data:/var/lib/postgresql
 
+  # Test directories for the directory integration tests (test data only).
+  # Certificates first: tools/directory/make-certs.sh
+  openldap:
+    profiles: [directory]
+    build: docker/directory/openldap
+    volumes:
+      - ./var/directory-tls:/tls:ro
+
+  samba:
+    profiles: [directory]
+    build: docker/directory/samba
+    hostname: dc1
+    volumes:
+      - ./var/directory-tls:/tls:ro
+
 volumes:
   database-data:
   postgres-data:

@@ -30,3 +30,4 @@ that supersedes the old one.
 | [0022](0022-sign-in-source-per-tenant.md) | Sign-in source per tenant and purely local sign-in | Accepted |
 | [0023](0023-tenant-user-administration.md) | User administration by tenant administrators, activation and password change | Accepted |
 | [0024](0024-directory-sign-in.md) | Sign-in through Active Directory and LDAP | Accepted (AD beta) |
+| [0025](0025-directory-groups-and-sync.md) | Directory groups, roles and synchronisation | Accepted (AD beta) |

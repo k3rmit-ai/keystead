@@ -148,9 +148,11 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         }
         // Same hashing cost as a local account.
         $this->passwords->verifyDummy($password);
-        if (null === $this->policy || !$this->policy->source->isDirectory() || $account->isLocked($this->clock->now()) || !$account->isActive()) {
+        if (null === $this->policy || !$this->policy->source->isDirectory() || $account->isLocked($this->clock->now())
+            || (!$account->isActive() && !$account->isDisabledByDirectory())) {
             return false;
         }
+        // An account the directory disabled is enabled again when the directory lets the person sign in.
         $identity = $this->askDirectory($account->username(), $password);
         if (null === $identity || null === $this->tenant) {
             return false;

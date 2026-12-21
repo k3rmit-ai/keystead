@@ -7,6 +7,7 @@ namespace Keystead\Tests\Support;
 use Keystead\Audit\Actor;
 use Keystead\Directory\DirectoryConnections;
 use Keystead\Directory\Domain\DirectoryConnection;
+use Keystead\Directory\Domain\MembershipLookup;
 use Keystead\Directory\Domain\TransportSecurity;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\AuthSource;
@@ -59,6 +60,7 @@ final class TestDirectories
             new \DateTimeImmutable(),
         );
         $connection->changeUserSearch('(&(objectClass=inetOrgPerson)(!(employeeType=disabled)))', 'uid', 'displayName', 'mail', 'entryUUID', new \DateTimeImmutable());
+        $connection->changeGroupSearch('ou=groups,dc=example,dc=test', $connection->groupFilter(), 'cn', MembershipLookup::MemberDn, 'member', new \DateTimeImmutable());
 
         return $connection;
     }
@@ -104,6 +106,7 @@ final class TestDirectories
         $context->runAs($tenant->id(), static function () use ($connections, $tenant, $template, $bindPassword): void {
             $connection = new DirectoryConnection($tenant->id(), $template->type(), $template->hosts(), $template->transport(), $template->caCertificates(), $template->bindDn(), $template->baseDn(), new \DateTimeImmutable());
             $connection->changeUserSearch($template->userFilter(), $template->loginAttribute(), $template->displayNameAttribute(), $template->emailAttribute(), $template->idAttribute(), new \DateTimeImmutable());
+            $connection->changeGroupSearch($template->hasOwnGroupBaseDn() ? $template->groupBaseDn() : null, $template->groupFilter(), $template->groupNameAttribute(), $template->membershipLookup(), $template->memberAttribute(), new \DateTimeImmutable());
             $connections->save($connection, $bindPassword, Actor::system('test'));
         });
     }

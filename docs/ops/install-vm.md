@@ -147,7 +147,7 @@ exists, extracts and seals the release, lets it prepare itself
 `keystead-update.timer` and the `keystead-worker` service.
 
 `keystead-worker` runs background jobs as `keystead-web` from the queue in
-the database. It stops itself while an update runs and whenever `current`
+the database, and the directory synchronisation every 15 minutes. It stops itself while an update runs and whenever `current`
 points to a new release; systemd starts it again from the new release, so
 the deploy user needs no right to restart services. Logs:
 `journalctl -u keystead-worker`.

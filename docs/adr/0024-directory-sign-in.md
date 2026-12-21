@@ -91,8 +91,8 @@ first sign-in, and integration tests against Samba AD and OpenLDAP.
 ## Consequences
 
 - Group and role mapping, the scheduled sync (accounts disabled or removed
-  in the directory lose access without signing in), nested groups and the
-  administration pages follow in the next pull requests.
+  in the directory lose access without signing in) and nested groups:
+  ADR 0025. The administration pages follow.
 - The difference in response time between a directory name that exists
   and one that does not is the directory's search and bind time; the
   Keystead hashing cost is spent in both cases.

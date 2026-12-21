@@ -99,6 +99,13 @@ final readonly class UserAdministration
     public function disable(string $userId, TenantUser $by, Actor $actor): void
     {
         $this->apply($userId, $by, $actor, true, function (TenantUser $user, Tenant $tenant): string {
+            if ($user->isDisabledByDirectory()) {
+                // Already without access, but only until the directory gives it
+                // back: from now on it is the administrator's decision.
+                $user->disable();
+
+                return 'account.disabled';
+            }
             if (!$user->isActive()) {
                 return 'unchanged';
             }

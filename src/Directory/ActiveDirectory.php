@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Keystead\Directory;
 
 /**
- * Active Directory specifics: account states and the objectGUID format.
+ * Active Directory specifics: account states, objectGUID and SID formats.
  */
 final class ActiveDirectory
 {
@@ -41,6 +41,71 @@ final class ActiveDirectory
         $expires = intdiv((int) $accountExpires, 10_000_000) - self::EPOCH_OFFSET;
 
         return $expires > $now->getTimestamp();
+    }
+
+    /**
+     * The binary objectGUID for a GUID in text form; the inverse of guid().
+     */
+    public static function guidBytes(string $guid): ?string
+    {
+        if (1 !== preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', strtolower($guid))) {
+            return null;
+        }
+        $hex = str_replace('-', '', strtolower($guid));
+        $swap = static fn (string $part): string => implode('', array_reverse(str_split($part, 2)));
+        $bytes = hex2bin($swap(substr($hex, 0, 8)).$swap(substr($hex, 8, 4)).$swap(substr($hex, 12, 4)).substr($hex, 16));
+
+        return false === $bytes ? null : $bytes;
+    }
+
+    /**
+     * The relative id (last sub-authority) of a binary SID, as in
+     * primaryGroupID.
+     */
+    public static function rid(string $sid): ?int
+    {
+        if (!self::isSid($sid)) {
+            return null;
+        }
+        $rid = unpack('V', substr($sid, -4));
+        $value = \is_array($rid) ? ($rid[1] ?? null) : null;
+
+        return \is_int($value) ? $value : null;
+    }
+
+    /**
+     * The SID of the account's primary group: the account's own SID with
+     * the last sub-authority replaced by primaryGroupID.
+     */
+    public static function primaryGroupSid(?string $userSid, ?string $primaryGroupId): ?string
+    {
+        if (null === $userSid || null === $primaryGroupId || !self::isSid($userSid) || 1 !== preg_match('/^\d{1,10}$/D', $primaryGroupId) || (int) $primaryGroupId > 0xFFFFFFFF) {
+            return null;
+        }
+
+        return substr($userSid, 0, -4).pack('V', (int) $primaryGroupId);
+    }
+
+    /**
+     * A binary value as an LDAP filter value (every byte escaped).
+     */
+    public static function filterBytes(string $bytes): string
+    {
+        return '' === $bytes ? '' : '\\'.implode('\\', str_split(bin2hex($bytes), 2));
+    }
+
+    /**
+     * Revision 1, 1 to 15 sub-authorities of four bytes each.
+     */
+    private static function isSid(string $sid): bool
+    {
+        $length = \strlen($sid);
+        if ($length < 12 || 1 !== \ord($sid[0])) {
+            return false;
+        }
+        $count = \ord($sid[1]);
+
+        return $count >= 1 && $count <= 15 && $length === 8 + 4 * $count;
     }
 
     /**

@@ -16,7 +16,7 @@ User=@WEB_USER@
 Group=@GROUP@
 UMask=0002
 WorkingDirectory=@BASE@/current
-ExecStart=@PHP@ @BASE@/current/bin/console messenger:consume async --time-limit=3600 --memory-limit=256M --sleep=5 --no-interaction
+ExecStart=@PHP@ @BASE@/current/bin/console messenger:consume async scheduler_directory --time-limit=3600 --memory-limit=256M --sleep=5 --no-interaction
 Restart=always
 RestartSec=15
 KillSignal=SIGTERM

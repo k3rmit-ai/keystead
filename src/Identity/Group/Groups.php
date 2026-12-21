@@ -151,6 +151,52 @@ final readonly class Groups
     public function delete(Group $group): void
     {
         self::assertLocal($group);
+        $this->remove($group);
+    }
+
+    /**
+     * Deletes a group that mirrors a directory group, when its mapping is
+     * removed (ADR 0025).
+     */
+    public function deleteDirectoryGroup(Group $group): void
+    {
+        if (GroupSource::Directory !== $group->source()) {
+            throw new \LogicException('Not a directory group.');
+        }
+        $this->remove($group);
+    }
+
+    /**
+     * Renames a group that mirrors a directory group after the directory
+     * renamed it.
+     *
+     * @return bool false when another group has the name
+     */
+    public function renameDirectoryGroup(Group $group, string $name): bool
+    {
+        if (GroupSource::Directory !== $group->source()) {
+            throw new \LogicException('Not a directory group.');
+        }
+        $before = $group->name();
+        $other = $this->find($name);
+        if ($before === trim($name) || (null !== $other && $other !== $group) || Account::canonical(trim($name)) === Account::canonical(AdministratorGroup::NAME)) {
+            return false;
+        }
+        try {
+            $group->rename($name);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+        $this->entityManager->wrapInTransaction(function () use ($group, $before): void {
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('group.renamed', $this->actors->current(), ['name' => $group->name(), 'previous_name' => $before], 'group', $group->id());
+        });
+
+        return true;
+    }
+
+    private function remove(Group $group): void
+    {
         $id = $group->id();
         $name = $group->name();
         $this->entityManager->wrapInTransaction(function () use ($group, $id, $name): void {

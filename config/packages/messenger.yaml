@@ -22,7 +22,9 @@ framework:
 
         transports:
             # Background jobs (directory sync, notifications, ...). Consumed by
-            # `messenger:consume async` (systemd keystead-worker / compose worker).
+            # `messenger:consume async scheduler_directory` (systemd
+            # keystead-worker / compose worker); scheduler_directory is the
+            # DirectorySchedule.
             async:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:
@@ -41,6 +43,8 @@ framework:
             # Runs after the tenant change that asked for it has committed
             # (the async transport stores messages in the same database).
             'Keystead\Vault\Message\ResealVault': async
+            # One message per tenant (DirectorySchedule, every 15 minutes).
+            'Keystead\Directory\Sync\SynchroniseDirectory': async
 
 when@test:
     framework:
@@ -51,3 +55,4 @@ when@test:
             routing:
                 'Keystead\Tests\Fixtures\Tenancy\TenantProbe': async
                 'Keystead\Vault\Message\ResealVault': async
+                'Keystead\Directory\Sync\SynchroniseDirectory': async

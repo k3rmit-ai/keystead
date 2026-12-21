@@ -186,11 +186,17 @@ objectClass: groupOfNames
 cn: keystead-admins
 member: uid=alice,ou=people,dc=example,dc=test
 
+dn: cn=helpdesk,ou=groups,dc=example,dc=test
+objectClass: groupOfNames
+cn: helpdesk
+member: uid=carol,ou=people,dc=example,dc=test
+
 dn: cn=it-operations,ou=groups,dc=example,dc=test
 objectClass: groupOfNames
 cn: it-operations
 member: uid=alice,ou=people,dc=example,dc=test
 member: uid=bob,ou=people,dc=example,dc=test
+member: cn=helpdesk,ou=groups,dc=example,dc=test
 
 dn: cn=developers,ou=groups,dc=example,dc=test
 objectClass: posixGroup

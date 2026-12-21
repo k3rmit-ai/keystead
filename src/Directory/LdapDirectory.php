@@ -8,13 +8,11 @@ use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
 use Keystead\Directory\Domain\DirectoryConnection;
 use Keystead\Directory\Ldap\LdapClient;
-use Keystead\Directory\Ldap\LdapEntry;
 use Keystead\Identity\Directory\DirectoryAuthenticator;
 use Keystead\Identity\Directory\DirectoryIdentity;
 use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Tenancy\Domain\AuthSource;
 use Psr\Cache\CacheItemPoolInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -25,7 +23,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * 2. find exactly one user by the login attribute below the base DN, with
  *    the name escaped against LDAP injection;
  * 3. refuse accounts Active Directory reports disabled, locked or expired;
- * 4. bind as the user with the password (never an empty one).
+ * 4. bind as the user with the password (never an empty one);
+ * 5. read the user's groups for the mapped directory groups (ADR 0025).
  */
 final readonly class LdapDirectory implements DirectoryAuthenticator
 {
@@ -34,7 +33,9 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
 
     public function __construct(
         private DirectoryConnections $connections,
-        private ClockInterface $clock,
+        private DirectoryEntries $entries,
+        private DirectoryGroups $groups,
+        private DirectoryMappings $mappings,
         private AuditTrail $trail,
         #[Autowire(service: 'cache.app')]
         private CacheItemPoolInterface $cache,
@@ -59,7 +60,11 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
                 return null;
             }
 
-            return $client->checkPassword($user->dn, $password) ? $user->identity : null;
+            if (!$client->checkPassword($user->dn, $password)) {
+                return null;
+            }
+
+            return $this->withAssignment($client, $connection, $user);
         } finally {
             $client->close();
         }
@@ -85,6 +90,25 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
         } finally {
             $client->close();
         }
+    }
+
+    /**
+     * The identity with what the mapped directory groups give. When the
+     * groups cannot be read, role and groups stay as they are (the next
+     * synchronisation catches up); the password was right, so the sign-in
+     * goes on.
+     */
+    private function withAssignment(LdapClient $client, DirectoryConnection $connection, DirectoryUser $user): DirectoryIdentity
+    {
+        $mappings = $this->mappings->all();
+        $identity = $user->identity;
+        try {
+            $groupIds = [] === $mappings ? [] : $this->groups->groupsOf($client, $connection, $user);
+        } catch (DirectoryUnavailable) {
+            return $identity;
+        }
+
+        return new DirectoryIdentity($identity->externalId, $identity->username, $identity->displayName, $identity->email, DirectoryMappings::assignment($mappings, $groupIds));
     }
 
     /**
@@ -129,34 +153,11 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
     public function find(LdapClient $client, DirectoryConnection $connection, string $username): ?DirectoryUser
     {
         $filter = \sprintf('(&%s(%s=%s))', $connection->userFilter(), $connection->loginAttribute(), ldap_escape($username, '', \LDAP_ESCAPE_FILTER));
-        $attributes = [$connection->loginAttribute(), $connection->displayNameAttribute(), $connection->emailAttribute(), $connection->idAttribute(), 'cn'];
-        if ($connection->isActiveDirectory()) {
-            array_push($attributes, 'userAccountControl', 'accountExpires');
-        }
-        $entries = iterator_to_array($client->search($connection->baseDn(), $filter, array_values(array_unique($attributes)), 2, 2), false);
+        $entries = iterator_to_array($client->search($connection->baseDn(), $filter, $this->entries->userAttributes($connection), 2, 2), false);
         if (1 !== \count($entries)) {
             return null;
         }
 
-        return $this->user($entries[0], $connection);
-    }
-
-    private function user(LdapEntry $entry, DirectoryConnection $connection): ?DirectoryUser
-    {
-        $ids = $entry->all($connection->idAttribute());
-        $rawId = 1 === \count($ids) ? $ids[0] : null;
-        $login = $entry->first($connection->loginAttribute());
-        if (null === $rawId || null === $login || '' === $entry->dn) {
-            return null;
-        }
-        $id = 'objectguid' === strtolower($connection->idAttribute()) ? ActiveDirectory::guid($rawId) : (mb_check_encoding($rawId, 'UTF-8') ? strtolower(trim($rawId)) : null);
-        if (null === $id || '' === $id || \strlen($id) > 64) {
-            return null;
-        }
-        $usable = !$connection->isActiveDirectory()
-            || ActiveDirectory::isUsable($entry->first('userAccountControl'), $entry->first('accountExpires'), $this->clock->now());
-        $displayName = $entry->first($connection->displayNameAttribute()) ?? $entry->first('cn') ?? $login;
-
-        return new DirectoryUser($entry->dn, new DirectoryIdentity($id, $login, $displayName, $entry->first($connection->emailAttribute())), $usable);
+        return $this->entries->user($entries[0], $connection);
     }
 }

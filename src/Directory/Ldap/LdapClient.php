@@ -117,6 +117,8 @@ final class LdapClient
 
     /**
      * Searches below $base; yields entries with lower-case attribute names.
+     * With $complete, a result the server cut short (size limit) is an
+     * error instead of a partial result.
      *
      * @param list<string> $attributes
      *
@@ -124,12 +126,12 @@ final class LdapClient
      *
      * @throws DirectoryUnavailable
      */
-    public function search(string $base, string $filter, array $attributes, int $pageSize = 500, int $limit = 0): \Generator
+    public function search(string $base, string $filter, array $attributes, int $pageSize = 500, int $limit = 0, bool $complete = false): \Generator
     {
         $link = $this->link();
         $cookie = '';
         $count = 0;
-        do {
+        while (true) {
             $controls = [['oid' => \LDAP_CONTROL_PAGEDRESULTS, 'value' => ['size' => $pageSize, 'cookie' => $cookie]]];
             $result = @ldap_search($link, $base, $filter, $attributes, 0, 0, 0, \LDAP_DEREF_NEVER, $controls);
             if (!$result instanceof \LDAP\Result) {
@@ -141,8 +143,16 @@ final class LdapClient
             $referrals = [];
             $parsed = ldap_parse_result($link, $result, $errcode, $matched, $message, $referrals, $responseControls);
             $errcode = \is_int($errcode) ? $errcode : -1;
-            // 4: size limit exceeded, with the entries up to the limit.
-            if (!$parsed || (0 !== $errcode && 4 !== $errcode)) {
+            // 11: administrative limit exceeded. OpenLDAP refuses pages larger
+            // than its limit (Active Directory shortens them): start again
+            // with smaller pages, before anything was returned.
+            if (11 === $errcode && '' === $cookie && $pageSize > 1) {
+                $pageSize = max(1, intdiv($pageSize, 10));
+                continue;
+            }
+            // 4: size limit exceeded, with the entries up to the limit; an
+            // error when the caller needs every entry (synchronisation).
+            if (!$parsed || (0 !== $errcode && (4 !== $errcode || $complete))) {
                 throw new DirectoryUnavailable('The directory search failed: '.ldap_err2str($errcode));
             }
             $entries = ldap_get_entries($link, $result);
@@ -159,7 +169,10 @@ final class LdapClient
                 }
             }
             $cookie = self::pagingCookie($responseControls);
-        } while ('' !== $cookie);
+            if ('' === $cookie) {
+                return;
+            }
+        }
     }
 
     public function close(): void

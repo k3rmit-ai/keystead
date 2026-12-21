@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Keystead\Directory;
 
+use Keystead\Audit\Actor;
+use Keystead\Audit\AuditTrail;
 use Keystead\Directory\Domain\DirectoryConnection;
 use Keystead\Directory\Ldap\LdapClient;
 use Keystead\Directory\Ldap\LdapEntry;
@@ -11,7 +13,9 @@ use Keystead\Identity\Directory\DirectoryAuthenticator;
 use Keystead\Identity\Directory\DirectoryIdentity;
 use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Tenancy\Domain\AuthSource;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Directory sign-in for Active Directory and generic LDAP (ADR 0024):
@@ -25,9 +29,15 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class LdapDirectory implements DirectoryAuthenticator
 {
+    /** After a failure the directory is not asked again for this long. */
+    public const int PAUSE_SECONDS = 30;
+
     public function __construct(
         private DirectoryConnections $connections,
         private ClockInterface $clock,
+        private AuditTrail $trail,
+        #[Autowire(service: 'cache.app')]
+        private CacheItemPoolInterface $cache,
     ) {
     }
 
@@ -42,7 +52,7 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
         if (null === $connection || '' === $password || '' === $username || \strlen($username) > 256) {
             return null;
         }
-        $client = $this->open($connection);
+        $client = $this->openGuarded($connection);
         try {
             $user = $this->find($client, $connection, $username);
             if (null === $user || !$user->usable) {
@@ -52,6 +62,52 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
             return $client->checkPassword($user->dn, $password) ? $user->identity : null;
         } finally {
             $client->close();
+        }
+    }
+
+    public function isStillValid(string $externalId, string $username): ?bool
+    {
+        $connection = $this->connections->current();
+        if (null === $connection) {
+            return false;
+        }
+        try {
+            $client = $this->openGuarded($connection);
+        } catch (DirectoryUnavailable) {
+            return null;
+        }
+        try {
+            $user = $this->find($client, $connection, $username);
+
+            return null !== $user && $user->usable && hash_equals($user->identity->externalId, $externalId);
+        } catch (DirectoryUnavailable) {
+            return null;
+        } finally {
+            $client->close();
+        }
+    }
+
+    /**
+     * Like open(), but fails at once for PAUSE_SECONDS after a failure, so
+     * an unreachable or stalling directory does not tie up every sign-in.
+     * The failure is audited once per pause.
+     *
+     * @throws DirectoryUnavailable
+     */
+    private function openGuarded(DirectoryConnection $connection): LdapClient
+    {
+        $pause = $this->cache->getItem('keystead.directory_paused.'.$connection->id());
+        if ($pause->isHit()) {
+            throw new DirectoryUnavailable('The directory failed moments ago; trying again shortly.');
+        }
+        try {
+            return $this->open($connection);
+        } catch (DirectoryUnavailable $e) {
+            $this->cache->save($pause->set(true)->expiresAfter(self::PAUSE_SECONDS));
+            $reason = mb_substr((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $e->getMessage()), 0, 190);
+            $this->trail->recordTenantEvent('directory.unavailable', Actor::system('directory'), ['reason' => $reason], 'directory', $connection->id());
+
+            throw $e;
         }
     }
 
@@ -87,7 +143,8 @@ final readonly class LdapDirectory implements DirectoryAuthenticator
 
     private function user(LdapEntry $entry, DirectoryConnection $connection): ?DirectoryUser
     {
-        $rawId = $entry->first($connection->idAttribute());
+        $ids = $entry->all($connection->idAttribute());
+        $rawId = 1 === \count($ids) ? $ids[0] : null;
         $login = $entry->first($connection->loginAttribute());
         if (null === $rawId || null === $login || '' === $entry->dn) {
             return null;

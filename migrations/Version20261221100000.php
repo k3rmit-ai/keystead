@@ -46,6 +46,7 @@ final class Version20261221100000 extends AbstractMigration
         $users = $schema->getTable('users');
         $users->addColumn('external_id', Types::STRING, ['length' => 64, 'notnull' => false]);
         $users->addColumn('email', Types::STRING, ['length' => 254, 'notnull' => false]);
+        $users->addColumn('directory_checked_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
         $users->addUniqueIndex(['tenant_id', 'external_id'], 'uniq_users_external_id');
     }
 }

@@ -60,6 +60,21 @@ first sign-in, and integration tests against Samba AD and OpenLDAP.
   count. Emergency administrators keep signing in locally.
 - **Sessions:** a directory account's session continues while the tenant
   signs in through a directory; switching the tenant to local ends it.
+  Every five minutes the directory is asked (service account, no password)
+  whether the person still exists under that name, with the same id, and
+  may sign in; if not, the session ends (`session.ended_by_directory`). If
+  the directory cannot be asked, the session continues for at most an hour
+  after the last confirmation.
+- **Stable ids only:** the id attribute must be one the server generates
+  and never reuses or lets users change (`objectGUID`, `entryUUID`,
+  `nsUniqueId`, `ipaUniqueID`), and an entry must have exactly one value.
+  A recycled name or e-mail address therefore never opens a former
+  holder's account.
+- **Outages:** each server gets the configured timeout for connecting,
+  for any answer and for searches; all servers together at most twice that.
+  After a failure the directory is not asked again for 30 seconds, and the
+  outage is audited once per pause, so a stalling directory neither ties up
+  every sign-in nor floods the audit log.
 - **Module boundaries:** Identity defines the port
   (`DirectoryAuthenticator`, `DirectoryIdentity`, `DirectoryUnavailable`);
   the Directory module implements it. The sign-in source can be switched to
@@ -80,5 +95,10 @@ first sign-in, and integration tests against Samba AD and OpenLDAP.
 - The difference in response time between a directory name that exists
   and one that does not is the directory's search and bind time; the
   Keystead hashing cost is spent in both cases.
+- Names without a Keystead account are limited only by the sign-in
+  throttle (5 per minute per name and address), not by the Keystead lock,
+  so repeated guesses can still reach the directory's lockout threshold
+  for people who never signed in to Keystead; the directory's own lockout
+  policy stays in charge there.
 - Until Keystead has been tested against a Windows domain controller, AD
   support is marked beta.

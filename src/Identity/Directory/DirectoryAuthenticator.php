@@ -26,4 +26,12 @@ interface DirectoryAuthenticator
      * @throws DirectoryUnavailable
      */
     public function authenticate(string $username, #[\SensitiveParameter] string $password): ?DirectoryIdentity;
+
+    /**
+     * Whether the directory still has this person under this name and lets
+     * them sign in (for running sessions; no password involved).
+     *
+     * @return ?bool null when the directory cannot be asked right now
+     */
+    public function isStillValid(string $externalId, string $username): ?bool;
 }

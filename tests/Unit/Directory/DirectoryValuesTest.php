@@ -70,6 +70,7 @@ final class DirectoryValuesTest extends TestCase
         yield 'filter without parentheses' => [static fn () => $make()->changeUserSearch('objectClass=person', 'uid', 'cn', 'mail', 'entryUUID', new \DateTimeImmutable())];
         yield 'unbalanced filter' => [static fn () => $make()->changeUserSearch('(&(objectClass=person)', 'uid', 'cn', 'mail', 'entryUUID', new \DateTimeImmutable())];
         yield 'bad attribute' => [static fn () => $make()->changeUserSearch('(objectClass=person)', 'uid)(x', 'cn', 'mail', 'entryUUID', new \DateTimeImmutable())];
+        yield 'changeable id attribute' => [static fn () => $make()->changeUserSearch('(objectClass=person)', 'uid', 'cn', 'mail', 'mail', new \DateTimeImmutable())];
         yield 'timeout' => [static fn () => $make()->changeTimeout(0, new \DateTimeImmutable())];
     }
 

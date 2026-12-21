@@ -54,7 +54,13 @@ final class LdapClient
             throw new DirectoryUnavailable('The service account has no password.');
         }
         $errors = [];
+        // All servers together get at most twice the timeout of one.
+        $deadline = microtime(true) + 2 * $connection->timeoutSeconds();
         foreach ($connection->servers() as [$host, $port]) {
+            if (microtime(true) > $deadline) {
+                $errors[] = 'time is up before '.$host.':'.$port;
+                break;
+            }
             $caFile = self::caFile($connection->caCertificates());
             $link = null;
             try {
@@ -203,7 +209,9 @@ final class LdapClient
         $seconds = $connection->timeoutSeconds();
         ldap_set_option($link, \LDAP_OPT_PROTOCOL_VERSION, 3);
         ldap_set_option($link, \LDAP_OPT_REFERRALS, 0);
+        // Connecting, waiting for any answer (binds included), and searching on the server.
         ldap_set_option($link, \LDAP_OPT_NETWORK_TIMEOUT, $seconds);
+        ldap_set_option($link, \LDAP_OPT_TIMEOUT, $seconds);
         ldap_set_option($link, \LDAP_OPT_TIMELIMIT, $seconds);
         ldap_set_option($link, \LDAP_OPT_X_TLS_REQUIRE_CERT, \LDAP_OPT_X_TLS_HARD);
         if (null !== $caOption) {
@@ -254,6 +262,11 @@ final class LdapClient
     {
         if (null !== $file && is_file($file)) {
             @unlink($file);
+            // Point the library-wide setting back at the system's CAs.
+            $system = self::systemCa();
+            if (null !== $system) {
+                @ldap_set_option(null, $system[0], $system[1]);
+            }
         }
     }
 

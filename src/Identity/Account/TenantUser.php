@@ -49,6 +49,10 @@ class TenantUser extends Account implements TenantOwned
     #[ORM\Column(length: 254, nullable: true)]
     private ?string $email = null;
 
+    /** When the directory last confirmed this directory account (sign-in or session check). */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $directoryCheckedAt = null;
+
     /** Tenant key version of the encrypted TOTP secret (for key rotation). */
     #[ORM\Column(nullable: true)]
     private ?int $totpKeyVersion = null;
@@ -91,6 +95,16 @@ class TenantUser extends Account implements TenantOwned
         $this->email = self::emailOf($identity->email);
 
         return $before !== [$this->username, $this->displayName, $this->email];
+    }
+
+    public function directoryCheckedAt(): ?\DateTimeImmutable
+    {
+        return $this->directoryCheckedAt;
+    }
+
+    public function markDirectoryChecked(\DateTimeImmutable $at): void
+    {
+        $this->directoryCheckedAt = $at;
     }
 
     public function externalId(): ?string

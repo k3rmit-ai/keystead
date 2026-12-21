@@ -74,8 +74,19 @@ final readonly class DirectoryAccounts
         $hash = $this->passwords->hash($secret);
         sodium_memzero($secret);
         $user = TenantUser::fromDirectory($this->context->current(), $identity, $hash, $this->clock->now());
+        $user->markDirectoryChecked($this->clock->now());
 
-        $this->entityManager->wrapInTransaction(function () use ($user, $identity, $tenant): void {
+        return $this->entityManager->wrapInTransaction(function () use ($user, $identity, $tenant): TenantUser {
+            // Serialises first sign-ins per tenant: a concurrent one for the
+            // same person finds the account here instead of failing on the
+            // unique index (which would close the entity manager).
+            $this->entityManager->getConnection()->createQueryBuilder()
+                ->select('id')->from('tenants')->where('id = :id')
+                ->setParameter('id', $tenant->id()->value)->forUpdate()->fetchOne();
+            $existing = $this->entityManager->getRepository(TenantUser::class)->findOneBy(['externalId' => $identity->externalId]);
+            if (null !== $existing) {
+                return $existing;
+            }
             $this->entityManager->persist($user);
             $this->entityManager->flush();
             $this->principalKeys->ensureFor($user);
@@ -83,9 +94,9 @@ final readonly class DirectoryAccounts
                 'username' => $user->username(),
                 'origin' => 'directory',
             ], 'user', $user->id());
-        });
 
-        return $user;
+            return $user;
+        });
     }
 
     private function update(TenantUser $user, DirectoryIdentity $identity, Tenant $tenant): TenantUser
@@ -94,6 +105,7 @@ final readonly class DirectoryAccounts
         $changed = $this->entityManager->wrapInTransaction(function () use ($user, $identity): bool {
             $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
             $changed = $user->updateFromDirectory($identity);
+            $user->markDirectoryChecked($this->clock->now());
             $this->entityManager->flush();
 
             return $changed;

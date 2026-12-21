@@ -190,9 +190,8 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         }
         try {
             return $this->directory->authenticate($username, $password);
-        } catch (DirectoryUnavailable $e) {
-            $this->trail->recordTenantEvent('directory.unavailable', Actor::system('sign-in'), ['reason' => mb_substr($e->getMessage(), 0, 190)]);
-
+        } catch (DirectoryUnavailable) {
+            // Audited by the directory, once per outage; not the user's fault, not counted.
             throw new LoginFailed();
         }
     }

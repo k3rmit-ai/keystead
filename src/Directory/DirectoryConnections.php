@@ -36,8 +36,8 @@ final readonly class DirectoryConnections
     public function save(DirectoryConnection $connection, #[\SensitiveParameter] ?string $bindPassword, Actor $actor): void
     {
         if (null !== $bindPassword) {
-            if ('' === $bindPassword || \strlen($bindPassword) > 1024) {
-                throw new \InvalidArgumentException('The service account password has 1 to 1024 bytes.');
+            if ('' === $bindPassword || \strlen($bindPassword) > 1024 || str_contains($bindPassword, "\0")) {
+                throw new \InvalidArgumentException('The service account password has 1 to 1024 bytes and no NUL character.');
             }
             $ciphertext = $this->keys->encrypt($bindPassword, self::context($connection->id()));
             $connection->storeEncryptedBindPassword($ciphertext, $this->keys->versionOf($ciphertext));

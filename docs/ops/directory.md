@@ -74,8 +74,14 @@ whether the directory allows the account to sign in; it creates nothing.
   the directory's own lockout counter. Keep Keystead's threshold below your
   AD lockout threshold.
 - If no directory server answers, sign-in fails with the usual message and
-  `directory.unavailable` is recorded in the audit log; emergency
-  administrators can still sign in.
+  `directory.unavailable` is recorded in the audit log (once per 30-second
+  pause); emergency administrators can still sign in.
+- Running sessions follow the directory: every five minutes Keystead checks
+  that the person still exists and may sign in. Disabling or removing
+  someone in the directory ends their Keystead session within five minutes;
+  during a directory outage sessions continue for up to an hour.
+- Only ids the directory generates are accepted as stable id (see the table
+  above), so a reused name or address never opens someone else's account.
 - A directory name that already belongs to a local Keystead account is
   refused and recorded as `directory.account_conflict`; rename or remove the
   local account to resolve it.

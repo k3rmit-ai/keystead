@@ -47,7 +47,10 @@ final class DirectorySignInTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        $this->fixtures->cleanUp();
+        // Not set when the test directories are missing and setUp() skipped.
+        if (isset($this->fixtures)) {
+            $this->fixtures->cleanUp();
+        }
         parent::tearDown();
     }
 
@@ -154,6 +157,36 @@ final class DirectorySignInTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testRunningSessionsFollowTheDirectory(): void
+    {
+        $tenant = $this->ldapTenant();
+        $this->login($tenant, 'alice', 'alice-password-123');
+        $this->client->request('GET', '/vault/generator');
+        self::assertResponseIsSuccessful();
+
+        // Directory unreachable: the session continues within the grace period ...
+        $this->connection()->executeStatement("UPDATE directory_connections SET hosts = '[\"no-such-host.invalid\"]', timeout_seconds = 1 WHERE tenant_id = ?", [$tenant->id()->value]);
+        $this->checkedMinutesAgo($tenant, 'alice', 10);
+        $this->client->request('GET', '/vault/generator');
+        self::assertResponseIsSuccessful('a short outage does not end sessions');
+        // ... but not after it.
+        $this->checkedMinutesAgo($tenant, 'alice', 120);
+        $this->client->request('GET', '/vault/generator');
+        self::assertResponseRedirects('/login');
+
+        // The directory no longer lets the person sign in: the session ends at the next check.
+        $this->client->restart();
+        $bob = $this->ldapTenant();
+        $this->login($bob, 'bob', 'bob-password-123');
+        $this->client->request('GET', '/vault/generator');
+        self::assertResponseIsSuccessful();
+        $this->connection()->executeStatement("UPDATE directory_connections SET user_filter = '(&(objectClass=inetOrgPerson)(!(uid=bob)))' WHERE tenant_id = ?", [$bob->id()->value]);
+        $this->checkedMinutesAgo($bob, 'bob', 6);
+        $this->client->request('GET', '/vault/generator');
+        self::assertResponseRedirects('/login');
+        self::assertContains('session.ended_by_directory', $this->auditActions($bob));
+    }
+
     public function testCommandsConfigureAndTestTheConnection(): void
     {
         $tenant = $this->fixtures->tenant('CLIDIR');
@@ -198,6 +231,12 @@ final class DirectorySignInTest extends WebTestCase
         unset($admin);
         $switch = $this->command('keystead:tenant:sign-in', ['prefix' => $prefix, '--source' => 'ldap']);
         self::assertSame(Command::SUCCESS, $switch->getStatusCode(), $switch->getDisplay());
+    }
+
+    private function checkedMinutesAgo(Tenant $tenant, string $username, int $minutes): void
+    {
+        $this->connection()->update('users', ['directory_checked_at' => new \DateTimeImmutable('-'.$minutes.' minutes')], ['tenant_id' => $tenant->id()->value, 'username_canonical' => $username], ['directory_checked_at' => 'datetime_immutable']);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
     }
 
     private function ldapTenant(): Tenant

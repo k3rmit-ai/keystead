@@ -3,7 +3,7 @@
 Tenant users sign in at `/login` as `DOMAIN\user`; platform administrators
 at `/platform/login` with their plain user name (ADR 0016). Each tenant
 signs in either purely locally (the default) or through a directory
-(ADR 0022); directory sign-in follows in milestone 0.4.
+(ADR 0022); see [directory.md](directory.md) for Active Directory and LDAP.
 
 ## First setup
 
@@ -95,8 +95,8 @@ bin/console keystead:account:emergency 'ACME\notfall' on
 ```
 
 - **Source:** `local` (default) or a directory (`active_directory`, `ldap`,
-  `entra`). Directory sources can be chosen once their configuration is in
-  place (later in milestone 0.4).
+  `entra`). A directory source can be chosen once that directory is
+  configured ([directory.md](directory.md)).
 - **Emergency access:** local tenant administrators with emergency access
   can always sign in with their Keystead password, also when the directory
   is down. A directory tenant keeps at least one of them; the setup's first

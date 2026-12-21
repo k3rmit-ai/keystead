@@ -12,10 +12,15 @@ use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\AccountSecrets;
 use Keystead\Identity\Account\SecondFactorClaims;
 use Keystead\Identity\Account\TenantUser;
+use Keystead\Identity\Directory\DirectoryAccounts;
+use Keystead\Identity\Directory\DirectoryAuthenticator;
+use Keystead\Identity\Directory\DirectoryIdentity;
+use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Totp\TotpVerifier;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\SignInPolicy;
+use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\Domain\TenantId;
 use Keystead\Tenancy\Login\InvalidLoginName;
 use Keystead\Tenancy\Login\LoginName;
@@ -34,6 +39,8 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
 {
     private ?string $prefix = null;
     private ?SignInPolicy $policy = null;
+    private ?Tenant $tenant = null;
+    private ?string $login = null;
 
     public function __construct(
         EntityManagerInterface $entityManager,
@@ -52,6 +59,8 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         private readonly TenantRepository $tenants,
         private readonly TenantContext $context,
         private readonly AuditTrail $trail,
+        private readonly DirectoryAuthenticator $directory,
+        private readonly DirectoryAccounts $directoryAccounts,
     ) {
         parent::__construct($entityManager, $passwords, $totp, $secrets, $clock, $urls, $loginLimiter, $addressLimiter, $csrf, $claims);
     }
@@ -82,6 +91,8 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         $this->context->enter($tenant->id());
         $this->prefix = $tenant->prefix()->value;
         $this->policy = $tenant->signInPolicy();
+        $this->tenant = $tenant;
+        $this->login = $name->username;
 
         // Unknown user names are not audited: the record would cost time the
         // unknown-tenant path does not spend, and could flood the log.
@@ -112,11 +123,77 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
 
     protected function passwordSignInRefusal(Account $account): ?string
     {
-        if (!$account instanceof TenantUser || null === $this->policy || !LocalSignIn::allows($this->policy, $account)) {
+        if (!$account instanceof TenantUser || null === $this->policy) {
+            return 'local_sign_in_disabled';
+        }
+        if (!$account->isLocal()) {
+            return $this->policy->source->isDirectory() ? null : 'directory_sign_in_disabled';
+        }
+        if (!LocalSignIn::allows($this->policy, $account)) {
             return 'local_sign_in_disabled';
         }
 
         return $account->isActivationPending() ? 'activation_pending' : null;
+    }
+
+    /**
+     * Directory accounts are checked against the directory (with the
+     * Keystead lock checked first, so a locked account does not count
+     * against the directory's own lockout).
+     */
+    protected function checkPassword(Account $account, #[\SensitiveParameter] string $password): bool
+    {
+        if (!$account instanceof TenantUser || $account->isLocal()) {
+            return parent::checkPassword($account, $password);
+        }
+        // Same hashing cost as a local account.
+        $this->passwords->verifyDummy($password);
+        if (null === $this->policy || !$this->policy->source->isDirectory() || $account->isLocked($this->clock->now()) || !$account->isActive()) {
+            return false;
+        }
+        $identity = $this->askDirectory($account->username(), $password);
+        if (null === $identity || null === $this->tenant) {
+            return false;
+        }
+
+        // Another person behind the same name resolves to null (audited as a conflict).
+        return $this->directoryAccounts->account($identity, $this->tenant) === $account;
+    }
+
+    /**
+     * First directory sign-in (or a renamed directory account): the account
+     * is created or found by its directory id.
+     */
+    protected function provisionAccount(string $login, #[\SensitiveParameter] string $password): ?Account
+    {
+        if (null === $this->policy || null === $this->tenant || null === $this->login || !$this->policy->source->isDirectory()) {
+            return null;
+        }
+        $identity = $this->askDirectory($this->login, $password);
+        if (null === $identity) {
+            return null;
+        }
+
+        // Locked or disabled in Keystead: handled like any other account afterwards.
+        return $this->directoryAccounts->account($identity, $this->tenant);
+    }
+
+    protected function hasKeysteadPassword(Account $account): bool
+    {
+        return !$account instanceof TenantUser || $account->isLocal();
+    }
+
+    private function askDirectory(string $username, #[\SensitiveParameter] string $password): ?DirectoryIdentity
+    {
+        if (null === $this->policy || $this->directory->configuredSource() !== $this->policy->source) {
+            return null;
+        }
+        try {
+            return $this->directory->authenticate($username, $password);
+        } catch (DirectoryUnavailable) {
+            // Audited by the directory, once per outage; not the user's fault, not counted.
+            throw new LoginFailed();
+        }
     }
 
     protected function pendingData(Account $account): array

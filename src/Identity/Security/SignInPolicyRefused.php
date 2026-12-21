@@ -10,7 +10,7 @@ namespace Keystead\Identity\Security;
  */
 final class SignInPolicyRefused extends \InvalidArgumentException
 {
-    /** The source is not available in this version. */
+    /** The source needs a directory of that type configured for the tenant. */
     public const string UNAVAILABLE = 'unavailable';
     /** A directory tenant needs at least one active local administrator with emergency access. */
     public const string NO_EMERGENCY_ADMIN = 'no_emergency_admin';
@@ -20,7 +20,7 @@ final class SignInPolicyRefused extends \InvalidArgumentException
     public function __construct(public readonly string $reason)
     {
         parent::__construct(match ($reason) {
-            self::UNAVAILABLE => 'This sign-in source is not available yet.',
+            self::UNAVAILABLE => 'Configure a directory of this type for the tenant first (keystead:directory:configure).',
             self::NO_EMERGENCY_ADMIN => 'A tenant that signs in through a directory needs at least one active local tenant administrator with emergency access.',
             self::GONE => 'The tenant or account no longer exists.',
             default => 'The sign-in policy cannot be changed like this.',

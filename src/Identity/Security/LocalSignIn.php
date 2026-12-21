@@ -26,4 +26,14 @@ final class LocalSignIn
 
         return !$policy->source->isDirectory() || $user->hasEmergencyAccess() || $policy->extraLocalAccounts;
     }
+
+    /**
+     * Whether a session of this account may continue: local accounts under
+     * the rule above, directory accounts while the tenant signs in through
+     * a directory.
+     */
+    public static function allowsSession(SignInPolicy $policy, TenantUser $user): bool
+    {
+        return $user->isLocal() ? self::allows($policy, $user) : $policy->source->isDirectory();
+    }
 }

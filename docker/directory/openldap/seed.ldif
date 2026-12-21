@@ -1,0 +1,200 @@
+# Test data. Passwords are test-only.
+dn: dc=example,dc=test
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+o: Example Test
+dc: example
+
+dn: ou=people,dc=example,dc=test
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=example,dc=test
+objectClass: organizationalUnit
+ou: groups
+
+dn: ou=service,dc=example,dc=test
+objectClass: organizationalUnit
+ou: service
+
+dn: cn=keystead-reader,ou=service,dc=example,dc=test
+objectClass: applicationProcess
+objectClass: simpleSecurityObject
+cn: keystead-reader
+userPassword: reader-password-123
+
+dn: uid=alice,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: alice
+cn: Alice Admin
+sn: Admin
+displayName: Alice Admin
+mail: alice@example.test
+uidNumber: 10001
+gidNumber: 10000
+homeDirectory: /home/alice
+userPassword: alice-password-123
+
+dn: uid=bob,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: bob
+cn: Bob Builder
+sn: Builder
+displayName: Bob Builder
+mail: bob@example.test
+uidNumber: 10002
+gidNumber: 10000
+homeDirectory: /home/bob
+userPassword: bob-password-123
+
+dn: uid=carol,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: carol
+cn: Carol Écrivain
+sn: Écrivain
+displayName: Carol Écrivain
+mail: carol@example.test
+uidNumber: 10003
+gidNumber: 10000
+homeDirectory: /home/carol
+userPassword: carol-password-123
+
+dn: uid=dave,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: dave
+cn: Dave Disabled
+sn: Disabled
+displayName: Dave Disabled
+mail: dave@example.test
+uidNumber: 10004
+gidNumber: 10000
+homeDirectory: /home/dave
+userPassword: dave-password-123
+employeeType: disabled
+
+dn: uid=user01,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user01
+cn: User 01
+sn: 01
+displayName: User 01
+mail: user01@example.test
+uidNumber: 10005
+gidNumber: 10000
+homeDirectory: /home/user01
+userPassword: user01-password-123
+
+dn: uid=user02,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user02
+cn: User 02
+sn: 02
+displayName: User 02
+mail: user02@example.test
+uidNumber: 10006
+gidNumber: 10000
+homeDirectory: /home/user02
+userPassword: user02-password-123
+
+dn: uid=user03,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user03
+cn: User 03
+sn: 03
+displayName: User 03
+mail: user03@example.test
+uidNumber: 10007
+gidNumber: 10000
+homeDirectory: /home/user03
+userPassword: user03-password-123
+
+dn: uid=user04,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user04
+cn: User 04
+sn: 04
+displayName: User 04
+mail: user04@example.test
+uidNumber: 10008
+gidNumber: 10000
+homeDirectory: /home/user04
+userPassword: user04-password-123
+
+dn: uid=user05,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user05
+cn: User 05
+sn: 05
+displayName: User 05
+mail: user05@example.test
+uidNumber: 10009
+gidNumber: 10000
+homeDirectory: /home/user05
+userPassword: user05-password-123
+
+dn: uid=user06,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user06
+cn: User 06
+sn: 06
+displayName: User 06
+mail: user06@example.test
+uidNumber: 10010
+gidNumber: 10000
+homeDirectory: /home/user06
+userPassword: user06-password-123
+
+dn: uid=user07,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user07
+cn: User 07
+sn: 07
+displayName: User 07
+mail: user07@example.test
+uidNumber: 10011
+gidNumber: 10000
+homeDirectory: /home/user07
+userPassword: user07-password-123
+
+dn: uid=user08,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: user08
+cn: User 08
+sn: 08
+displayName: User 08
+mail: user08@example.test
+uidNumber: 10012
+gidNumber: 10000
+homeDirectory: /home/user08
+userPassword: user08-password-123
+
+dn: cn=keystead-admins,ou=groups,dc=example,dc=test
+objectClass: groupOfNames
+cn: keystead-admins
+member: uid=alice,ou=people,dc=example,dc=test
+
+dn: cn=it-operations,ou=groups,dc=example,dc=test
+objectClass: groupOfNames
+cn: it-operations
+member: uid=alice,ou=people,dc=example,dc=test
+member: uid=bob,ou=people,dc=example,dc=test
+
+dn: cn=developers,ou=groups,dc=example,dc=test
+objectClass: posixGroup
+cn: developers
+gidNumber: 20001
+memberUid: bob
+memberUid: carol

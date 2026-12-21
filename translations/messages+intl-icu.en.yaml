@@ -322,7 +322,7 @@ settings:
     error:
       expired: The form has expired. Please try again.
       length: The minimum length must be a number from 12 to 128.
-      unavailable: This sign-in source is not available yet.
+      unavailable: Configure a directory of this type for the tenant first.
       no_emergency_admin: Signing in through a directory needs at least one active local administrator with emergency access.
       gone: The tenant no longer exists.
       code_invalid: The code is not valid. Enter the current code from your authenticator app.

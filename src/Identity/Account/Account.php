@@ -114,6 +114,15 @@ abstract class Account
         return mb_strtolower(\is_string($normalized) ? $normalized : $username);
     }
 
+    /**
+     * Changes the user name (directory accounts follow their directory).
+     */
+    protected function rename(string $username): void
+    {
+        $this->username = self::validUsername($username);
+        $this->usernameCanonical = self::canonical($username);
+    }
+
     public function id(): string
     {
         return $this->id;

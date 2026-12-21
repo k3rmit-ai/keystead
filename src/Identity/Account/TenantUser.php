@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keystead\Identity\Account;
 
 use Doctrine\ORM\Mapping as ORM;
+use Keystead\Identity\Directory\DirectoryIdentity;
 use Keystead\Tenancy\Domain\TenantId;
 use Keystead\Tenancy\Domain\TenantOwned;
 
@@ -19,6 +20,7 @@ use Keystead\Tenancy\Domain\TenantOwned;
 #[ORM\Entity]
 #[ORM\Table(name: 'users')]
 #[ORM\UniqueConstraint(name: 'uniq_users_username', columns: ['tenant_id', 'username_canonical'])]
+#[ORM\UniqueConstraint(name: 'uniq_users_external_id', columns: ['tenant_id', 'external_id'])]
 class TenantUser extends Account implements TenantOwned
 {
     #[ORM\Column(type: 'guid')]
@@ -40,6 +42,17 @@ class TenantUser extends Account implements TenantOwned
     #[ORM\Column(options: ['default' => false])]
     private bool $activationPending = false;
 
+    /** Stable id of a directory account (objectGUID, entryUUID); null for local accounts. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $externalId = null;
+
+    #[ORM\Column(length: 254, nullable: true)]
+    private ?string $email = null;
+
+    /** When the directory last confirmed this directory account (sign-in or session check). */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $directoryCheckedAt = null;
+
     /** Tenant key version of the encrypted TOTP secret (for key rotation). */
     #[ORM\Column(nullable: true)]
     private ?int $totpKeyVersion = null;
@@ -49,6 +62,59 @@ class TenantUser extends Account implements TenantOwned
         parent::__construct($username, $displayName, $passwordHash, $now);
         $this->tenantId = $tenantId->value;
         $this->role = $role;
+    }
+
+    /**
+     * A directory account, created at its first directory sign-in.
+     *
+     * @param string $unusableHash hash of a random secret: directory accounts have no Keystead password
+     */
+    public static function fromDirectory(TenantId $tenantId, DirectoryIdentity $identity, string $unusableHash, \DateTimeImmutable $now): self
+    {
+        $user = new self($tenantId, $identity->username, self::displayNameOf($identity), $unusableHash, TenantRole::User, $now);
+        $user->origin = AccountOrigin::Directory;
+        $user->externalId = $identity->externalId;
+        $user->email = self::emailOf($identity->email);
+
+        return $user;
+    }
+
+    /**
+     * Takes over name, display name and e-mail address from the directory.
+     *
+     * @return bool whether anything changed
+     */
+    public function updateFromDirectory(DirectoryIdentity $identity): bool
+    {
+        if (AccountOrigin::Directory !== $this->origin || $identity->externalId !== $this->externalId) {
+            throw new \LogicException('Not the directory account of this identity.');
+        }
+        $before = [$this->username, $this->displayName, $this->email];
+        $this->rename($identity->username);
+        $this->displayName = self::displayNameOf($identity);
+        $this->email = self::emailOf($identity->email);
+
+        return $before !== [$this->username, $this->displayName, $this->email];
+    }
+
+    public function directoryCheckedAt(): ?\DateTimeImmutable
+    {
+        return $this->directoryCheckedAt;
+    }
+
+    public function markDirectoryChecked(\DateTimeImmutable $at): void
+    {
+        $this->directoryCheckedAt = $at;
+    }
+
+    public function externalId(): ?string
+    {
+        return $this->externalId;
+    }
+
+    public function email(): ?string
+    {
+        return $this->email;
     }
 
     public function tenantId(): TenantId
@@ -140,6 +206,20 @@ class TenantUser extends Account implements TenantOwned
         if ($this->hasSecondFactor() || !$this->role->requiresSecondFactor()) {
             $this->clearSetupCode();
         }
+    }
+
+    private static function displayNameOf(DirectoryIdentity $identity): string
+    {
+        $name = trim((string) preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/u', ' ', $identity->displayName));
+
+        return '' === $name ? $identity->username : mb_substr($name, 0, self::MAX_DISPLAY_NAME_LENGTH);
+    }
+
+    private static function emailOf(?string $email): ?string
+    {
+        $email = null === $email ? '' : trim($email);
+
+        return '' !== $email && \strlen($email) <= 254 && false !== filter_var($email, \FILTER_VALIDATE_EMAIL) ? $email : null;
     }
 
     public function totpKeyVersion(): ?int

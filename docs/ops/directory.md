@@ -86,6 +86,25 @@ whether the directory allows the account to sign in; it creates nothing.
   refused and recorded as `directory.account_conflict`; rename or remove the
   local account to resolve it.
 
+## Administration page
+
+Tenant administrators find the directory under **Administration →
+Directory**:
+
+- the connection (read-only; changed only with `keystead:directory:configure`),
+  with a connection test;
+- a test sign-in: looks a person up and shows which role and Keystead
+  groups they would get; with a password it is also checked against the
+  directory (recorded as `directory.test_sign_in`);
+- group mappings: search directory groups, map them to a role and/or mirror
+  them, remove mappings;
+- the synchronisation: last run, a preview of the changes, and "Synchronise
+  now".
+
+Mapping, removing, synchronising and checking a password need a current
+code from the authenticator app (once every five minutes). Directory
+requests from the page are limited to 20 per minute per administrator.
+
 ## Groups and roles from the directory
 
 Map directory groups to roles, mirror them as Keystead groups, or both:

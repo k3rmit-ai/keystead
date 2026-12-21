@@ -118,6 +118,13 @@ wrong filter must not lock everybody out or strip every role at once.
   is made. Accepted: both answer with the same message.
 - A run applies what it read at its start; a change made by a sign-in
   during the run may be overwritten until the next run.
-- The administration pages (connection test, test sign-in, mapping
-  preview) follow in the next pull request; until then the command line
-  covers everything (`keystead:directory:groups --user=...` previews).
+- **Administration page** `/settings/directory` (tenant administrators):
+  shows the connection read-only, tests it, looks people up with a preview
+  of role and groups (optionally checking a password, audited as
+  `directory.test_sign_in`), searches, maps and unmaps groups, previews and
+  runs the synchronisation. Mapping, unmapping, synchronising and password
+  checks need a fresh TOTP code (StepUp); everything that asks the
+  directory is limited to 20 requests per minute and administrator. The
+  connection itself stays on the command line: whoever can point a tenant
+  at another directory server can sign in as anybody in it, which would
+  defeat the administrator visibility setting (ADR 0019).

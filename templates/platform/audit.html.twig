@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'platform.audit.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings platform{% endblock %}
+
+{% block body %}
+    <h1>{{ 'platform.audit.title'|trans }}</h1>
+    {% include 'audit/_log.html.twig' with {
+        page: page,
+        actions: actions,
+        query: query,
+        list_route: 'platform_audit',
+        verify_route: 'platform_audit_verify',
+        verify_csrf: 'platform_audit_verify',
+    } %}
+{% endblock %}

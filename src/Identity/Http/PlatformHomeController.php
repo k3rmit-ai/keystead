@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Start page of the platform administration (placeholder until the admin UI).
+ * Start page of the platform administration: the tenant list.
  */
 final class PlatformHomeController extends AbstractController
 {
@@ -18,6 +18,6 @@ final class PlatformHomeController extends AbstractController
     #[IsGranted('ROLE_PLATFORM_ADMIN')]
     public function __invoke(): Response
     {
-        return $this->render('platform/home.html.twig');
+        return $this->redirectToRoute('platform_tenants');
     }
 }

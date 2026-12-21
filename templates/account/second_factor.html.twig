@@ -19,7 +19,7 @@
             {% if needs_setup_code %}
             <p>
                 <label for="setup_code">{{ 'second_factor.setup_code'|trans }}</label>
-                <input id="setup_code" name="_setup_code" required autocomplete="off" maxlength="20" spellcheck="false">
+                <input id="setup_code" name="_setup_code" required autocomplete="off" maxlength="32" spellcheck="false">
             </p>
             {% endif %}
             <p>
@@ -30,5 +30,4 @@
             <button type="submit">{{ 'second_factor.submit'|trans }}</button>
         </form>
     {% endif %}
-    {% include 'account/_logout.html.twig' %}
 {% endblock %}

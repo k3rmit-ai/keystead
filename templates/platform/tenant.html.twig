@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ tenant.prefix.value }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings platform{% endblock %}
+
+{% block body %}
+    {% set csrf = csrf_token('platform_tenant_' ~ tenant.id.value) %}
+    <p><a href="{{ path('platform_tenants') }}">{{ 'platform.tenants.back'|trans }}</a></p>
+    <h1>{{ tenant.prefix.value }} – {{ tenant.name }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+
+    <dl class="details">
+        <dt>{{ 'platform.tenants.status'|trans }}</dt>
+        <dd>{% include 'platform/_tenant_status.html.twig' %}{% if tenant.disabledAt %} {{ 'platform.tenants.disabled_at'|trans({at: tenant.disabledAt|date('Y-m-d H:i', 'UTC')}) }}{% endif %}</dd>
+        <dt>{{ 'platform.tenants.created_at'|trans }}</dt>
+        <dd>{{ tenant.createdAt|date('Y-m-d H:i', 'UTC') }} UTC</dd>
+        <dt>{{ 'platform.tenants.sign_in'|trans }}</dt>
+        <dd>{{ ('settings.sign_in.source_' ~ tenant.signInPolicy.source.value)|trans }}</dd>
+        <dt>{{ 'platform.tenants.users'|trans }}</dt>
+        <dd>{{ users }}</dd>
+        <dt>{{ 'platform.tenants.admin_visibility'|trans }}</dt>
+        <dd>{{ ('platform.tenants.visibility.' ~ tenant.adminVisibility.value)|trans }}<br><span class="hint">{{ 'platform.tenants.visibility_cli'|trans }}</span></dd>
+    </dl>
+
+    <h2>{{ 'platform.tenants.administrators'|trans }}</h2>
+    {% if administrators is empty %}
+        <p>{{ 'platform.tenants.no_administrators'|trans }}</p>
+    {% else %}
+        <table class="users">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'settings.users.username'|trans }}</th>
+                    <th scope="col">{{ 'settings.users.display_name'|trans }}</th>
+                    <th scope="col">{{ 'settings.users.state'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for admin in administrators %}
+                    <tr>
+                        <td>{{ tenant.prefix.value }}\{{ admin.username }}</td>
+                        <td>{{ admin.display_name }}</td>
+                        <td>
+                            {% if not admin.active %}<span class="badge badge-warn">{{ 'platform.tenants.admin_state.disabled'|trans }}</span>{% endif %}
+                            {% if admin.activation_pending %}<span class="badge">{{ 'platform.tenants.admin_state.activation'|trans }}</span>{% elseif not admin.second_factor %}<span class="badge badge-warn">{{ 'platform.tenants.admin_state.no_second_factor'|trans }}</span>{% endif %}
+                            {% if admin.emergency %}<span class="badge">{{ 'platform.tenants.admin_state.emergency'|trans }}</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if may_add_admin %}
+        <h2>{{ 'platform.tenants.add_admin'|trans }}</h2>
+        <p class="hint">{{ 'platform.tenants.add_admin_hint'|trans }}</p>
+        {% if tenant.signInPolicy.source.directory and not tenant.signInPolicy.extraLocalAccounts %}<p class="flash flash-warn">{{ 'platform.tenants.add_admin_directory'|trans({prefix: tenant.prefix.value}) }}</p>{% endif %}
+        <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" autocomplete="off" data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="action" value="create_admin">
+            <p>
+                <label for="admin-username">{{ 'settings.users.username'|trans }}</label>
+                <input id="admin-username" name="username" required maxlength="100" autocapitalize="none" spellcheck="false" aria-describedby="admin-username-hint"><span class="hint" id="admin-username-hint">{{ 'platform.tenants.username_hint'|trans({prefix: tenant.prefix.value}) }}</span>
+            </p>
+            <p>
+                <label for="admin-display-name">{{ 'settings.users.display_name'|trans }}</label>
+                <input id="admin-display-name" name="display_name" maxlength="190">
+            </p>
+            {% include 'settings/_step_up.html.twig' with {id: 'admin-code', step_up_needed: true} %}
+            <p><button type="submit">{{ 'platform.tenants.add_admin_submit'|trans }}</button></p>
+        </form>
+    {% endif %}
+
+    {% if tenant.active and not may_add_admin %}
+        <p class="hint">{{ 'platform.tenants.add_admin_only_bootstrap'|trans }}</p>
+    {% endif %}
+
+    <h2>{{ 'platform.tenants.lifecycle'|trans }}</h2>
+    {% if tenant.active %}
+        <p class="hint">{{ 'platform.tenants.disable_hint'|trans }}</p>
+        <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="action" value="disable">
+            {% include 'settings/_step_up.html.twig' with {id: 'disable-code'} %}
+            <p><button type="submit" class="danger">{{ 'platform.tenants.disable'|trans }}</button></p>
+        </form>
+    {% else %}
+        <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="action" value="enable">
+            {% include 'settings/_step_up.html.twig' with {id: 'enable-code'} %}
+            <p><button type="submit">{{ 'platform.tenants.enable'|trans }}</button></p>
+        </form>
+        <h3>{{ 'platform.tenants.delete'|trans }}</h3>
+        <p class="flash flash-warn">{{ 'platform.tenants.delete_warning'|trans({prefix: tenant.prefix.value}) }}</p>
+        <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" autocomplete="off" data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="action" value="delete">
+            <p>
+                <label for="confirm-prefix">{{ 'platform.tenants.confirm_prefix'|trans({prefix: tenant.prefix.value}) }}</label>
+                <input id="confirm-prefix" name="confirm_prefix" required maxlength="15" autocapitalize="characters" spellcheck="false">
+            </p>
+            {% include 'settings/_step_up.html.twig' with {id: 'delete-code', step_up_needed: true} %}
+            <p><button type="submit" class="danger">{{ 'platform.tenants.delete_submit'|trans }}</button></p>
+        </form>
+    {% endif %}
+{% endblock %}

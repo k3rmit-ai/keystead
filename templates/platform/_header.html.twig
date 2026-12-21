@@ -1,0 +1,10 @@
+<header class="site-header">
+    <a class="brand" href="{{ path('platform_home') }}">{{ 'app.name'|trans }}</a>
+    <nav aria-label="{{ 'nav.label'|trans }}">
+        {% set route = app.request.attributes.get('_route') %}
+        <a href="{{ path('platform_tenants') }}"{% if route starts with 'platform_tenant' %} aria-current="page"{% endif %}>{{ 'platform.nav.tenants'|trans }}</a>
+        <a href="{{ path('platform_audit') }}"{% if route starts with 'platform_audit' %} aria-current="page"{% endif %}>{{ 'platform.nav.audit'|trans }}</a>
+        <a href="{{ path('platform_account_second_factor') }}"{% if route starts with 'platform_account' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>
+    </nav>
+    {% include 'account/_logout.html.twig' %}
+</header>

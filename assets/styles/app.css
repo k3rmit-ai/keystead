@@ -50,6 +50,15 @@ body {
 
 main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
 body.vault main { max-width: 72rem; }
+body.platform main { max-width: 72rem; }
+/* Short values in admin tables: wrap between words, never inside them. */
+table.tenants th, table.tenants td, table.audit th, table.audit td { overflow-wrap: normal; }
+table.audit td:nth-child(6) { overflow-wrap: anywhere; min-width: 16rem; }
+.badge { white-space: nowrap; }
+.audit-filter { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: flex-end; }
+.audit-filter p { margin: 0 0 0.75rem; }
+.audit-filter input:not([type="date"]) { width: 14rem; }
+.audit-filter .hint { display: block; }
 a { color: var(--accent); }
 h1 { font-size: 1.6rem; margin: 0 0 1rem; }
 h2 { font-size: 1.1rem; margin: 1.75rem 0 0.5rem; }

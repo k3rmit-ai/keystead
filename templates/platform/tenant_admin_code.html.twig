@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'platform.tenants.code_title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+{% block body_class %}settings platform{% endblock %}
+
+{% block body %}
+    <h1>{{ 'platform.tenants.code_title'|trans }}</h1>
+    <p role="status">{{ 'platform.tenants.code_intro'|trans({account: account}) }}</p>
+    <p><code class="secret">{{ code }}</code></p>
+    <p class="hint">{{ 'settings.users.code_hint_created'|trans }}</p>
+    <p><a class="button" href="{{ path('platform_tenant', {id: tenant.id.value}) }}">{{ 'settings.users.code_done'|trans }}</a></p>
+{% endblock %}

@@ -6,9 +6,10 @@ namespace Keystead\Identity\Security;
 
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
+use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\AccountSecrets;
+use Keystead\Identity\Account\PlatformAdmin;
 use Keystead\Identity\Account\SecondFactorClaims;
-use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Totp\TotpVerifier;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -21,9 +22,10 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * - The code is claimed like at sign-in: each time step works once, also
  *   across sign-in and step-up.
  * - A confirmation stays valid for WINDOW_SECONDS in this session, so a
- *   series of actions needs one code.
- * - Attempts are rate-limited (5 per minute per account); failures are
- *   audited.
+ *   series of actions needs one code; destructive actions ask for a code
+ *   of their own ($fresh).
+ * - Attempts are rate-limited (5 per minute per account); failures and
+ *   throttling are audited.
  */
 final readonly class StepUp
 {
@@ -53,16 +55,19 @@ final readonly class StepUp
 
     /**
      * 'ok' when the session has a recent confirmation or $code is valid.
-     * Must run with the user's tenant selected.
+     * Tenant users: must run with the user's tenant selected. Failures of
+     * platform administrators go to the platform chain.
      *
      * @return 'ok'|'invalid'|'throttled'
      */
-    public function confirm(TenantUser $user, #[\SensitiveParameter] string $code, Actor $actor, string $purpose, SessionInterface $session): string
+    public function confirm(Account $user, #[\SensitiveParameter] string $code, Actor $actor, string $purpose, SessionInterface $session, bool $fresh = false): string
     {
-        if ($this->isRecent($session, $user->id())) {
+        if (!$fresh && $this->isRecent($session, $user->id())) {
             return 'ok';
         }
         if (!$this->limiter->create('step-up|'.$user->id())->consume()->isAccepted()) {
+            $this->audit($user, 'step_up.throttled', $actor, $purpose);
+
             return 'throttled';
         }
         $secret = $this->secrets->totpSecret($user);
@@ -72,8 +77,17 @@ final readonly class StepUp
 
             return 'ok';
         }
-        $this->trail->recordTenantEvent('step_up.failed', $actor, ['purpose' => $purpose], 'user', $user->id());
+        $this->audit($user, 'step_up.failed', $actor, $purpose);
 
         return 'invalid';
+    }
+
+    private function audit(Account $user, string $action, Actor $actor, string $purpose): void
+    {
+        if ($user instanceof PlatformAdmin) {
+            $this->trail->recordPlatformEvent($action, $actor, ['purpose' => $purpose], 'platform_admin', $user->id());
+        } else {
+            $this->trail->recordTenantEvent($action, $actor, ['purpose' => $purpose], 'user', $user->id());
+        }
     }
 }

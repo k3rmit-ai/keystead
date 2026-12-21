@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'platform.tenants.new'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings platform{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('platform_tenants') }}">{{ 'platform.tenants.back'|trans }}</a></p>
+    <h1>{{ 'platform.tenants.new'|trans }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    <form method="post" class="item-form" autocomplete="off" data-turbo="false">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('platform_tenant_new') }}">
+        <p>
+            <label for="prefix">{{ 'platform.tenants.prefix'|trans }}</label>
+            <input id="prefix" name="prefix" value="{{ prefix }}" required maxlength="15" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,14}" autocapitalize="characters" spellcheck="false" aria-describedby="prefix-hint" autofocus>
+            <span class="hint" id="prefix-hint">{{ 'platform.tenants.prefix_hint'|trans }}</span>
+        </p>
+        <p>
+            <label for="name">{{ 'platform.tenants.name'|trans }}</label>
+            <input id="name" name="name" value="{{ name }}" required maxlength="190">
+        </p>
+        <p class="hint">{{ ('platform.tenants.visibility_on_create.' ~ visibility.value)|trans }}</p>
+        {% include 'settings/_step_up.html.twig' %}
+        <p><button type="submit">{{ 'platform.tenants.create'|trans }}</button></p>
+    </form>
+{% endblock %}

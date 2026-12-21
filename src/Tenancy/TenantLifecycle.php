@@ -89,6 +89,31 @@ final readonly class TenantLifecycle
     }
 
     /**
+     * Deletes the tenant with all of its rows and keys if it is disabled,
+     * decided under a row lock (a concurrent enable wins).
+     *
+     * @return bool false when the tenant is active
+     */
+    public function deleteIfDisabled(Tenant $tenant): bool
+    {
+        $id = $tenant->id();
+        $prefix = $tenant->prefix();
+
+        return $this->entityManager->wrapInTransaction(function () use ($tenant, $id, $prefix): bool {
+            $this->entityManager->refresh($tenant, LockMode::PESSIMISTIC_WRITE);
+            if ($tenant->isActive()) {
+                return false;
+            }
+            $this->eraser->erase($id);
+            $this->entityManager->remove($tenant);
+            $this->entityManager->flush();
+            $this->events->dispatch(new TenantDeleted($id, $prefix));
+
+            return true;
+        });
+    }
+
+    /**
      * Deletes a disabled tenant with all of its rows and keys.
      */
     public function delete(Tenant $tenant): void

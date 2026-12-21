@@ -14,8 +14,8 @@
         {% block head %}{% endblock %}
     </head>
     <body class="{% block body_class %}{% endblock %}">
-        {% if app.user and not app.user.platformAdmin %}
-            {% include '_header.html.twig' %}
+        {% if app.user %}
+            {% include app.user.platformAdmin ? 'platform/_header.html.twig' : '_header.html.twig' %}
         {% endif %}
         <main>
             {% for type, messages in app.flashes(['success', 'error']) %}

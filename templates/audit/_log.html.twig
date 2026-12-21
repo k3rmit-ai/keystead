@@ -1,0 +1,66 @@
+{# Audit log table with filter and paging; shared by the platform and tenant pages. #}
+<form method="get" action="{{ path(list_route) }}" class="audit-filter" role="search">
+    <p>
+        <label for="audit-action">{{ 'audit.filter.action'|trans }}</label>
+        <input id="audit-action" name="action" value="{{ query.action }}" list="audit-actions" maxlength="100" spellcheck="false" aria-describedby="audit-action-hint">
+        <datalist id="audit-actions">{% for action in actions %}<option value="{{ action }}">{% endfor %}</datalist>
+        <span class="hint" id="audit-action-hint">{{ 'audit.filter.action_hint'|trans }}</span>
+    </p>
+    <p>
+        <label for="audit-actor">{{ 'audit.filter.actor'|trans }}</label>
+        <input id="audit-actor" name="actor" value="{{ query.actor }}" maxlength="100" spellcheck="false">
+    </p>
+    <p>
+        <label for="audit-from">{{ 'audit.filter.from'|trans }}</label>
+        <input id="audit-from" name="from" type="date" value="{{ query.from }}">
+    </p>
+    <p>
+        <label for="audit-until">{{ 'audit.filter.until'|trans }}</label>
+        <input id="audit-until" name="until" type="date" value="{{ query.until }}">
+    </p>
+    <p class="audit-filter-buttons">
+        <button type="submit">{{ 'audit.filter.apply'|trans }}</button>
+        <a href="{{ path(list_route) }}">{{ 'audit.filter.reset'|trans }}</a>
+    </p>
+</form>
+
+<form method="post" action="{{ path(verify_route) }}" class="actions" data-turbo="false">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token(verify_csrf) }}">
+    <button type="submit" class="secondary">{{ 'audit.verify'|trans }}</button>
+</form>
+
+{% if page.entries is empty %}
+    <p>{{ 'audit.none'|trans }}</p>
+{% else %}
+    <div class="table-scroll">
+        <table class="audit">
+            <caption class="visually-hidden">{{ 'audit.caption'|trans }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">{{ 'audit.time'|trans }}</th>
+                    <th scope="col">{{ 'audit.actor'|trans }}</th>
+                    <th scope="col">{{ 'audit.action'|trans }}</th>
+                    <th scope="col">{{ 'audit.subject'|trans }}</th>
+                    <th scope="col">{{ 'audit.details'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in page.entries %}
+                    <tr>
+                        <td>{{ entry.sequence }}</td>
+                        <td class="nowrap">{{ entry.occurredAt|date('Y-m-d H:i:s', 'UTC') }}</td>
+                        <td>{{ entry.actorLabel }} <span class="muted">({{ ('audit.actor_type.' ~ entry.actorType)|trans }})</span>{% if entry.ip %}<br><span class="muted">{{ entry.ip }}</span>{% endif %}</td>
+                        <td><code>{{ entry.action }}</code></td>
+                        <td>{% if entry.subjectType %}{{ entry.subjectType }}{% if entry.subjectId %} <span class="muted">{{ entry.subjectId }}</span>{% endif %}{% endif %}</td>
+                        <td>{% for key, value in entry.context %}<span class="muted">{{ key }}:</span> {{ value is same as(true) ? 'true' : (value is same as(false) ? 'false' : (value ?? '–')) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="hint">{{ 'audit.utc'|trans }}</p>
+    {% if page.nextBefore %}
+        <p><a class="button secondary" href="{{ path(list_route, query|merge({before: page.nextBefore})) }}">{{ 'audit.older'|trans }}</a></p>
+    {% endif %}
+{% endif %}

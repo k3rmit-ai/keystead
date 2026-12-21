@@ -33,3 +33,4 @@ that supersedes the old one.
 | [0025](0025-directory-groups-and-sync.md) | Directory groups, roles and synchronisation | Accepted (AD beta) |
 | [0026](0026-entra-id-sign-in.md) | Sign-in with Microsoft Entra ID | Accepted (beta) |
 | [0027](0027-import.md) | Importing KeePass and Bitwarden exports | Accepted |
+| [0028](0028-platform-administration.md) | Platform administration in the browser | Accepted |

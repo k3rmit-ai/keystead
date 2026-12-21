@@ -2,8 +2,13 @@
 
 A tenant is one organisation on a Keystead installation: its own users,
 groups, vault and keys. Users of a tenant sign in as `PREFIX\username`,
-where the prefix is the tenant's NetBIOS domain name (ADR 0008). Tenants are
-managed on the server's command line only.
+where the prefix is the tenant's NetBIOS domain name (ADR 0008).
+
+Platform administrators manage tenants in the browser under
+`/platform/tenants` (ADR 0028) or on the server's command line. Two settings
+stay on the command line: the administrator visibility
+(`keystead:tenant:admin-visibility`) and the sign-in source
+(`keystead:tenant:sign-in`).
 
 Run the commands as the deploy user on a VM, or in the `app` container with
 Docker:
@@ -15,6 +20,29 @@ sudo -u keystead-deploy php /srv/keystead/current/bin/console keystead:tenant:li
 # Docker
 docker compose exec app php bin/console keystead:tenant:list
 ```
+
+## In the browser
+
+Sign in at `/platform/login` as a platform administrator (created by
+`keystead:setup` or `keystead:account:create --platform`). Every change asks
+for a current code of your authenticator app; one code covers five minutes.
+
+- **Tenants:** list with status, sign-in source, number of accounts and
+  administrator visibility.
+- **New tenant:** prefix and name; the administrator visibility follows the
+  installation default chosen at `keystead:setup`.
+- **Add an administrator:** creates a local tenant administrator and shows
+  an activation code once; the person activates the account at `/activate`
+  (password and two-step verification). In a tenant that signs in through a
+  directory this needs extra local accounts to be allowed; otherwise use
+  `keystead:account:create --emergency` on the server.
+- **Disable / enable:** a disabled tenant keeps its data; nobody can sign in.
+- **Delete:** only disabled tenants, after typing the prefix. All accounts,
+  items, keys and audit events of the tenant are removed for good: back up
+  the database first.
+- **Audit log** (`/platform/audit`): the platform chain, filterable by
+  action, actor and date, with a check of the hash chain. Changes made in the
+  browser name the platform administrator as actor.
 
 ## Commands
 

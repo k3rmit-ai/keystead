@@ -56,8 +56,10 @@ final class PlatformLoginTest extends WebTestCase
         self::assertSelectorCount(10, 'ol.recovery-codes li');
 
         $this->client->request('GET', '/platform');
+        self::assertResponseRedirects('/platform/tenants');
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Platform administration');
+        self::assertSelectorTextContains('h1', 'Tenants');
         $stored = self::getContainer()->get(Connection::class)->fetchAssociative('SELECT totp_secret, totp_root_key_id FROM platform_admins WHERE id = ?', [$admin->id()]);
         self::assertIsArray($stored);
         self::assertIsString($stored['totp_secret'] ?? null);

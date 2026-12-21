@@ -81,6 +81,101 @@ account:
   logout: Sign out
 platform:
   title: Platform administration
+  nav:
+    tenants: Tenants
+    audit: Audit log
+  error:
+    expired: The form has expired. Please try again.
+  tenants:
+    title: Tenants
+    new: New tenant
+    back: Back to the tenants
+    none: No tenants yet.
+    prefix: Prefix (domain)
+    prefix_hint: "The NetBIOS domain name; users sign in as PREFIX\\user. 1 to 15 letters, digits, dots, hyphens or underscores."
+    name: Name
+    status: Status
+    active: Active
+    disabled: Disabled
+    disabled_at: "since {at} UTC"
+    created_at: Created
+    sign_in: Sign-in
+    users: Accounts
+    admin_visibility: Administrator visibility
+    visibility:
+      allow: Administrators may read all secrets
+      deny: Administrators read only what they are given
+    visibility_on_create:
+      allow: "The installation default applies: the tenant's administrators may read all of its secrets (each access is audited)."
+      deny: "The installation default applies: the tenant's administrators read only what they are given."
+    visibility_cli: Changed only on the server's command line (keystead:tenant:admin-visibility).
+    create: Create tenant
+    administrators: Administrators
+    no_administrators: The tenant has no administrator yet.
+    admin_state:
+      disabled: Disabled
+      activation: Activation pending
+      no_second_factor: No two-step verification yet
+      emergency: Emergency access
+    add_admin: Add an administrator
+    add_admin_hint: A local account with the tenant administrator role. You receive an activation code; with it the person chooses a password and sets up two-step verification.
+    add_admin_directory: "This tenant signs in through a directory and allows no extra local accounts. Create an administrator with emergency access on the server: keystead:account:create '{prefix}\\name' --role=tenant_admin --emergency."
+    add_admin_only_bootstrap: Further administrators are created by the tenant's administrators. Here you can only create one while the tenant has no active administrator (first setup or recovery).
+    add_admin_submit: Create administrator
+    username_hint: "Signs in as {prefix}\\user name."
+    code_title: Administrator created
+    code_intro: "Activation code for {account}:"
+    lifecycle: Status
+    disable: Disable tenant
+    disable_hint: Nobody of the tenant can sign in any more and its background jobs are refused; all data is kept.
+    enable: Enable tenant
+    delete: Delete tenant
+    delete_warning: "Deleting {prefix} removes all of its accounts, items, keys and audit events for good. Back up the database first if you might need them."
+    confirm_prefix: "Type {prefix} to confirm"
+    delete_submit: Delete for good
+    done:
+      created: The tenant was created.
+      disable: The tenant was disabled.
+      enable: The tenant was enabled.
+      deleted: The tenant was deleted.
+    error:
+      action: Unknown action.
+      prefix: "The prefix is not valid: 1 to 15 letters, digits, dots, hyphens or underscores, starting with a letter or digit."
+      name: "The name is not valid: 1 to 190 characters without control characters."
+      exists: A tenant with this prefix already exists.
+      root_key: The root key is not available on this server.
+      delete_active: Only disabled tenants can be deleted.
+      has_admin: The tenant has an active administrator. Its administrators create further accounts themselves.
+      confirm_prefix: The prefix you typed does not match.
+      disabled: The tenant is disabled.
+  audit:
+    title: Platform audit log
+    intact: The audit chain is intact.
+    broken: The audit chain is broken. See docs/ops/audit.md and run keystead:audit:verify on the server.
+audit:
+  filter:
+    action: Action
+    action_hint: Exact, or the beginning followed by a dot, e.g. tenant.
+    actor: Actor
+    from: From
+    until: Until
+    apply: Filter
+    reset: Reset
+  verify: Check the chain
+  none: No events.
+  caption: Audit events, newest first
+  time: Time (UTC)
+  actor: Actor
+  action: Action
+  subject: Subject
+  details: Details
+  utc: Times are UTC.
+  older: Older events
+  actor_type:
+    user: user
+    platform_admin: platform administrator
+    cli: command line
+    system: system
 nav:
   label: Main navigation
   vault: Vault

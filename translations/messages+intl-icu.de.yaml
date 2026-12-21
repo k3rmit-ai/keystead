@@ -80,7 +80,102 @@ account:
   signed_in_as: "Angemeldet als {name}"
   logout: Abmelden
 platform:
-  title: Plattform-Administration
+  title: Plattformverwaltung
+  nav:
+    tenants: Mandanten
+    audit: Audit-Log
+  error:
+    expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
+  tenants:
+    title: Mandanten
+    new: Neuer Mandant
+    back: Zurück zu den Mandanten
+    none: Noch keine Mandanten.
+    prefix: Präfix (Domäne)
+    prefix_hint: "Der NetBIOS-Domänenname; Benutzer melden sich als PRÄFIX\\benutzer an. 1 bis 15 Buchstaben, Ziffern, Punkte, Binde- oder Unterstriche."
+    name: Name
+    status: Status
+    active: Aktiv
+    disabled: Gesperrt
+    disabled_at: "seit {at} UTC"
+    created_at: Angelegt
+    sign_in: Anmeldung
+    users: Konten
+    admin_visibility: Admin-Sicht
+    visibility:
+      allow: Administratoren dürfen alle Geheimnisse lesen
+      deny: Administratoren lesen nur, was ihnen freigegeben ist
+    visibility_on_create:
+      allow: "Es gilt die Vorgabe der Installation: Die Administratoren des Mandanten dürfen alle seine Geheimnisse lesen (jeder Zugriff wird protokolliert)."
+      deny: "Es gilt die Vorgabe der Installation: Die Administratoren des Mandanten lesen nur, was ihnen freigegeben ist."
+    visibility_cli: Nur auf der Kommandozeile des Servers änderbar (keystead:tenant:admin-visibility).
+    create: Mandant anlegen
+    administrators: Administratoren
+    no_administrators: Der Mandant hat noch keinen Administrator.
+    admin_state:
+      disabled: Gesperrt
+      activation: Aktivierung ausstehend
+      no_second_factor: Noch keine Zwei-Faktor-Anmeldung
+      emergency: Notfallzugang
+    add_admin: Administrator hinzufügen
+    add_admin_hint: Ein lokales Konto mit der Rolle Mandanten-Administrator. Sie erhalten einen Aktivierungscode; damit wählt die Person ein Passwort und richtet die Zwei-Faktor-Anmeldung ein.
+    add_admin_directory: "Dieser Mandant meldet sich über ein Verzeichnis an und erlaubt keine zusätzlichen lokalen Konten. Legen Sie einen Administrator mit Notfallzugang auf dem Server an: keystead:account:create '{prefix}\\name' --role=tenant_admin --emergency."
+    add_admin_only_bootstrap: Weitere Administratoren legen die Administratoren des Mandanten selbst an. Hier können Sie nur einen anlegen, solange der Mandant keinen aktiven Administrator hat (Ersteinrichtung oder Wiederherstellung).
+    add_admin_submit: Administrator anlegen
+    username_hint: "Meldet sich als {prefix}\\Benutzername an."
+    code_title: Administrator angelegt
+    code_intro: "Aktivierungscode für {account}:"
+    lifecycle: Status
+    disable: Mandant sperren
+    disable_hint: Niemand aus dem Mandanten kann sich mehr anmelden, seine Hintergrundaufgaben werden abgewiesen; alle Daten bleiben erhalten.
+    enable: Mandant entsperren
+    delete: Mandant löschen
+    delete_warning: "Das Löschen von {prefix} entfernt alle Konten, Einträge, Schlüssel und Audit-Ereignisse endgültig. Sichern Sie vorher die Datenbank, falls Sie sie noch brauchen könnten."
+    confirm_prefix: "Geben Sie zur Bestätigung {prefix} ein"
+    delete_submit: Endgültig löschen
+    done:
+      created: Der Mandant wurde angelegt.
+      disable: Der Mandant wurde gesperrt.
+      enable: Der Mandant wurde entsperrt.
+      deleted: Der Mandant wurde gelöscht.
+    error:
+      action: Unbekannte Aktion.
+      prefix: "Das Präfix ist ungültig: 1 bis 15 Buchstaben, Ziffern, Punkte, Binde- oder Unterstriche, beginnend mit Buchstabe oder Ziffer."
+      name: "Der Name ist ungültig: 1 bis 190 Zeichen ohne Steuerzeichen."
+      exists: Es gibt bereits einen Mandanten mit diesem Präfix.
+      root_key: Der Root-Key ist auf diesem Server nicht verfügbar.
+      delete_active: Nur gesperrte Mandanten können gelöscht werden.
+      has_admin: Der Mandant hat einen aktiven Administrator. Weitere Konten legen seine Administratoren selbst an.
+      confirm_prefix: Das eingegebene Präfix stimmt nicht.
+      disabled: Der Mandant ist gesperrt.
+  audit:
+    title: Plattform-Audit-Log
+    intact: Die Audit-Kette ist intakt.
+    broken: Die Audit-Kette ist beschädigt. Siehe docs/ops/audit.md und führen Sie keystead:audit:verify auf dem Server aus.
+audit:
+  filter:
+    action: Aktion
+    action_hint: Genau, oder der Anfang mit Punkt, z. B. tenant.
+    actor: Ausgeführt von
+    from: Von
+    until: Bis
+    apply: Filtern
+    reset: Zurücksetzen
+  verify: Kette prüfen
+  none: Keine Ereignisse.
+  caption: Audit-Ereignisse, neueste zuerst
+  time: Zeit (UTC)
+  actor: Ausgeführt von
+  action: Aktion
+  subject: Objekt
+  details: Details
+  utc: Zeiten in UTC.
+  older: Ältere Ereignisse
+  actor_type:
+    user: Benutzer
+    platform_admin: Plattform-Admin
+    cli: Kommandozeile
+    system: System
 nav:
   label: Hauptnavigation
   vault: Tresor

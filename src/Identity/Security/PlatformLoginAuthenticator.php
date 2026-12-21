@@ -49,6 +49,7 @@ final class PlatformLoginAuthenticator extends TwoStepLoginAuthenticator
             'login' => 'platform_login',
             'second_factor' => 'platform_login_second_factor',
             'setup' => 'platform_account_second_factor',
+            'external' => '',
             default => 'platform_home',
         };
     }

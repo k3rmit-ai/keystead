@@ -21,5 +21,15 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
         <button type="submit">{{ 'login.submit'|trans }}</button>
     </form>
-    {% if area != 'platform' %}<p><a href="{{ path('activate') }}">{{ 'activate.link'|trans }}</a></p>{% endif %}
+    {% if area != 'platform' %}
+        <p><a href="{{ path('activate') }}">{{ 'activate.link'|trans }}</a></p>
+        <section aria-labelledby="entra-heading" class="login-alternative">
+            <h2 id="entra-heading">{{ 'login.entra_title'|trans }}</h2>
+            <form method="get" action="{{ path('login_entra') }}" class="inline-form" data-turbo="false">
+                <label for="entra-tenant">{{ 'login.entra_tenant'|trans }}</label>
+                <input id="entra-tenant" name="tenant" required maxlength="15" autocapitalize="characters" spellcheck="false" placeholder="{{ 'login.entra_placeholder'|trans }}">
+                <button type="submit">{{ 'login.entra_submit'|trans }}</button>
+            </form>
+        </section>
+    {% endif %}
 {% endblock %}

@@ -84,5 +84,12 @@ services:
             $window: '%env(KEYSTEAD_UPDATE_WINDOW)%'
             $deployment: '%env(KEYSTEAD_DEPLOYMENT)%'
 
+    # Microsoft Entra ID (ADR 0026): TLS verified, no redirects, timeouts.
+    keystead.entra_http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+        arguments:
+            - { timeout: 10, max_duration: 20, max_redirects: 0, headers: { User-Agent: 'Keystead' } }
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

@@ -32,8 +32,8 @@ use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 
 /**
- * Sign-in in two steps: password, then (if set up) a TOTP code or a
- * recovery code.
+ * Sign-in in two steps: password (or an external identity provider's
+ * redirect back), then (if set up) a TOTP code or a recovery code.
  *
  * - Every attempt is rate-limited per login name and address and per address.
  * - Unknown tenants or users cost the same password-hashing time as a wrong
@@ -66,7 +66,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     ) {
     }
 
-    /** Route names: login, second_factor, home, setup. */
+    /** Route names: login, second_factor, home, setup, external (the provider's redirect back; '' when there is none). */
     abstract protected function route(string $name): string;
 
     /** Finds the account for a typed login name (and selects its tenant). */
@@ -122,24 +122,52 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     }
 
     /**
+     * Completes a sign-in at an external identity provider and returns the
+     * account, or throws LoginFailed. The default knows no provider.
+     *
+     * @return array{Account, string} the account and the sign-in method for the audit log
+     */
+    protected function externalAccount(Request $request): array
+    {
+        throw new LoginFailed();
+    }
+
+    /**
+     * Why the account may not finish an external sign-in here, or null.
+     */
+    protected function externalSignInRefusal(Account $account): ?string
+    {
+        return 'external_sign_in_disabled';
+    }
+
+    /**
      * @param array<string, scalar|null> $context
      */
     abstract protected function audit(string $action, ?Account $account, array $context = []): void;
 
     public function supports(Request $request): bool
     {
+        $route = $request->attributes->get('_route');
+        $external = $this->route('external');
+        if ('' !== $external && $route === $external) {
+            return $request->isMethod('GET');
+        }
         if (!$request->isMethod('POST')) {
             return false;
         }
-        $route = $request->attributes->get('_route');
 
         return $route === $this->route('login') || $route === $this->route('second_factor');
     }
 
     public function authenticate(Request $request): Passport
     {
-        return $request->attributes->get('_route') === $this->route('second_factor')
-            ? $this->secondStep($request)
+        $route = $request->attributes->get('_route');
+        if ($route === $this->route('second_factor')) {
+            return $this->secondStep($request);
+        }
+
+        return '' !== $this->route('external') && $route === $this->route('external')
+            ? $this->externalStep($request)
             : $this->firstStep($request);
     }
 
@@ -225,13 +253,51 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         }
 
         if ($account->hasSecondFactor()) {
-            $session = $request->getSession();
-            $session->migrate(true);
-            $session->set($this->pendingKey(), ['issued' => $now->getTimestamp(), 'attempts' => 0] + $this->pendingData($account));
-            throw new SecondFactorRequired();
+            $this->requireSecondStep($request, $account, 'password');
         }
 
         return $this->passport($request, $account, 'password', 'authenticate');
+    }
+
+    /**
+     * The identity provider's redirect back (no CSRF token: the provider's
+     * state parameter, bound to this session, takes its place). Failures
+     * are not counted towards the lockout: no password was involved. Not
+     * throttled here: without a state started in this session (rate-limited
+     * when started) nothing reaches the provider, and a stray request
+     * changes nothing in the session.
+     */
+    private function externalStep(Request $request): Passport
+    {
+        [$account, $method] = $this->externalAccount($request);
+        $request->getSession()->remove($this->pendingKey());
+        if ($account->isLocked($this->clock->now())) {
+            $this->reject($account, 'locked');
+        }
+        $refusal = $this->externalSignInRefusal($account);
+        if (null !== $refusal) {
+            $this->reject($account, $refusal);
+        }
+        if (!$account->isActive()) {
+            $this->reject($account, 'disabled');
+        }
+        if ($account->hasSecondFactor()) {
+            $this->requireSecondStep($request, $account, $method);
+        }
+
+        return $this->passport($request, $account, $method, null);
+    }
+
+    /**
+     * @return never
+     */
+    private function requireSecondStep(Request $request, Account $account, string $method): void
+    {
+        $session = $request->getSession();
+        $session->migrate(true);
+        $session->set($this->pendingKey(), ['issued' => $this->clock->now()->getTimestamp(), 'attempts' => 0, 'method' => $method] + $this->pendingData($account));
+
+        throw new SecondFactorRequired();
     }
 
     private function secondStep(Request $request): Passport
@@ -256,11 +322,12 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
             throw new LoginFailed('login.error.expired');
         }
         $this->throttle($request, 'account:'.$account->id());
+        $firstMethod = \is_string($pending['method'] ?? null) ? $pending['method'] : 'password';
 
         if ($account->isLocked($now)) {
             $this->reject($account, 'locked');
         }
-        $refusal = $this->passwordSignInRefusal($account);
+        $refusal = 'password' === $firstMethod ? $this->passwordSignInRefusal($account) : $this->externalSignInRefusal($account);
         if (null !== $refusal) {
             $session->remove($this->pendingKey());
             $this->reject($account, $refusal);
@@ -295,7 +362,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
             $this->audit('recovery_code.used', $account, ['remaining' => $account->remainingRecoveryCodes()]);
         }
 
-        return $this->passport($request, $account, 'password+'.$method, 'login_second_factor');
+        return $this->passport($request, $account, $firstMethod.'+'.$method, 'login_second_factor');
     }
 
     /**
@@ -333,7 +400,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         }
     }
 
-    private function passport(Request $request, Account $account, string $method, string $csrfId): Passport
+    private function passport(Request $request, Account $account, string $method, ?string $csrfId): Passport
     {
         $this->authenticated = $account;
         $this->method = $method;
@@ -341,7 +408,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
 
         return new SelfValidatingPassport(
             new UserBadge($identifier),
-            [new CsrfTokenBadge($csrfId, self::input($request, '_csrf_token'))],
+            null === $csrfId ? [] : [new CsrfTokenBadge($csrfId, self::input($request, '_csrf_token'))],
         );
     }
 

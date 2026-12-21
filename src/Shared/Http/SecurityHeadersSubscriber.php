@@ -15,6 +15,13 @@ final readonly class SecurityHeadersSubscriber implements EventSubscriberInterfa
 {
     private const string HSTS = 'max-age=63072000; includeSubDomains';
 
+    /**
+     * Sign-in hosts of the Microsoft clouds (Entra ID, ADR 0026). The sign-in
+     * page's "Sign in with Microsoft" form ends in a redirect there, and
+     * browsers apply form-action to redirects too.
+     */
+    private const array ENTRA_SIGN_IN_HOSTS = ['https://login.microsoftonline.com', 'https://login.microsoftonline.us', 'https://login.chinacloudapi.cn'];
+
     private const string PERMISSIONS_POLICY = 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), '
         .'magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()';
 
@@ -35,7 +42,7 @@ final readonly class SecurityHeadersSubscriber implements EventSubscriberInterfa
         }
 
         $headers = $event->getResponse()->headers;
-        $headers->set('Content-Security-Policy', $this->contentSecurityPolicy());
+        $headers->set('Content-Security-Policy', $this->contentSecurityPolicy('login' === $event->getRequest()->attributes->get('_route')));
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('Referrer-Policy', 'no-referrer');
@@ -48,7 +55,7 @@ final readonly class SecurityHeadersSubscriber implements EventSubscriberInterfa
         }
     }
 
-    private function contentSecurityPolicy(): string
+    private function contentSecurityPolicy(bool $signInPage): string
     {
         $nonce = "'nonce-".$this->nonce->get()."'";
 
@@ -61,7 +68,7 @@ final readonly class SecurityHeadersSubscriber implements EventSubscriberInterfa
             "connect-src 'self'",
             "object-src 'none'",
             "base-uri 'none'",
-            "form-action 'self'",
+            "form-action 'self'".($signInPage ? ' '.implode(' ', self::ENTRA_SIGN_IN_HOSTS) : ''),
             "frame-ancestors 'none'",
         ]);
     }

@@ -48,6 +48,11 @@ login:
   code_label: Code from your authenticator app, or a recovery code
   code_help: Open your authenticator app and enter the 6-digit code. If you lost the device, enter one of your recovery codes.
   code_submit: Verify
+  entra_title: Sign in with Microsoft
+  entra_tenant: Domain
+  entra_placeholder: DOMAIN
+  entra_submit: Continue with Microsoft
+  entra_unavailable: Sign-in with Microsoft is not set up for this domain.
   second_factor_required: Enter your verification code.
   error:
     invalid: Sign-in failed. Check your details and try again.

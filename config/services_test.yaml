@@ -16,6 +16,11 @@ services:
     Keystead\Vault\Vault:
         public: true
 
+    # Microsoft Entra ID and Graph, simulated (tests/Support/FakeEntra.php).
+    Keystead\Tests\Support\FakeEntra: ~
+    keystead.entra_http_client:
+        alias: Keystead\Tests\Support\FakeEntra
+
 parameters:
     keystead.key_rotation_grace_seconds: 0
     # Fast hashing for tests only.

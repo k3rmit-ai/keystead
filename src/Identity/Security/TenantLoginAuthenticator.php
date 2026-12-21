@@ -16,9 +16,12 @@ use Keystead\Identity\Directory\DirectoryAccounts;
 use Keystead\Identity\Directory\DirectoryAuthenticator;
 use Keystead\Identity\Directory\DirectoryIdentity;
 use Keystead\Identity\Directory\DirectoryUnavailable;
+use Keystead\Identity\Directory\ExternalSignIn;
+use Keystead\Identity\Directory\ExternalSignInFailed;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Totp\TotpVerifier;
 use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Domain\AuthSource;
 use Keystead\Tenancy\Domain\SignInPolicy;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\Domain\TenantId;
@@ -28,6 +31,7 @@ use Keystead\Tenancy\Login\TenantResolver;
 use Keystead\Tenancy\TenantRepository;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -61,6 +65,7 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         private readonly AuditTrail $trail,
         private readonly DirectoryAuthenticator $directory,
         private readonly DirectoryAccounts $directoryAccounts,
+        private readonly ExternalSignIn $external,
     ) {
         parent::__construct($entityManager, $passwords, $totp, $secrets, $clock, $urls, $loginLimiter, $addressLimiter, $csrf, $claims);
     }
@@ -71,6 +76,7 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
             'login' => 'login',
             'second_factor' => 'login_second_factor',
             'setup' => 'account_second_factor',
+            'external' => 'login_entra_callback',
             default => 'home',
         };
     }
@@ -127,6 +133,12 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
             return 'local_sign_in_disabled';
         }
         if (!$account->isLocal()) {
+            if (AuthSource::Entra === $this->policy->source) {
+                // Entra accounts sign in at Microsoft only; a password typed
+                // here is never checked and never counted.
+                return 'entra_sign_in_only';
+            }
+
             return $this->policy->source->isDirectory() ? null : 'directory_sign_in_disabled';
         }
         if (!LocalSignIn::allows($this->policy, $account)) {
@@ -180,6 +192,48 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         return $this->directoryAccounts->account($identity, $this->tenant);
     }
 
+    /**
+     * The redirect back from Microsoft Entra ID (ADR 0026): the account is
+     * found or created by its Entra object id in the tenant the sign-in was
+     * started for, which must still sign in through Entra ID.
+     */
+    protected function externalAccount(Request $request): array
+    {
+        try {
+            $result = $this->external->finish($request);
+        } catch (ExternalSignInFailed) {
+            // Audited by the provider's side when the tenant is known; a
+            // redirect without a matching sign-in in this session is not.
+            throw new LoginFailed();
+        }
+        $tenant = $this->tenants->find($result->tenantId);
+        if (null === $tenant || !$tenant->isActive() || ($this->context->has() && !$this->context->current()->equals($tenant->id()))) {
+            throw new LoginFailed();
+        }
+        $this->context->enter($tenant->id());
+        $this->prefix = $tenant->prefix()->value;
+        $this->policy = $tenant->signInPolicy();
+        $this->tenant = $tenant;
+        if (AuthSource::Entra !== $this->policy->source || !$this->directory->isConfigured(AuthSource::Entra)) {
+            throw new LoginFailed();
+        }
+        $account = $this->directoryAccounts->account($result->identity, $tenant);
+        if (null === $account) {
+            throw new LoginFailed();
+        }
+
+        return [$account, $result->method];
+    }
+
+    protected function externalSignInRefusal(Account $account): ?string
+    {
+        if (!$account instanceof TenantUser || null === $this->policy || $account->isLocal() || AuthSource::Entra !== $this->policy->source) {
+            return 'external_sign_in_disabled';
+        }
+
+        return null;
+    }
+
     protected function hasKeysteadPassword(Account $account): bool
     {
         return !$account instanceof TenantUser || $account->isLocal();
@@ -187,7 +241,7 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
 
     private function askDirectory(string $username, #[\SensitiveParameter] string $password): ?DirectoryIdentity
     {
-        if (null === $this->policy || $this->directory->configuredSource() !== $this->policy->source) {
+        if (null === $this->policy || !$this->directory->isConfigured($this->policy->source)) {
             return null;
         }
         try {

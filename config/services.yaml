@@ -58,6 +58,9 @@ services:
 
     Keystead\Update\Maintenance\MaintenanceSubscriber: ~
 
+    # Update requests from the platform administration (ADR 0029).
+    Keystead\Update\Request\UpdateRequests: ~
+
     Keystead\Update\Worker\StopWorkerOnReleaseChange:
         arguments:
             $projectDir: '%kernel.project_dir%'

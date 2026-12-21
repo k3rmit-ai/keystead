@@ -84,6 +84,7 @@ platform:
   nav:
     tenants: Tenants
     audit: Audit log
+    updates: Updates
   error:
     expired: The form has expired. Please try again.
   tenants:
@@ -152,6 +153,72 @@ platform:
     title: Platform audit log
     intact: The audit chain is intact.
     broken: The audit chain is broken. See docs/ops/audit.md and run keystead:audit:verify on the server.
+  updates:
+    title: Updates
+    installed: Installed version
+    unknown: unknown
+    channel: Channel
+    automatic: Automatic updates
+    mode:
+      notify: report only
+      patch: install patch releases automatically
+    window: "maintenance window {window} (server time)"
+    config_hint: Set on the server (KEYSTEAD_UPDATE_MODE, KEYSTEAD_UPDATE_WINDOW, KEYSTEAD_UPDATE_CHANNEL).
+    docker_title: Updating with Docker
+    docker_intro: "The container never updates itself. Set the new image tag in compose.yaml on the host, then run:"
+    docker_hint: Migrations run with a backup before the application starts; see docs/ops/docker.md.
+    no_layout: This server does not run from an installation layout (releases/<version>); updates are not available here.
+    active_title: Update request
+    active:
+      pending: "Version {version} is requested by {by}; it starts at {at} UTC at the earliest and expires if it cannot start in time."
+      running: "Version {version} is being installed (requested by {by})."
+    step: "Current step: {step}"
+    stalled: The request has not been picked up for five minutes. Is the timer keystead-update-requests installed and running on the server?
+    cancel: Cancel the request
+    running_hint: The installation runs on the server; this page shows the result when it is done. Users see a maintenance page for a short time.
+    available_title: Available release
+    source_error: GitHub could not be reached. Try again later or check the server's network access.
+    up_to_date: "Keystead {version} is up to date (channel {channel})."
+    available: "Keystead {version} is available."
+    published: "published {at}"
+    notes: Release notes
+    check_button: Check the release
+    check_hint: Verifies signature, checksums and manifest with the keys built into Keystead; installs nothing. The installation checks the server itself (preflight).
+    check:
+      verified: "Release {version} is correctly signed."
+      failed: "The release did not pass the check: {reason}"
+    no_timer: "The server's request timer (keystead-update-requests) has not run in the last minutes, so a request would wait forever. Install it as described in docs/ops/install-vm.md, or update on the command line."
+    install_hint: The server's update timer installs the release within a minute (with a database backup and automatic rollback on errors). Installing needs a code of its own.
+    install_now: "Install {version} now"
+    install_window: "Install in the maintenance window ({window})"
+    offline_title: Offline installation
+    offline: "Without internet access: download the release files on another computer and run keystead:update --from-dir=<directory> on the server as the deploy user (docs/ops/install-vm.md). There is no upload in the browser."
+    history: Recent requests
+    requested_at: Requested (UTC)
+    version: Version
+    by: Requested by
+    status: Status
+    result: Result
+    state:
+      pending: waiting
+      running: running
+      succeeded: installed
+      failed: failed
+      cancelled: cancelled
+    done:
+      requested: The update was requested; the server starts it within a minute.
+      scheduled: The update was scheduled for the maintenance window.
+      cancelled: The update request was cancelled.
+    error:
+      action: This action is not available here.
+      no_layout: Updates are not available on this server.
+      not_available: The release is no longer available or no longer the newest. Reload the page.
+      no_window: No maintenance window is configured.
+      active: Another update request is waiting or running.
+      not_newer: The release is not newer than the installed version.
+      not_pending: The request is no longer waiting; it may have started already.
+      no_timer: The server's request timer is not running.
+      throttled: Too many checks in a short time. Wait a few minutes.
 audit:
   filter:
     action: Action

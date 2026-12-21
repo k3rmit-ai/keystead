@@ -1,0 +1,127 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'platform.updates.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings platform{% endblock %}
+
+{% block body %}
+    <h1>{{ 'platform.updates.title'|trans }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+
+    <dl class="details">
+        <dt>{{ 'platform.updates.installed'|trans }}</dt>
+        <dd>{{ installed ?? 'platform.updates.unknown'|trans }}</dd>
+        <dt>{{ 'platform.updates.channel'|trans }}</dt>
+        <dd>{{ channel }}</dd>
+        {% if deployment != 'docker' %}
+            <dt>{{ 'platform.updates.automatic'|trans }}</dt>
+            <dd>{{ ('platform.updates.mode.' ~ mode)|trans }}{% if window %} · {{ 'platform.updates.window'|trans({window: window}) }}{% endif %}<br><span class="hint">{{ 'platform.updates.config_hint'|trans }}</span></dd>
+        {% endif %}
+    </dl>
+
+    {% if deployment == 'docker' %}
+        <h2>{{ 'platform.updates.docker_title'|trans }}</h2>
+        <p>{{ 'platform.updates.docker_intro'|trans }}</p>
+        <pre><code>docker compose pull
+docker compose up -d</code></pre>
+        <p class="hint">{{ 'platform.updates.docker_hint'|trans }}</p>
+    {% elseif not layout %}
+        <p class="flash flash-warn">{{ 'platform.updates.no_layout'|trans }}</p>
+    {% else %}
+        {% if active %}
+            <h2>{{ 'platform.updates.active_title'|trans }}</h2>
+            <div class="flash flash-warn" role="status">
+                <p>{{ ('platform.updates.active.' ~ active.status.value)|trans({version: active.version, by: active.requestedByLabel, at: active.notBefore|date('Y-m-d H:i', 'UTC')}) }}</p>
+                {% if active.step %}<p>{{ 'platform.updates.step'|trans({step: active.step}) }}</p>{% endif %}
+                {% if stalled %}<p><strong>{{ 'platform.updates.stalled'|trans }}</strong></p>{% endif %}
+            </div>
+            {% if active.status.value == 'pending' %}
+                <form method="post" class="item-form" data-turbo="false">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('platform_updates') }}">
+                    <input type="hidden" name="action" value="cancel">
+                    <input type="hidden" name="request" value="{{ active.id }}">
+                    {% include 'settings/_step_up.html.twig' with {id: 'cancel-code'} %}
+                    <p><button type="submit" class="secondary">{{ 'platform.updates.cancel'|trans }}</button></p>
+                </form>
+            {% else %}
+                <p class="hint">{{ 'platform.updates.running_hint'|trans }}</p>
+            {% endif %}
+        {% endif %}
+
+        <h2>{{ 'platform.updates.available_title'|trans }}</h2>
+        {% if source_error %}
+            <p class="flash flash-error">{{ 'platform.updates.source_error'|trans }}</p>
+        {% elseif not available %}
+            <p>{{ 'platform.updates.up_to_date'|trans({version: installed, channel: channel}) }}</p>
+        {% else %}
+            <p><strong>{{ 'platform.updates.available'|trans({version: available.version.toString}) }}</strong>{% if available.publishedAt %} · {{ 'platform.updates.published'|trans({at: available.publishedAt|date('Y-m-d', 'UTC')}) }}{% endif %}</p>
+            {% if available.notes|trim %}
+                <details>
+                    <summary>{{ 'platform.updates.notes'|trans }}</summary>
+                    <pre class="release-notes">{{ available.notes|slice(0, 8000) }}</pre>
+                </details>
+            {% endif %}
+
+            {% if check %}
+                {% if check.verified %}
+                    <p class="flash flash-success" role="status">{{ 'platform.updates.check.verified'|trans({version: check.version.toString}) }}</p>
+                {% else %}
+                    <p class="flash flash-error" role="alert">{{ 'platform.updates.check.failed'|trans({reason: check.error}) }}</p>
+                {% endif %}
+            {% endif %}
+
+            <form method="post" class="actions" data-turbo="false">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('platform_updates') }}">
+                <input type="hidden" name="action" value="check">
+                <button type="submit" class="secondary">{{ 'platform.updates.check_button'|trans }}</button>
+                <span class="hint">{{ 'platform.updates.check_hint'|trans }}</span>
+            </form>
+
+            {% if not active and not timer %}
+                <p class="flash flash-warn">{{ 'platform.updates.no_timer'|trans }}</p>
+            {% elseif not active %}
+                <form method="post" class="item-form" data-turbo="false">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('platform_updates') }}">
+                    <input type="hidden" name="version" value="{{ available.version.toString }}">
+                    <p class="hint">{{ 'platform.updates.install_hint'|trans }}</p>
+                    {% include 'settings/_step_up.html.twig' with {id: 'install-code', step_up_needed: true} %}
+                    <p class="actions">
+                        <button type="submit" name="action" value="install_now">{{ 'platform.updates.install_now'|trans({version: available.version.toString}) }}</button>
+                        {% if window %}<button type="submit" name="action" value="install_window" class="secondary">{{ 'platform.updates.install_window'|trans({window: window}) }}</button>{% endif %}
+                    </p>
+                </form>
+            {% endif %}
+        {% endif %}
+
+        <h2>{{ 'platform.updates.offline_title'|trans }}</h2>
+        <p class="hint">{{ 'platform.updates.offline'|trans }}</p>
+    {% endif %}
+
+    {% if recent is not empty %}
+        <h2>{{ 'platform.updates.history'|trans }}</h2>
+        <div class="table-scroll">
+            <table class="audit">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'platform.updates.requested_at'|trans }}</th>
+                        <th scope="col">{{ 'platform.updates.version'|trans }}</th>
+                        <th scope="col">{{ 'platform.updates.by'|trans }}</th>
+                        <th scope="col">{{ 'platform.updates.status'|trans }}</th>
+                        <th scope="col">{{ 'platform.updates.result'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in recent %}
+                        <tr>
+                            <td class="nowrap">{{ item.requestedAt|date('Y-m-d H:i', 'UTC') }}</td>
+                            <td>{{ item.installedVersion }} → {{ item.version }}</td>
+                            <td>{{ item.requestedByLabel }}</td>
+                            <td><span class="badge{% if item.status.value == 'failed' %} badge-warn{% endif %}">{{ ('platform.updates.state.' ~ item.status.value)|trans }}</span></td>
+                            <td>{{ item.message ?? item.step ?? '–' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="hint">{{ 'audit.utc'|trans }}</p>
+    {% endif %}
+{% endblock %}

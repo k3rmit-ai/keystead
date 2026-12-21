@@ -1,0 +1,14 @@
+# Checks every minute whether a platform administrator requested an update
+# in the browser (keystead:update --requested). The web server only records
+# the request; this timer runs as the deploy user and installs (ADR 0029).
+[Unit]
+Description=Keystead update requests, checked every minute
+Documentation=https://github.com/k3rmit-ai/keystead/blob/main/docs/ops/install-vm.md
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=10s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

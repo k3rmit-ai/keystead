@@ -37,6 +37,7 @@ final class TenantOwnershipTest extends KernelTestCase
         'audit_chain_heads',           // one row per chain; tenant rows cascade with the tenant
         'platform_admins',             // platform administrators belong to no tenant
         'platform_settings',           // installation-wide settings
+        'update_requests',             // updates requested by platform administrators (ADR 0029)
     ];
 
     public function testEveryEntityIsTenantOwnedOrListedAsGlobal(): void

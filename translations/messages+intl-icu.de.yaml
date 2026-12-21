@@ -84,6 +84,7 @@ platform:
   nav:
     tenants: Mandanten
     audit: Audit-Log
+    updates: Updates
   error:
     expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
   tenants:
@@ -152,6 +153,72 @@ platform:
     title: Plattform-Audit-Log
     intact: Die Audit-Kette ist intakt.
     broken: Die Audit-Kette ist beschädigt. Siehe docs/ops/audit.md und führen Sie keystead:audit:verify auf dem Server aus.
+  updates:
+    title: Updates
+    installed: Installierte Version
+    unknown: unbekannt
+    channel: Kanal
+    automatic: Automatische Updates
+    mode:
+      notify: nur melden
+      patch: Patch-Releases automatisch installieren
+    window: "Wartungsfenster {window} (Serverzeit)"
+    config_hint: Wird auf dem Server eingestellt (KEYSTEAD_UPDATE_MODE, KEYSTEAD_UPDATE_WINDOW, KEYSTEAD_UPDATE_CHANNEL).
+    docker_title: Update mit Docker
+    docker_intro: "Der Container aktualisiert sich nie selbst. Tragen Sie auf dem Host den neuen Image-Tag in compose.yaml ein und führen Sie dann aus:"
+    docker_hint: Migrationen laufen mit Sicherung, bevor die Anwendung startet; siehe docs/ops/docker.md.
+    no_layout: Dieser Server läuft nicht aus einem Installationslayout (releases/<version>); Updates sind hier nicht verfügbar.
+    active_title: Update-Auftrag
+    active:
+      pending: "Version {version} ist von {by} beauftragt; sie startet frühestens {at} UTC und verfällt, wenn sie nicht rechtzeitig starten kann."
+      running: "Version {version} wird installiert (beauftragt von {by})."
+    step: "Aktueller Schritt: {step}"
+    stalled: Der Auftrag wurde seit fünf Minuten nicht übernommen. Ist der Timer keystead-update-requests auf dem Server eingerichtet und aktiv?
+    cancel: Auftrag abbrechen
+    running_hint: Die Installation läuft auf dem Server; diese Seite zeigt das Ergebnis, sobald sie fertig ist. Benutzer sehen kurz eine Wartungsseite.
+    available_title: Verfügbares Release
+    source_error: GitHub war nicht erreichbar. Versuchen Sie es später erneut oder prüfen Sie den Netzzugang des Servers.
+    up_to_date: "Keystead {version} ist aktuell (Kanal {channel})."
+    available: "Keystead {version} ist verfügbar."
+    published: "veröffentlicht am {at}"
+    notes: Release Notes
+    check_button: Release prüfen
+    check_hint: Prüft Signatur, Prüfsummen und Manifest mit den in Keystead eingebauten Schlüsseln; installiert nichts. Den Server selbst prüft die Installation (Vorprüfung).
+    check:
+      verified: "Release {version} ist korrekt signiert."
+      failed: "Das Release hat die Prüfung nicht bestanden: {reason}"
+    no_timer: "Der Auftrags-Timer des Servers (keystead-update-requests) lief in den letzten Minuten nicht; ein Auftrag würde ewig warten. Richten Sie ihn wie in docs/ops/install-vm.md beschrieben ein oder aktualisieren Sie auf der Kommandozeile."
+    install_hint: Der Update-Timer des Servers installiert das Release innerhalb einer Minute (mit Datenbanksicherung und automatischem Zurückrollen bei Fehlern). Die Installation braucht einen eigenen Code.
+    install_now: "{version} jetzt installieren"
+    install_window: "Im Wartungsfenster installieren ({window})"
+    offline_title: Offline-Installation
+    offline: "Ohne Internetzugang: Laden Sie die Release-Dateien auf einem anderen Rechner herunter und führen Sie auf dem Server als Deploy-Benutzer keystead:update --from-dir=<Verzeichnis> aus (docs/ops/install-vm.md). Ein Hochladen im Browser gibt es nicht."
+    history: Letzte Aufträge
+    requested_at: Beauftragt (UTC)
+    version: Version
+    by: Beauftragt von
+    status: Status
+    result: Ergebnis
+    state:
+      pending: wartet
+      running: läuft
+      succeeded: installiert
+      failed: fehlgeschlagen
+      cancelled: abgebrochen
+    done:
+      requested: Das Update wurde beauftragt; der Server startet es innerhalb einer Minute.
+      scheduled: Das Update wurde für das Wartungsfenster eingeplant.
+      cancelled: Der Update-Auftrag wurde abgebrochen.
+    error:
+      action: Diese Aktion ist hier nicht verfügbar.
+      no_layout: Updates sind auf diesem Server nicht verfügbar.
+      not_available: Das Release ist nicht mehr verfügbar oder nicht mehr das neueste. Laden Sie die Seite neu.
+      no_window: Es ist kein Wartungsfenster eingestellt.
+      active: Ein anderer Update-Auftrag wartet oder läuft.
+      not_newer: Das Release ist nicht neuer als die installierte Version.
+      not_pending: Der Auftrag wartet nicht mehr; er hat womöglich schon begonnen.
+      no_timer: Der Auftrags-Timer des Servers läuft nicht.
+      throttled: Zu viele Prüfungen in kurzer Zeit. Warten Sie einige Minuten.
 audit:
   filter:
     action: Aktion

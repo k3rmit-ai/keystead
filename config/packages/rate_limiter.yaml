@@ -42,6 +42,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Release checks per platform administrator (each one downloads release metadata from GitHub).
+        keystead_update_check:
+            policy: sliding_window
+            limit: 5
+            interval: '10 minutes'
         # Import uploads per user (each one parses a file of up to 5 MiB).
         keystead_import:
             policy: sliding_window

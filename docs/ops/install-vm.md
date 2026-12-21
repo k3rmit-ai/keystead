@@ -144,7 +144,9 @@ directories, writes `shared/config/.env.local` with a random `APP_SECRET`
 and the database URL, creates the root key `/etc/keystead/root.key` unless it
 exists, extracts and seals the release, lets it prepare itself
 (including database migrations), switches `current` and enables the hourly
-`keystead-update.timer` and the `keystead-worker` service.
+`keystead-update.timer`, the `keystead-update-requests.timer` (every minute:
+carries out updates requested in the platform administration) and the
+`keystead-worker` service.
 
 `keystead-worker` runs background jobs as `keystead-web` from the queue in
 the database, and the directory synchronisation every 15 minutes. It stops itself while an update runs and whenever `current`
@@ -256,6 +258,44 @@ maintenance mode, backs up the database ([database.md](database.md)), installs t
 the current one, lets it prepare itself, switches `current` atomically and
 checks health. Any failure rolls back automatically. Logs of scheduled runs:
 `journalctl -u keystead-update`.
+
+### From the browser
+
+Platform administrators can request an update under **Updates** in the
+platform administration (`/platform/updates`, ADR 0029): they see the
+installed and the available release with its notes, can check the release
+(signature, checksums and manifest, without installing) and request the
+installation now or in the maintenance window `KEYSTEAD_UPDATE_WINDOW`. The
+request needs a fresh code from their authenticator app and expires if it
+cannot start in time (30 minutes, or the end of the maintenance window).
+
+The web server never installs anything. It records the request in the
+database; `keystead-update-requests.timer` runs
+`keystead:update --requested` as `keystead-deploy` every minute, which
+checks that the requested version is still the newest release of the
+channel and installs it exactly like the command line (signature,
+preflight, backup, rollback). Progress and result appear on the page and in
+the platform audit log (`update.requested`, `update.started`,
+`update.succeeded` / `update.failed`). Logs: `journalctl -u
+keystead-update-requests`.
+
+**Installations from before 0.5** do not have the timer yet: the updater
+runs without root and cannot install systemd units. Install it once as
+root (adjust paths and users if yours differ):
+
+```sh
+cd /srv/keystead/current/deploy/systemd
+for unit in keystead-update-requests.service keystead-update-requests.timer; do
+  sed -e 's|@BASE@|/srv/keystead|g' -e 's|@DEPLOY_USER@|keystead-deploy|g' \
+      -e 's|@GROUP@|keystead|g' -e "s|@PHP@|$(command -v php)|g" \
+      "$unit" > "/etc/systemd/system/$unit"
+done
+systemctl daemon-reload
+systemctl enable --now keystead-update-requests.timer
+```
+
+Without the timer the page offers no installation: the timer leaves a
+heartbeat every minute, and the page asks for it.
 
 **Offline:** download and verify the four release files as in step 2, copy
 them to a directory on the server and run

@@ -84,6 +84,11 @@ final readonly class UpdaterFactory
         );
     }
 
+    public function releaseCheck(): ReleaseCheck
+    {
+        return new ReleaseCheck(new ReleaseVerifier(new MinisignVerifier(TrustedKeys::all())));
+    }
+
     public function source(InstallLayout $layout): GitHubReleaseSource
     {
         return new GitHubReleaseSource($this->httpClient, $this->repository, '' === $this->token ? null : $this->token, $layout->cacheFile());

@@ -49,6 +49,7 @@
                 {% if may_write %}
                     <a class="button" href="{{ path('vault_item_new', {id: folder.id, type: 'login'}) }}">{{ 'vault.item.new_login'|trans }}</a>
                     <a class="button secondary" href="{{ path('vault_item_new', {id: folder.id, type: 'note'}) }}">{{ 'vault.item.new_note'|trans }}</a>
+                    <a class="button secondary" href="{{ path('vault_import', {id: folder.id}) }}">{{ 'import.button'|trans }}</a>
                 {% endif %}
                 {% if may_manage and shared %}
                     <a class="button secondary" href="{{ path('vault_access', {kind: 'folders', id: folder.id}) }}">{{ 'vault.access.title'|trans }}</a>

@@ -3,6 +3,8 @@
 *.jpg binary
 *.ico binary
 *.woff2 binary
+# Import fixtures test line endings and byte order marks byte for byte.
+/tests/Fixtures/Import/** -text
 
 # Not part of release archives
 /.github export-ignore

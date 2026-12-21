@@ -1,0 +1,4 @@
+folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
+Social,1,login,Chat,,"Backup: bk-1
+Hint: blue",0,"https://chat.example.com,https://chat2.example.com",me,chat-pw,
+,,note,Recipe,"flour, water",,0,,,,

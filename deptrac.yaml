@@ -28,6 +28,6 @@ deptrac:
     Access:    [Shared, Tenancy, Identity, Audit]
     Directory: [Shared, Tenancy, Identity, Crypto, Audit]
     Vault:     [Shared, Tenancy, Identity, Access, Crypto, Audit]
-    Import:    [Shared, Tenancy, Access, Vault, Audit]
+    Import:    [Shared, Tenancy, Identity, Access, Vault, Crypto, Audit]
     Update:    [Shared, Identity, Audit]
     Admin:     [Shared, Tenancy, Identity, Access, Directory, Vault, Crypto, Audit, Import, Update]

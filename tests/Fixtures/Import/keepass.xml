@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<KeePassFile>
+	<Meta>
+		<Generator>KeePass</Generator>
+		<DatabaseName>Test</DatabaseName>
+		<RecycleBinEnabled>True</RecycleBinEnabled>
+		<RecycleBinUUID>cmVjeWNsZWJpbnV1aWQwMQ==</RecycleBinUUID>
+	</Meta>
+	<Root>
+		<Group>
+			<UUID>cm9vdGdyb3VwdXVpZDAwMQ==</UUID>
+			<Name>Database</Name>
+			<Entry>
+				<UUID>ZW50cnkwMDAwMDAwMDAwMQ==</UUID>
+				<Tags>infra;mail</Tags>
+				<String><Key>Notes</Key><Value>line 1
+line 2</Value></String>
+				<String><Key>Password</Key><Value Protected="True">root-pw-1</Value></String>
+				<String><Key>Title</Key><Value>Mail server</Value></String>
+				<String><Key>URL</Key><Value>https://mail.example.com</Value></String>
+				<String><Key>UserName</Key><Value>postmaster</Value></String>
+				<String><Key>PIN Code</Key><Value Protected="True">4711</Value></String>
+				<String><Key>otp</Key><Value>otpauth://totp/x?secret=JBSWY3DPEHPK3PXP</Value></String>
+				<Binary><Key>key.pem</Key><Value Ref="0" /></Binary>
+				<History>
+					<Entry>
+						<String><Key>Title</Key><Value>Mail server (old)</Value></String>
+						<String><Key>Password</Key><Value>old-pw</Value></String>
+					</Entry>
+					<Entry>
+						<String><Key>Title</Key><Value>Mail server (older)</Value></String>
+					</Entry>
+				</History>
+			</Entry>
+			<Group>
+				<UUID>aW50ZXJuZXRncm91cDAwMQ==</UUID>
+				<Name>Internet</Name>
+				<Entry>
+					<UUID>ZW50cnkwMDAwMDAwMDAwMg==</UUID>
+					<String><Key>Title</Key><Value>Shop</Value></String>
+					<String><Key>UserName</Key><Value>buyer</Value></String>
+					<String><Key>Password</Key><Value>shop-pw</Value></String>
+					<String><Key>URL</Key><Value>shop.example.com/login</Value></String>
+					<String><Key>Notes</Key><Value></Value></String>
+				</Entry>
+				<Group>
+					<UUID>c3ViZ3JvdXAwMDAwMDAwMQ==</UUID>
+					<Name>Banking</Name>
+					<Entry>
+						<UUID>ZW50cnkwMDAwMDAwMDAwMw==</UUID>
+						<String><Key>Title</Key><Value></Value></String>
+						<String><Key>UserName</Key><Value>account-42</Value></String>
+						<String><Key>Password</Key><Value>bank-pw</Value></String>
+						<String><Key>URL</Key><Value>cmd://putty.exe</Value></String>
+					</Entry>
+				</Group>
+			</Group>
+			<Group>
+				<UUID>cmVjeWNsZWJpbnV1aWQwMQ==</UUID>
+				<Name>Recycle Bin</Name>
+				<Entry>
+					<String><Key>Title</Key><Value>Deleted</Value></String>
+					<History><Entry><String><Key>Title</Key><Value>Deleted (old)</Value></String></Entry></History>
+				</Entry>
+				<Entry>
+					<String><Key>Title</Key><Value>Deleted too</Value></String>
+				</Entry>
+			</Group>
+		</Group>
+		<DeletedObjects />
+	</Root>
+</KeePassFile>

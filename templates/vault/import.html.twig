@@ -1,0 +1,38 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% block title %}{{ 'import.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {% set folder_name = folder.personalRoot ? 'vault.folder.personal'|trans : folder.name %}
+    <p><a href="{{ path('vault_folder', {id: folder.id}) }}">{{ 'import.back'|trans({folder: folder_name}) }}</a></p>
+    <h1>{{ 'import.title'|trans }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans({megabytes: max_megabytes, entries: max_entries}) }}</p>{% endif %}
+
+    <p>{{ 'import.intro'|trans({folder: folder_name}) }}</p>
+    <ul class="muted">
+        <li>{{ 'import.hint.limits'|trans({megabytes: max_megabytes, entries: max_entries}) }}</li>
+        <li>{{ 'import.hint.unencrypted'|trans }}</li>
+        <li>{{ 'import.hint.delete'|trans }}</li>
+    </ul>
+
+    {# Turbo would drop the preview: it ignores 200 responses to form posts. #}
+    <form method="post" action="{{ path('vault_import_preview', {id: folder.id}) }}" enctype="multipart/form-data" class="item-form" data-turbo="false">
+        {{ ui.csrf('vault_import') }}
+        <fieldset>
+            <legend>{{ 'import.format.label'|trans }}</legend>
+            {% for format in formats %}
+                <p><label><input type="radio" id="format-{{ format.value }}" name="format" value="{{ format.value }}" required{{ (selected and selected == format) or (not selected and loop.first) ? ' checked' }}> {{ ('import.format.' ~ format.value)|trans }}</label></p>
+            {% endfor %}
+        </fieldset>
+        <p>
+            <label for="file">{{ 'import.file'|trans }}</label>
+            <input type="file" id="file" name="file" required accept=".xml,.csv,.json,text/xml,text/csv,application/json">
+        </p>
+        <p>
+            <label><input type="checkbox" id="keep_folders" name="keep_folders" value="1"{% if may_manage %} checked{% else %} disabled aria-describedby="keep-folders-hint"{% endif %}> {{ 'import.keep_folders'|trans }}</label>
+            {% if not may_manage %}<br><span class="muted" id="keep-folders-hint">{{ 'import.keep_folders_needs_manage'|trans }}</span>{% endif %}
+        </p>
+        <p><button type="submit">{{ 'import.preview'|trans }}</button></p>
+    </form>
+{% endblock %}

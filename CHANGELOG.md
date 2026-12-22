@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.5.0-alpha.1...v0.6.0-alpha.1) (2026-12-22)
+
+
+### Features
+
+* **vault:** encrypted attachments ([#58](https://github.com/k3rmit-ai/keystead/issues/58)) ([2595398](https://github.com/k3rmit-ai/keystead/commit/259539866b0adf4b1390cd28684d8c9f5b8c6579))
+* **vault:** item templates, custom fields and TOTP codes ([#55](https://github.com/k3rmit-ai/keystead/issues/55)) ([fd198f8](https://github.com/k3rmit-ai/keystead/commit/fd198f8f3e5757dc0c78f1d40eb7fee0a193fa2e))
+* **vault:** restore earlier versions, favourites and recently used items ([#57](https://github.com/k3rmit-ai/keystead/issues/57)) ([9e523b8](https://github.com/k3rmit-ai/keystead/commit/9e523b8e63105bc76d0677ac728d934c9fb7fa7f))
+
+
+### Tests
+
+* **e2e:** upgrade from v0.5.0-alpha.1; upgrade note 0.5 → 0.6 ([#59](https://github.com/k3rmit-ai/keystead/issues/59)) ([d4eeeef](https://github.com/k3rmit-ai/keystead/commit/d4eeeef50929b933fa83f975f218d7241ce4da78))
+
 ## [0.5.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.4.0-alpha.1...v0.5.0-alpha.1) (2026-12-22)
 
 

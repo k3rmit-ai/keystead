@@ -331,6 +331,23 @@ final class UserAdministrationTest extends WebTestCase
         self::assertSelectorTextNotContains('table.users', 'boss');
     }
 
+    public function testContextWordsAndBreachedPasswordsAreRefused(): void
+    {
+        $this->fixtures->user($this->tenant, 'kim');
+        $this->login('kim', AccountFixtures::PASSWORD);
+        $crawler = $this->client->request('GET', '/account/password');
+        foreach ([
+            ['my keystead pass phrase one', 'the tenant or Keystead'],
+            [$this->tenant->prefix()->value.' secret phrase one', 'the tenant or Keystead'],
+            // Listed in tests/Fixtures/Password/breached-sha1.txt (KEYSTEAD_BREACHED_PASSWORDS in .env.test).
+            ['correct horse battery staple test', 'known data breaches'],
+        ] as [$new, $message]) {
+            $this->client->submit($crawler->selectButton('Change password')->form(['current_password' => AccountFixtures::PASSWORD, 'new_password' => $new, 'new_password_repeat' => $new]));
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[role=alert]', $message);
+        }
+    }
+
     public function testUsersChangeTheirOwnPassword(): void
     {
         $this->fixtures->user($this->tenant);

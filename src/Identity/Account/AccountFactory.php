@@ -11,6 +11,7 @@ use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Group\AdministratorGroup;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Password\PasswordPolicy;
+use Keystead\Identity\Password\PasswordRules;
 use Keystead\Identity\Principal\PrincipalKeys;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
@@ -44,7 +45,7 @@ final readonly class AccountFactory
      */
     public function createTenantUser(Tenant $tenant, string $username, string $displayName, #[\SensitiveParameter] string $password, TenantRole $role, bool $emergencyAccess = false): array
     {
-        self::checkPassword($password, $username, $tenant->signInPolicy()->minPasswordLength);
+        self::checkPassword($password, $username, $tenant->signInPolicy()->minPasswordLength, PasswordRules::contextWords($tenant));
         $now = $this->clock->now();
         $user = new TenantUser($tenant->id(), $username, '' === trim($displayName) ? $username : $displayName, $this->passwords->hash($password), $role, $now);
         if ($emergencyAccess) {
@@ -100,9 +101,12 @@ final readonly class AccountFactory
         }
     }
 
-    private static function checkPassword(#[\SensitiveParameter] string $password, string $username, int $minLength = PasswordPolicy::MIN_LENGTH): void
+    /**
+     * @param list<string> $contextWords
+     */
+    private static function checkPassword(#[\SensitiveParameter] string $password, string $username, int $minLength = PasswordPolicy::MIN_LENGTH, array $contextWords = []): void
     {
-        $problem = PasswordPolicy::problem($password, $username, $minLength);
+        $problem = PasswordPolicy::problem($password, $username, $minLength, $contextWords);
         if (null !== $problem) {
             throw new \InvalidArgumentException($problem);
         }

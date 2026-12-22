@@ -9,11 +9,15 @@ use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\ActorType;
 use Keystead\Audit\AuditTrail;
+use Keystead\Identity\Account\Account;
+use Keystead\Identity\Account\PlatformAdmin;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Password\PasswordPolicy;
+use Keystead\Identity\Password\PasswordRules;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Tenancy\Context\TenantContext;
+use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\TenantRepository;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -46,6 +50,7 @@ final class PasswordController extends AbstractController
         private readonly Security $security,
         #[Autowire(service: 'limiter.keystead_login')]
         private readonly RateLimiterFactoryInterface $limiter,
+        private readonly PasswordRules $rules,
     ) {
     }
 
@@ -62,42 +67,65 @@ final class PasswordController extends AbstractController
         if (!$user instanceof TenantUser || null === $tenant) {
             throw $this->createAccessDeniedException();
         }
-        $minLength = $tenant->signInPolicy()->minPasswordLength;
+
+        return $this->handle($request, $account, $user, $tenant, $user->isLocal());
+    }
+
+    /**
+     * Platform administrators change their own password (ASVS 6.2.2).
+     */
+    #[Route('/platform/account/password', name: 'platform_account_password', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_PLATFORM_ADMIN')]
+    public function platformChange(Request $request): Response
+    {
+        $account = $this->getUser();
+        $admin = $account instanceof AuthenticatedAccount && $account->isPlatformAdmin() ? $this->entityManager->find(PlatformAdmin::class, $account->accountId) : null;
+        if (!$account instanceof AuthenticatedAccount || !$admin instanceof PlatformAdmin) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $this->handle($request, $account, $admin, null, true);
+    }
+
+    private function handle(Request $request, AuthenticatedAccount $account, Account $user, ?Tenant $tenant, bool $local): Response
+    {
+        $platform = null === $tenant;
+        $minLength = null === $tenant ? PasswordPolicy::MIN_LENGTH : $tenant->signInPolicy()->minPasswordLength;
         $error = null;
         $status = Response::HTTP_OK;
 
-        if ($user->isLocal() && $request->isMethod('POST')) {
+        if ($local && $request->isMethod('POST')) {
             $current = self::input($request, 'current_password');
             $new = self::input($request, 'new_password');
             $repeat = self::input($request, 'new_password_repeat');
-            $actor = Actor::of(ActorType::User, $user->id(), $account->label);
+            $actor = Actor::of($platform ? ActorType::PlatformAdmin : ActorType::User, $user->id(), $account->label);
             try {
                 if (!$this->isCsrfTokenValid('account_password', self::input($request, '_csrf_token'))) {
                     $error = 'password.error.expired';
                 } elseif (!$this->limiter->create('password-change|'.$user->id())->consume()->isAccepted()) {
                     $error = 'login.error.throttled';
                 } elseif (!$this->passwords->verify($user->passwordHash(), $current)) {
-                    $this->trail->recordTenantEvent('password.change_failed', $actor, [], 'user', $user->id());
+                    $this->record($platform, 'password.change_failed', $actor, $user);
                     $error = 'password.error.current';
                 } elseif (!hash_equals($new, $repeat)) {
                     $error = 'password.error.repeat';
                 } elseif (hash_equals($current, $new)) {
                     $error = 'password.error.same';
-                } elseif (null !== PasswordPolicy::problem($new, $user->username(), $minLength)) {
-                    $error = 'password.error.policy';
+                } elseif (null !== ($problem = $this->rules->problem($new, $user->username(), $tenant))) {
+                    $error = 'password.error.'.$problem;
                 } else {
                     $hash = $this->passwords->hash($new);
-                    $this->entityManager->wrapInTransaction(function () use ($user, $hash, $actor): void {
+                    $this->entityManager->wrapInTransaction(function () use ($user, $hash, $actor, $platform): void {
                         $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
                         $user->changePassword($hash, $this->clock->now());
                         $this->entityManager->flush();
-                        $this->trail->recordTenantEvent('password.changed', $actor, [], 'user', $user->id());
+                        $this->record($platform, 'password.changed', $actor, $user);
                     });
                     // The new security stamp ends every session; end this one cleanly.
                     $this->security->logout(false);
                     $this->addFlash('success', 'password.changed');
 
-                    return $this->redirectToRoute('login', status: Response::HTTP_SEE_OTHER);
+                    return $this->redirectToRoute($platform ? 'platform_login' : 'login', status: Response::HTTP_SEE_OTHER);
                 }
             } finally {
                 sodium_memzero($current);
@@ -108,14 +136,24 @@ final class PasswordController extends AbstractController
         }
 
         $response = $this->render('account/password.html.twig', [
-            'local' => $user->isLocal(),
+            'local' => $local,
             'error' => $error,
             'min_length' => max(PasswordPolicy::MIN_LENGTH, $minLength),
+            'area' => $platform ? 'platform' : 'tenant',
         ], new Response(status: $status));
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
 
         return $response;
+    }
+
+    private function record(bool $platform, string $action, Actor $actor, Account $user): void
+    {
+        if ($platform) {
+            $this->trail->recordPlatformEvent('platform_admin.'.$action, $actor, [], 'platform_admin', $user->id());
+        } else {
+            $this->trail->recordTenantEvent($action, $actor, [], 'user', $user->id());
+        }
     }
 
     private static function input(Request $request, string $name): string

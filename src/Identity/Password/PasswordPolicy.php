@@ -7,8 +7,9 @@ namespace Keystead\Identity\Password;
 /**
  * Rules for new passwords (OWASP ASVS V6.2): at least 12 and at most 128
  * characters, any characters allowed, no composition rules, not based on
- * the user name, not one of the 10 000 most common passwords. A check
- * against breached passwords follows with the password health features.
+ * the user name or other context words (tenant prefix and name,
+ * "keystead"), not one of the 10 000 most common passwords. Breached
+ * passwords are checked by BreachedPasswords where switched on.
  */
 final class PasswordPolicy
 {
@@ -20,7 +21,13 @@ final class PasswordPolicy
      *
      * @return ?string the problem, or null when the password is acceptable
      */
-    public static function problem(#[\SensitiveParameter] string $password, string $username, int $minLength = self::MIN_LENGTH): ?string
+    /** Always a context word, whatever the tenant. */
+    public const string PRODUCT = 'keystead';
+
+    /**
+     * @param list<string> $contextWords further words that must not appear (tenant prefix, tenant name); shorter than 4 characters are ignored
+     */
+    public static function problem(#[\SensitiveParameter] string $password, string $username, int $minLength = self::MIN_LENGTH, array $contextWords = []): ?string
     {
         $minLength = max(self::MIN_LENGTH, min(self::MAX_LENGTH, $minLength));
         if (!mb_check_encoding($password, 'UTF-8')) {
@@ -39,6 +46,13 @@ final class PasswordPolicy
         $user = mb_strtolower($username);
         if (mb_strlen($user) >= 3 && str_contains(mb_strtolower($password), $user)) {
             return 'The password must not contain the user name.';
+        }
+        $lower = mb_strtolower($password);
+        foreach ([self::PRODUCT, ...$contextWords] as $word) {
+            $word = mb_strtolower(trim($word));
+            if (mb_strlen($word) >= 4 && str_contains($lower, $word)) {
+                return 'The password must not contain the name of the tenant or of Keystead.';
+            }
         }
         if (CommonPasswords::contains($password)) {
             return 'The password is one of the most common passwords.';

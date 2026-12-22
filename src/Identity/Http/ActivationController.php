@@ -12,7 +12,7 @@ use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Password\PasswordHasher;
-use Keystead\Identity\Password\PasswordPolicy;
+use Keystead\Identity\Password\PasswordRules;
 use Keystead\Identity\Security\LocalSignIn;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
@@ -59,6 +59,7 @@ final class ActivationController extends AbstractController
         private readonly RateLimiterFactoryInterface $addressLimiter,
         #[Autowire(service: 'limiter.keystead_activation')]
         private readonly RateLimiterFactoryInterface $accountLimiter,
+        private readonly PasswordRules $rules,
     ) {
     }
 
@@ -124,9 +125,9 @@ final class ActivationController extends AbstractController
             if (!hash_equals($password, $repeat)) {
                 return 'activate.error.repeat';
             }
-            $problem = PasswordPolicy::problem($password, $user->username(), $tenant->signInPolicy()->minPasswordLength);
+            $problem = $this->rules->problem($password, $user->username(), $tenant);
             if (null !== $problem) {
-                return 'activate.error.policy';
+                return 'activate.error.'.$problem;
             }
 
             $hash = $this->passwords->hash($password);

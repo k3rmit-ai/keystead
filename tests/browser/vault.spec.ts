@@ -34,6 +34,34 @@ test.describe('as tenant administrator', () => {
     await checkAccessibility(page, testInfo, 'search');
   });
 
+  test('a card with a custom field, and a login with a TOTP code', async ({ page }, testInfo) => {
+    await page.goto('/vault');
+    await page.locator('details.menu summary').first().click();
+    await page.locator('details.menu a[href$="/items/new/card"]').first().click();
+    await page.locator('#title').fill(unique(testInfo, 'Company card'));
+    await page.locator('#cardholder').fill('Alice Example');
+    await page.locator('#number').fill('4111111111111111');
+    await page.locator('#custom_0-label').fill('Branch');
+    await page.locator('#custom_0-value').fill('Hamburg');
+    await page.locator('#custom_0-masked').uncheck();
+    await checkAccessibility(page, testInfo, 'card form');
+    await page.locator('form.item-form button[type="submit"]').last().click();
+    await page.locator('form[action$="/reveal"] button[type="submit"]').click();
+    await expect(page.locator('#secrets-cardholder')).toHaveValue('Alice Example');
+    await expect(page.locator('#secrets-custom-1')).toHaveValue('Hamburg');
+    await checkAccessibility(page, testInfo, 'card revealed');
+
+    await page.goto('/vault');
+    await page.locator('a[href$="/items/new/login"]').first().click();
+    await page.locator('#title').fill(unique(testInfo, 'Two-factor site'));
+    await page.locator('#totp').fill('otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example');
+    await page.locator('form.item-form button[type="submit"]').last().click();
+    await page.locator('form[action$="/reveal"] button[type="submit"]').click();
+    await expect(page.locator('#secrets-totp')).toHaveValue(/^[0-9]{6}$/);
+    await expect(page.locator('#secrets-totp-remaining')).toContainText(/[0-9]+/);
+    await checkAccessibility(page, testInfo, 'TOTP code');
+  });
+
   test('share a folder with a user who then reads the secret', async ({ page, browser }, testInfo) => {
     const folder = unique(testInfo, 'Team');
     const title = unique(testInfo, 'Firewall');

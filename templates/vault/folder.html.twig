@@ -49,6 +49,14 @@
                 {% if may_write %}
                     <a class="button" href="{{ path('vault_item_new', {id: folder.id, type: 'login'}) }}">{{ 'vault.item.new_login'|trans }}</a>
                     <a class="button secondary" href="{{ path('vault_item_new', {id: folder.id, type: 'note'}) }}">{{ 'vault.item.new_note'|trans }}</a>
+                    <details class="menu">
+                        <summary class="button secondary">{{ 'vault.item.new_other'|trans }}</summary>
+                        <ul>
+                            {% for type in ['card', 'bank', 'ssh_key', 'api_key', 'server', 'database', 'wifi', 'license', 'identity'] %}
+                                <li><a href="{{ path('vault_item_new', {id: folder.id, type: type}) }}">{{ ('vault.type.' ~ type)|trans }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </details>
                     <a class="button secondary" href="{{ path('vault_import', {id: folder.id}) }}">{{ 'import.button'|trans }}</a>
                 {% endif %}
                 {% if may_manage and shared %}

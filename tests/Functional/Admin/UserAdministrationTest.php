@@ -211,6 +211,48 @@ final class UserAdministrationTest extends WebTestCase
         self::assertNotSame('', $userSecret);
     }
 
+    public function testEmailAddressesAndSecurityNotices(): void
+    {
+        $this->signIn($this->admin);
+        $crawler = $this->client->request('GET', '/settings/users/new');
+        $form = $crawler->selectButton('Create account')->form(['username' => 'erin', 'email' => 'not an address', 'role' => 'user', 'code' => AccountFixtures::code($this->secret)]);
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[role=alert]', 'valid e-mail address');
+        $this->client->submit($form, ['email' => 'erin@example.test']);
+        self::assertSelectorTextContains('h1', 'Account created');
+        $erin = $this->userNamed('erin');
+        self::assertSame('erin@example.test', $erin->email());
+
+        // A reset by the administrator is announced to the owner.
+        $crawler = $this->client->request('GET', '/settings/users/'.$erin->id());
+        $this->action($crawler, 'reset_password');
+        self::assertQueuedEmailCount(1);
+        $mail = self::getMailerMessage();
+        self::assertNotNull($mail);
+        self::assertEmailAddressContains($mail, 'To', 'erin@example.test');
+        self::assertEmailHeaderSame($mail, 'Subject', 'Keystead: Ihr Passwort wurde zurückgesetzt / Your password was reset');
+        self::assertEmailTextBodyContains($mail, $this->tenant->prefix()->value.'\\boss');
+        self::assertEmailTextBodyContains($mail, 'Konto: '.$this->tenant->prefix()->value.'\\erin');
+
+        $crawler = $this->client->request('GET', '/settings/users/'.$erin->id());
+        $this->action($crawler, 'email', ['email' => 'no address']);
+        self::assertSelectorTextContains('[role=alert]', 'valid e-mail address');
+        self::assertSame('erin@example.test', $this->reload($erin)->email(), 'unchanged');
+
+        // Changing the address tells the new and the previous one.
+        $crawler = $this->client->request('GET', '/settings/users/'.$erin->id());
+        $this->action($crawler, 'email', ['email' => 'erin.new@example.test']);
+        self::assertResponseRedirects('/settings/users/'.$erin->id());
+        self::assertQueuedEmailCount(2);
+        $to = array_map(static fn ($m): string => $m instanceof \Symfony\Component\Mime\Email ? ($m->getTo()[0] ?? null)?->getAddress() ?? '' : '', self::getMailerMessages());
+        sort($to);
+        self::assertSame(['erin.new@example.test', 'erin@example.test'], $to);
+        self::assertSame('erin.new@example.test', $this->reload($erin)->email());
+        self::assertContains('account.email_changed', $this->auditActions());
+        $this->assertNoAddressInTheAuditLog('erin@example.test');
+    }
+
     public function testSecondFactorResetAndUnlock(): void
     {
         $user = $this->fixtures->user($this->tenant);
@@ -372,6 +414,21 @@ final class UserAdministrationTest extends WebTestCase
         self::assertInstanceOf(TenantUser::class, $managed);
 
         return $managed;
+    }
+
+    private function userNamed(string $username): TenantUser
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $user = self::getContainer()->get(TenantContext::class)->runAs($this->tenant->id(), static fn (): ?TenantUser => $em->getRepository(TenantUser::class)->findOneBy(['usernameCanonical' => $username]));
+        self::assertInstanceOf(TenantUser::class, $user);
+
+        return $user;
+    }
+
+    private function assertNoAddressInTheAuditLog(string $address): void
+    {
+        self::assertEquals(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM audit_events WHERE tenant_id = ? AND context LIKE ?', [$this->tenant->id()->value, '%'.$address.'%']));
     }
 
     private function connection(): Connection

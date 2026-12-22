@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
 use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Group\AdministratorGroup;
+use Keystead\Identity\Notification\SecurityNotifications;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Principal\PrincipalKeys;
 use Keystead\Tenancy\Context\TenantContext;
@@ -43,6 +44,7 @@ final readonly class UserAdministration
         private AdministratorGroup $administrators,
         private AuditTrail $trail,
         private ClockInterface $clock,
+        private SecurityNotifications $notifications,
     ) {
     }
 
@@ -55,11 +57,12 @@ final readonly class UserAdministration
      * @throws UserAdministrationRefused
      * @throws \InvalidArgumentException for an invalid user or display name
      */
-    public function create(string $username, string $displayName, TenantRole $role, Actor $actor): array
+    public function create(string $username, string $displayName, TenantRole $role, Actor $actor, ?string $email = null): array
     {
         $now = $this->clock->now();
         $hash = $this->unusableHash();
         $user = new TenantUser($this->context->current(), $username, '' === trim($displayName) ? $username : $displayName, $hash, $role, $now);
+        $user->changeEmail($email);
         $code = $user->requireActivation($hash, $now);
 
         try {
@@ -221,6 +224,31 @@ final readonly class UserAdministration
         });
 
         return $code;
+    }
+
+    /**
+     * Sets or removes the e-mail address of a local account (security
+     * notifications); the previous address is told as well.
+     *
+     * @throws UserAdministrationRefused
+     * @throws \InvalidArgumentException for an invalid address
+     */
+    public function changeEmail(string $userId, ?string $email, TenantUser $by, Actor $actor): void
+    {
+        // Checked before the transaction: an exception inside it would
+        // close the entity manager.
+        $email = null === $email ? null : trim($email);
+        if (null !== $email && '' !== $email && (\strlen($email) > 254 || false === filter_var($email, \FILTER_VALIDATE_EMAIL))) {
+            throw new \InvalidArgumentException('Invalid e-mail address.');
+        }
+        $this->apply($userId, $by, $actor, true, function (TenantUser $user) use ($email): string {
+            if (!$user->isLocal()) {
+                return UserAdministrationRefused::DIRECTORY_ACCOUNT;
+            }
+            $this->notifications->rememberPreviousAddress($user);
+
+            return $user->changeEmail($email) ? 'account.email_changed' : 'unchanged';
+        });
     }
 
     /**

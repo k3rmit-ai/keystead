@@ -38,7 +38,7 @@ use Symfony\Component\Uid\Uuid;
 final class UserAdministrationController extends AbstractController
 {
     private const int LIST_LIMIT = 500;
-    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role'];
+    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role', 'email'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -83,12 +83,13 @@ final class UserAdministrationController extends AbstractController
     public function create(Request $request): Response
     {
         [$account, $admin] = $this->administrator();
-        $form = ['username' => '', 'display_name' => '', 'role' => TenantRole::User->value];
+        $form = ['username' => '', 'display_name' => '', 'email' => '', 'role' => TenantRole::User->value];
         $error = null;
         if ($request->isMethod('POST')) {
             $form = [
                 'username' => self::field($request, 'username', 256),
                 'display_name' => self::field($request, 'display_name', 190),
+                'email' => self::field($request, 'email', 254),
                 'role' => self::field($request, 'role', 32),
             ];
             $role = TenantRole::tryFrom($form['role']);
@@ -98,7 +99,10 @@ final class UserAdministrationController extends AbstractController
             }
             if (null === $error) {
                 try {
-                    [$user, $code] = $this->administration->create($form['username'], $form['display_name'], $role, self::actor($account));
+                    if ('' !== $form['email'] && false === filter_var($form['email'], \FILTER_VALIDATE_EMAIL)) {
+                        throw new \DomainException('email');
+                    }
+                    [$user, $code] = $this->administration->create($form['username'], $form['display_name'], $role, self::actor($account), $form['email']);
 
                     return $this->page('settings/user_code.html.twig', [
                         'user' => $user,
@@ -108,6 +112,8 @@ final class UserAdministrationController extends AbstractController
                     ]);
                 } catch (UserAdministrationRefused $e) {
                     $error = 'settings.users.error.'.$e->reason;
+                } catch (\DomainException) {
+                    $error = 'settings.users.error.email';
                 } catch (\InvalidArgumentException) {
                     $error = 'settings.users.error.username';
                 }
@@ -164,6 +170,13 @@ final class UserAdministrationController extends AbstractController
                     break;
                 case 'reset_password':
                     $code = $this->administration->resetPassword($user->id(), $admin, $actor);
+                    break;
+                case 'email':
+                    try {
+                        $this->administration->changeEmail($user->id(), self::field($request, 'email', 254), $admin, $actor);
+                    } catch (\InvalidArgumentException) {
+                        return $this->detail($request, $account, $user, 'settings.users.error.email');
+                    }
                     break;
                 default:
                     $role = TenantRole::tryFrom(self::field($request, 'role', 32));

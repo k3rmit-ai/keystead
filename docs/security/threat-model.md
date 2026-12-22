@@ -126,6 +126,7 @@ runs as a separate operating-system user (ADR 0006).
   [remediation plan](asvs/remediation.md)).
 - **Tenant administrators** can reset a user's password and second factor
   and so take the account over, also under administrator visibility
-  "deny"; every reset is audited (decision 2026-12-22, ADR 0023).
+  "deny"; every reset is audited and, since 0.7, announced to the owner by
+  e-mail where an address is known (decision 2026-12-22, ADR 0023, 0033).
 - **Host-local stores** (sessions, staging, locks with `flock`) need sticky
   sessions and a shared lock store with several application hosts.

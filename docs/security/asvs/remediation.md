@@ -61,7 +61,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 
 | Phase | Item | Source |
 |---|---|---|
-| 2 | E-mail notifications (sign-ins after failures, credential changes) | V6.3.5, V6.3.7 |
+| 2 | E-mail notifications: done in 0.7 (ADR 0033); unusual location or client still open | V6.3.5, V6.3.7 |
 | 2 | Users see and end their sessions; administrators end a user's sessions | V7.4.5, V7.5.2 |
 | 2 | WebAuthn / passkeys; TOTP for everyone by default | V6.3.3 |
 | 2 | Breached-password check (offline list or k-anonymity) | V6.2.12 |

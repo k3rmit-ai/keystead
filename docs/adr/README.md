@@ -38,3 +38,4 @@ that supersedes the old one.
 | [0030](0030-tenant-administration-overview-and-audit-log.md) | Tenant administration overview and audit log | Accepted |
 | [0031](0031-item-templates-custom-fields-totp.md) | Item templates, custom fields and TOTP codes | Accepted |
 | [0032](0032-attachments.md) | Encrypted attachments | Accepted |
+| [0033](0033-security-notifications.md) | Security notifications by e-mail | Accepted |

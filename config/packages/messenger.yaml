@@ -45,6 +45,9 @@ framework:
             'Keystead\Vault\Message\ResealVault': async
             # One message per tenant (DirectorySchedule, every 15 minutes).
             'Keystead\Directory\Sync\SynchroniseDirectory': async
+            # Security notifications (ADR 0033): queued in the transaction
+            # of the audited change, sent by the worker.
+            'Symfony\Component\Mailer\Messenger\SendEmailMessage': async
 
 when@test:
     framework:
@@ -56,3 +59,4 @@ when@test:
                 'Keystead\Tests\Fixtures\Tenancy\TenantProbe': async
                 'Keystead\Vault\Message\ResealVault': async
                 'Keystead\Directory\Sync\SynchroniseDirectory': async
+                'Symfony\Component\Mailer\Messenger\SendEmailMessage': async

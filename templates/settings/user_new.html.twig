@@ -20,6 +20,11 @@
             <input id="display_name" name="display_name" value="{{ form.display_name }}" maxlength="190">
         </p>
         <p>
+            <label for="email">{{ 'settings.users.email'|trans }}</label>
+            <input id="email" name="email" type="email" value="{{ form.email }}" maxlength="254" autocomplete="off" aria-describedby="email-hint">
+            <span class="hint" id="email-hint">{{ 'settings.users.email_hint'|trans }}</span>
+        </p>
+        <p>
             <label for="role">{{ 'settings.users.role'|trans }}</label>
             <select id="role" name="role">
                 {% for role in roles %}

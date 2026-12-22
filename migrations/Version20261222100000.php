@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Keystead\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
@@ -22,11 +21,11 @@ final class Version20261222100000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $schema->getTable('item_fields')->modifyColumn('ciphertext', ['type' => \Doctrine\DBAL\Types\Type::getType(Types::TEXT), 'length' => 16777215]);
+        $schema->getTable('item_fields')->modifyColumn('ciphertext', ['length' => 16777215]);
     }
 
     public function down(Schema $schema): void
     {
-        $schema->getTable('item_fields')->modifyColumn('ciphertext', ['type' => \Doctrine\DBAL\Types\Type::getType(Types::TEXT), 'length' => null]);
+        $schema->getTable('item_fields')->modifyColumn('ciphertext', ['length' => null]);
     }
 }

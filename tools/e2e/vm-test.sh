@@ -7,16 +7,19 @@
 # updates restore the database), Ubuntu and AlmaLinux their PostgreSQL 16.
 #
 # Usage (as root inside the container):
-#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade>
+#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4>
 #
 # "upgrade" installs v0.1.0-alpha.4 (as 8.0.0, without a database), follows
 # docs/ops/upgrade-0.2.md and updates to 9.0.0 with the old updater.
+# "upgrade-0.4" installs v0.4.0-alpha.1 (as 8.4.0), sets it up, stores an
+# item through the web interface and updates to 9.0.0 with the old updater;
+# the item, the sign-in and the audit chain must survive.
 #
 # Expects the test releases from build-test-releases.sh in /e2e/releases.
 set -euo pipefail
 
-distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade>}"
-mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade>}"
+distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4>}"
+mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4>}"
 releases=/e2e/releases
 base=/srv/keystead
 host=keystead.example.com
@@ -163,13 +166,18 @@ fi
 
 # --- installation -------------------------------------------------------------
 if [[ "$mode" != upgrade ]]; then
+if [[ "$mode" == upgrade-0.4 ]]; then
+  variant=from-0.4 version=8.4.0
+else
+  variant=base version=9.0.0
+fi
 work="$(mktemp -d)"
-cp "$releases/base/"* "$work/"
-(cd "$work" && tar -xzf keystead-9.0.0.tar.gz keystead-9.0.0/deploy)
-installer="$work/keystead-9.0.0/deploy/bin/install.sh"
+cp "$releases/$variant/"* "$work/"
+(cd "$work" && tar -xzf "keystead-$version.tar.gz" "keystead-$version/deploy")
+installer="$work/keystead-$version/deploy/bin/install.sh"
 
 if command -v minisign >/dev/null 2>&1; then
-  if output="$(bash "$installer" --package "$work/keystead-9.0.0.tar.gz" --no-systemd 2>&1)"; then
+  if output="$(bash "$installer" --package "$work/keystead-$version.tar.gz" --no-systemd 2>&1)"; then
     fail "install.sh accepted a release that is not signed with a Keystead key"
   fi
   grep -q "not signed with a Keystead key" <<<"$output" || fail "unexpected install.sh output: $output"
@@ -182,11 +190,13 @@ fi
 # not available.
 minisign_bin="$(command -v minisign || true)"
 [[ -n "$minisign_bin" ]] && mv "$minisign_bin" "$minisign_bin.off"
-bash "$installer" --package "$work/keystead-9.0.0.tar.gz" --no-systemd --i-verified-manually >/dev/null
+bash "$installer" --package "$work/keystead-$version.tar.gz" --no-systemd --i-verified-manually >/dev/null
 [[ -n "$minisign_bin" ]] && mv "$minisign_bin.off" "$minisign_bin"
 echo "KEYSTEAD_HEALTH_URL=$url/health" >> "$base/shared/config/.env.local"
-[[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "base migration did not run during installation"
-pass "install.sh installed 9.0.0 and migrated the database"
+if [[ "$variant" == base ]]; then
+  [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "base migration did not run during installation"
+fi
+pass "install.sh installed $version and migrated the database"
 fi
 
 [[ "$(stat -c '%a %U:%G' /etc/keystead/root.key)" == "640 root:keystead" ]] \
@@ -227,12 +237,20 @@ grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -m 10 "http://$host/health")" == 301 ]] || fail "HTTP must redirect to HTTPS"
 pass "served by nginx + PHP-FPM over TLS"
 jar=/tmp/e2e-cookies
-token="$(curl -s -m 10 -c "$jar" -b "$jar" "$url/login" | sed -n 's/.*name="_csrf_token" value="\([^"]*\)".*/\1/p' | head -n 1)"
-[[ -n "$token" ]] || fail "login page has no CSRF token"
-result="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" \
-  --data-urlencode '_username=E2E\e2e-user' --data-urlencode '_password=e2e user passphrase 42' \
-  --data-urlencode "_csrf_token=$token" "$url/login")"
-[[ "$result" == "302 $url/" ]] || fail "sign-in through nginx: $result"
+# The CSRF token of the first form on page $1 whose attributes contain $2.
+form_token() { curl -s -m 10 -c "$jar" -b "$jar" "$url$1" \
+  | php -r '$html = stream_get_contents(STDIN); preg_match_all("/<form\\b([^>]*)>(.*?)<\\/form>/s", $html, $forms, PREG_SET_ORDER); foreach ($forms as $form) { if (str_contains($form[1], $argv[1]) && preg_match("/name=\"_csrf_token\" value=\"([^\"]+)\"/", $form[2], $m)) { echo $m[1]; break; } }' "$2"; }
+sign_in() {
+  rm -f "$jar"
+  local token result
+  token="$(form_token /login /login)"
+  [[ -n "$token" ]] || fail "login page has no CSRF token"
+  result="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" \
+    --data-urlencode '_username=E2E\e2e-user' --data-urlencode '_password=e2e user passphrase 42' \
+    --data-urlencode "_csrf_token=$token" "$url/login")"
+  [[ "$result" == "302 $url/" ]] || fail "sign-in through nginx: $result"
+}
+sign_in
 # Signed-in users are sent on to their vault (/ -> /vault -> /vault/folders/…).
 grep -q 'e2e-user' <<<"$(curl -sL -m 10 -b "$jar" "$url/")" || fail "signed-in start page"
 pass "keystead:setup ran; a tenant user signs in through nginx + PHP-FPM"
@@ -242,6 +260,53 @@ pass "background worker runs as keystead-web"
 
 if [[ "$mode" == install || "$mode" == upgrade ]]; then
   echo "OK: $mode test on $distro"
+  exit 0
+fi
+
+# --- upgrade from v0.4.0-alpha.1 ----------------------------------------------
+if [[ "$mode" == upgrade-0.4 ]]; then
+  secret='e2e stored secret 0.4'
+  reveal() { # item id -> prints the revealed fields
+    local token
+    token="$(form_token "/vault/items/$1" /reveal)"
+    [[ -n "$token" ]] || fail "item page has no reveal form"
+    curl -s -m 10 -c "$jar" -b "$jar" --data-urlencode "_csrf_token=$token" "$url/vault/items/$1/reveal"
+  }
+  folder_url="$(curl -sL -m 10 -o /dev/null -w '%{url_effective}' -c "$jar" -b "$jar" "$url/vault")"
+  folder="${folder_url##*/vault/folders/}"
+  [[ "$folder" =~ ^[0-9a-f-]{36}$ ]] || fail "personal folder not found: $folder_url"
+  token="$(form_token "/vault/folders/$folder/items/new/login" item-form)"
+  [[ -n "$token" ]] || fail "new item form has no CSRF token"
+  location="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" \
+    --data-urlencode 'title=Mail server' --data-urlencode 'username=postmaster' \
+    --data-urlencode "password=$secret" --data-urlencode "_csrf_token=$token" \
+    "$url/vault/folders/$folder/items/new/login")"
+  [[ "$location" =~ ^303\ $url/vault/items/([0-9a-f-]{36})$ ]] || fail "item not created: $location"
+  item="${BASH_REMATCH[1]}"
+  grep -qF "$secret" <<<"$(reveal "$item")" || fail "8.4.0 does not reveal the item"
+  pass "8.4.0 (v0.4.0-alpha.1): an item stored and revealed through the web interface"
+
+  # The 0.4 updater installs the new release.
+  (umask 0002 && cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:update \
+    --from-dir="$releases/base" --yes --no-interaction) >/tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; fail "update 8.4.0 -> 9.0.0"; }
+  [[ "$(readlink "$base/current")" == */releases/9.0.0+* ]] || fail "9.0.0 is not active after the update"
+  [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "migrations did not run during the update"
+  [[ "$(sql "SELECT COUNT(*) FROM doctrine_migration_versions WHERE version LIKE '%Version20261222100000'")" == 1 ]] \
+    || fail "the 0.5 migrations did not run"
+  pass "the 0.4 updater installed 9.0.0 and migrated the database"
+
+  # The session cookie has a new name in 0.5: everybody signs in once more.
+  sign_in
+  grep -q '__Host-keystead_session' "$jar" || fail "0.5 session cookie missing"
+  grep -qF "$secret" <<<"$(reveal "$item")" || fail "the item stored by 0.4 is not readable after the update"
+  pass "after the update the user signs in again and reads the item stored by 0.4"
+
+  console_as keystead-deploy keystead:audit:verify --no-interaction >/tmp/audit.log 2>&1 || { cat /tmp/audit.log; fail "audit chains after the update"; }
+  console_as keystead-deploy keystead:key:status --no-interaction >/tmp/keys.log 2>&1 || { cat /tmp/keys.log; fail "key status after the update"; }
+  [[ "$(stat -c '%a %U' "$base/shared/deploy-cache")" == "700 keystead-deploy" ]] \
+    || fail "deploy cache: $(stat -c '%a %U' "$base/shared/deploy-cache" 2>&1)"
+  pass "audit chains intact, keys usable, deploy-user cache private (0700)"
+  echo "OK: upgrade-0.4 test on $distro"
   exit 0
 fi
 

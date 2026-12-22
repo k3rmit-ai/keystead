@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.5.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.4.0-alpha.1...v0.5.0-alpha.1) (2026-12-22)
+
+
+### Features
+
+* **admin:** platform administration of tenants and the platform audit log ([#47](https://github.com/k3rmit-ai/keystead/issues/47)) ([2c77be8](https://github.com/k3rmit-ai/keystead/commit/2c77be8b62f9a646f5a5a857908ebed673b284dc))
+* **admin:** tenant administration overview and audit log with CSV export ([#50](https://github.com/k3rmit-ai/keystead/issues/50)) ([e2278d6](https://github.com/k3rmit-ai/keystead/commit/e2278d6566e2f045e4d6076f72b5337a530492a2))
+* **update:** updates requested in the platform administration ([#49](https://github.com/k3rmit-ai/keystead/issues/49)) ([c15b0dd](https://github.com/k3rmit-ai/keystead/commit/c15b0dd727d6265408aa1b886e3c0c5841e92743))
+
+
+### Bug Fixes
+
+* **security:** findings of the 0.5 security review ([#53](https://github.com/k3rmit-ai/keystead/issues/53)) ([0d934fe](https://github.com/k3rmit-ai/keystead/commit/0d934fe76c6dea3de86b31df08a0399b51a79502))
+
+
+### Tests
+
+* **e2e:** upgrade from v0.4.0-alpha.1; upgrade guide 0.4 → 0.5 ([#54](https://github.com/k3rmit-ai/keystead/issues/54)) ([725f4ea](https://github.com/k3rmit-ai/keystead/commit/725f4eaf81070b87ef5b007f17dc69a32819a397))
+
 ## [0.4.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.3.0-alpha.1...v0.4.0-alpha.1) (2026-12-21)
 
 

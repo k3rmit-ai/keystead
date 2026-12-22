@@ -17,6 +17,7 @@
         <section aria-labelledby="directory-connection">
             <h2 id="directory-connection">{{ 'settings.directory.connection'|trans }}</h2>
             {% if not in_use %}<p class="flash flash-warn">{{ 'settings.directory.not_in_use'|trans }}</p>{% endif %}
+            {% if kind == 'entra' or connection.type.value == 'active_directory' %}<p class="flash flash-warn">{{ ('settings.directory.beta_' ~ (kind == 'entra' ? 'entra' : 'ad'))|trans }}</p>{% endif %}
             {% if kind == 'entra' %}
                 {% if expires_soon %}<p class="flash flash-warn" role="alert">{{ 'settings.directory.entra_expires_soon'|trans({date: connection.credentialExpiresAt|date('Y-m-d')}) }}</p>{% endif %}
                 <dl class="details">

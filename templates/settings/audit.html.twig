@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.audit.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings platform{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ 'settings.audit.title'|trans }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% include 'audit/_log.html.twig' with {
+        page: page,
+        actions: actions,
+        query: query,
+        list_route: 'settings_audit',
+        verify_route: 'settings_audit_verify',
+        verify_csrf: 'settings_audit',
+    } %}
+
+    <h2>{{ 'settings.audit.export'|trans }}</h2>
+    <p class="hint">{{ 'settings.audit.export_hint'|trans({max: export_max}) }}</p>
+    <form method="post" action="{{ path('settings_audit_export') }}" class="item-form" data-turbo="false">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_audit') }}">
+        {% for name, value in query %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        {% include 'settings/_step_up.html.twig' with {id: 'export-code', step_up_needed: true} %}
+        <p><button type="submit" class="secondary">{{ 'settings.audit.export_button'|trans }}</button></p>
+    </form>
+{% endblock %}

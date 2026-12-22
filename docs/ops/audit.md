@@ -13,8 +13,21 @@ Recorded so far:
 | platform | `platform_admin.created`, `platform_admin.login.succeeded`, `platform_admin.login.failed`, `platform_admin.account.locked`, `platform_admin.second_factor.enabled`, `platform_admin.logout`, … |
 | tenant | `tenant.created`, `tenant_key.rotated`, `tenant_key.deleted`, `tenant_key.rewrapped`, `account.created`, `login.succeeded`, `login.failed`, `account.locked`, `recovery_code.used`, `second_factor.enabled`, `account.unlocked`, `account.second_factor.reset`, `session.logout` |
 
-Secret access and permission changes follow with the features that cause
-them.
+Further events come with their features (vault, directory, imports,
+updates: `item.*`, `folder.*`, `directory.*`, `vault.imported`, `update.*`,
+`audit.exported`, …).
+
+## In the browser
+
+- **Tenant administrators:** *Administration → Audit log* (`/settings/audit`)
+  shows the tenant's chain, newest first, filterable by action (exact, or a
+  prefix ending in a dot such as `item.`), actor and date (UTC), with a
+  check of the hash chain. *Download CSV* exports the filtered events (at
+  most 50 000; narrow the filter for more). The export needs a current code
+  from the authenticator app and is itself recorded as `audit.exported`.
+  Cells that a spreadsheet would read as a formula start with an apostrophe.
+- **Platform administrators:** *Audit log* (`/platform/audit`) shows the
+  platform chain the same way (ADR 0028).
 
 ## Verify
 

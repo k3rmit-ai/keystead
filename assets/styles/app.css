@@ -51,6 +51,10 @@ body {
 main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
 body.vault main { max-width: 72rem; }
 body.platform main { max-width: 72rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
+.tile h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+.tile ul { margin: 0; padding-left: 1.1rem; }
 /* Short values in admin tables: wrap between words, never inside them. */
 table.tenants th, table.tenants td, table.audit th, table.audit td { overflow-wrap: normal; }
 table.audit td:nth-child(6) { overflow-wrap: anywhere; min-width: 16rem; }

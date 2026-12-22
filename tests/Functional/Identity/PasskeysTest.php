@@ -105,6 +105,40 @@ final class PasskeysTest extends WebTestCase
         self::assertEquals(1, self::getContainer()->get(\Doctrine\DBAL\Connection::class)->fetchOne('SELECT failed_logins FROM users WHERE id = ?', [$user->id()]));
     }
 
+    public function testPasskeySignInLooksTheSameForEveryName(): void
+    {
+        $user = $this->fixtures->user($this->tenant, 'carol');
+        $this->fixtures->enableTotp($user, $this->tenant);
+        $shapes = [];
+        foreach ([
+            'unknown name' => $this->tenant->prefix()->value.'\\nobody',
+            'unknown tenant' => 'NOSUCHTENANT\\carol',
+            'tenant does not allow it' => $this->tenant->prefix()->value.'\\carol',
+        ] as $case => $login) {
+            $this->client->restart();
+            $crawler = $this->client->request('GET', '/login');
+            $this->client->submit($crawler->selectButton('Sign in with a passkey')->form(['_username' => $login]));
+            self::assertResponseRedirects('/login/code', null, $case);
+            $crawler = $this->client->followRedirect();
+            self::assertCount(0, $crawler->filter('input[name="_code"]'), $case.': no code field');
+            $options = json_decode((string) $crawler->filter('form[data-passkey-options-value]')->attr('data-passkey-options-value'), true);
+            self::assertIsArray($options, $case);
+            self::assertSame('required', $options['userVerification'] ?? null, $case);
+            self::assertIsArray($options['allowCredentials'] ?? null, $case);
+            self::assertNotEmpty($options['allowCredentials'], $case.': decoy credentials');
+            $shapes[] = array_keys($options);
+
+            // A forged answer fails like a wrong passkey and keeps the step.
+            $this->client->request('POST', '/login/code', [
+                '_csrf_token' => $crawler->filter('input[name="_csrf_token"]')->attr('value'),
+                '_passkey' => '{"id":"x","type":"public-key"}',
+            ]);
+            self::assertResponseRedirects('/login/code', null, $case);
+        }
+        self::assertCount(1, array_unique(array_map('json_encode', $shapes)), 'same options for every case');
+        self::assertEquals(0, self::getContainer()->get(\Doctrine\DBAL\Connection::class)->fetchOne('SELECT failed_logins FROM users WHERE id = ?', [$user->id()]), 'decoys count against no account');
+    }
+
     private function signIn(TenantUser $user): void
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);

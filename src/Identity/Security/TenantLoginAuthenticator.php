@@ -253,11 +253,15 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         foreach (\is_array($pending) ? $pending : [] as $key => $value) {
             $data[(string) $key] = $value;
         }
+        if (\is_string($data['decoy'] ?? null)) {
+            // Looks like the options of a real account (ADR 0037).
+            return $this->passkeys->decoyOptions($data['decoy'], $request);
+        }
         $account = [] === $data ? null : $this->loadPendingAccount($data);
         if (!$account instanceof TenantUser) {
             return null;
         }
-        $options = $this->passkeys->requestOptions($account, $request);
+        $options = $this->passkeys->requestOptions($account, $request, self::PASSKEY_ONLY === ($data['method'] ?? null));
         if (null === $options) {
             $session->remove(self::PASSKEY_OPTIONS);
 
@@ -279,6 +283,29 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         }
 
         return null !== $this->passkeys->verify($account, $stored['options'], $answer, $request);
+    }
+
+    protected function passkeySignInAccount(string $login): ?Account
+    {
+        $account = $this->findAccount($login);
+        if (!$account instanceof TenantUser || null !== $this->passkeySignInRefusal($account) || [] === $this->passkeys->of($account)) {
+            return null;
+        }
+
+        return $account;
+    }
+
+    /**
+     * Allowed by the tenant, and for accounts that may sign in at Keystead
+     * at all (not Entra accounts, which sign in at Microsoft).
+     */
+    protected function passkeySignInRefusal(Account $account): ?string
+    {
+        if (null === $this->policy || !$this->policy->passkeySignIn) {
+            return 'passkey_sign_in_disabled';
+        }
+
+        return $this->passwordSignInRefusal($account);
     }
 
     protected function hasKeysteadPassword(Account $account): bool

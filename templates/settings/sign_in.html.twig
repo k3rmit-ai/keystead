@@ -39,6 +39,8 @@
             <legend>{{ 'settings.sign_in.security'|trans }}</legend>
             <label><input type="checkbox" name="require_second_factor" value="1"{% if policy.requireSecondFactor %} checked{% endif %} aria-describedby="second-factor-hint"> {{ 'settings.sign_in.require_second_factor'|trans }}</label>
             <span class="hint" id="second-factor-hint">{{ 'settings.sign_in.require_second_factor_hint'|trans }}</span>
+            <label><input type="checkbox" name="passkey_sign_in" value="1"{% if policy.passkeySignIn %} checked{% endif %} aria-describedby="passkey-sign-in-hint"> {{ 'settings.sign_in.passkey_sign_in'|trans }}</label>
+            <span class="hint" id="passkey-sign-in-hint">{{ 'settings.sign_in.passkey_sign_in_hint'|trans }}</span>
         </fieldset>
         <p>
             <label for="min_password_length">{{ 'settings.sign_in.min_password_length'|trans }}</label>

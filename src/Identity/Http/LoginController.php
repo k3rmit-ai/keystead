@@ -80,6 +80,7 @@ final class LoginController extends AbstractController
             'area' => $area,
             'error' => self::error($request),
             'passkey_options' => $authenticator instanceof TenantLoginAuthenticator ? $authenticator->passkeyOptions($request) : null,
+            'passkey_only' => TwoStepLoginAuthenticator::PASSKEY_ONLY === $authenticator->pendingMethod($request->getSession()),
         ]));
     }
 

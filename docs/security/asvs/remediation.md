@@ -63,7 +63,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 |---|---|---|
 | 2 | E-mail notifications: done in 0.7 (ADR 0033); unusual location or client still open | V6.3.5, V6.3.7 |
 | 2 | Users see and end their sessions; administrators end a user's sessions: done in 0.7 (ADR 0034) | V7.4.5, V7.5.2 |
-| 2 | WebAuthn / passkeys: as second factor in 0.7 (ADR 0035); passwordless per tenant and a policy requiring a hardware factor still open | V6.3.3 |
+| 2 | WebAuthn / passkeys: second factor and passwordless per tenant in 0.7 (ADR 0035, 0037); a policy requiring a hardware factor still open | V6.3.3 |
 | 2 | Breached-password check: done in 0.7 (ADR 0036) | V6.2.12 |
 | 2 | Separate database accounts for the web server (DML) and the updater (DDL) | V13.2.2, Review B M5 |
 | 2 | Platform administrators change their password: done in 0.7 (ADR 0036) | V6.2.2 |

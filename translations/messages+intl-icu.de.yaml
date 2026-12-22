@@ -39,6 +39,9 @@ passkeys:
   removed: Der Passkey wurde entfernt.
   limit: "Sie haben die höchste erlaubte Zahl an Passkeys ({max})."
   totp_first: Passkeys sind ein zusätzlicher zweiter Faktor. Richten Sie zuerst die Authenticator-App ein.
+  sign_in: Mit Passkey anmelden
+  sign_in_hint: Nur der Benutzername ist nötig, wenn Ihre Organisation das erlaubt und Sie einen Passkey hinzugefügt haben.
+  sign_in_help: Bestätigen Sie mit Ihrem Passkey; Ihr Gerät fragt nach PIN, Fingerabdruck oder Gesicht.
   use: Passkey verwenden
   or_code: Oder geben Sie einen Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.
   failed: Der Passkey wurde nicht verwendet. Bitte versuchen Sie es erneut.
@@ -759,6 +762,8 @@ settings:
     security: Sicherheit
     require_second_factor: Zweistufige Anmeldung für alle Benutzer verlangen
     require_second_factor_hint: Wer sie noch nicht hat, muss sie bei der nächsten Anmeldung einrichten. Administratoren brauchen sie immer.
+    passkey_sign_in: Anmeldung nur mit Passkey erlauben
+    passkey_sign_in_hint: Konten mit Passkey dürfen sich ohne Passwort anmelden; der Passkey muss dabei eine PIN oder Biometrie prüfen. Passwort und Code aus der Authenticator-App funktionieren weiterhin.
     min_password_length: Mindestlänge neuer Passwörter
     min_password_length_hint: 12 bis 128 Zeichen. Gilt für neue und geänderte Passwörter.
     code: Code aus Ihrer Authenticator-App

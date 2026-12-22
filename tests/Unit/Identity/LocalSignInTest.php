@@ -84,7 +84,8 @@ final class LocalSignInTest extends TestCase
         $policy = new SignInPolicy();
         self::assertTrue($policy->equals($policy->with()));
         self::assertFalse($policy->equals($policy->with(requireSecondFactor: true)));
-        self::assertSame(['source' => 'local', 'extra_local_accounts' => false, 'require_second_factor' => false, 'min_password_length' => 12], $policy->toArray());
+        self::assertFalse($policy->equals($policy->with(passkeySignIn: true)));
+        self::assertSame(['source' => 'local', 'extra_local_accounts' => false, 'require_second_factor' => false, 'min_password_length' => 12, 'passkey_sign_in' => false], $policy->toArray());
     }
 
     public function testPasswordPolicyHonoursATenantMinimum(): void

@@ -94,7 +94,7 @@ final readonly class SessionRegistry
     public function active(TenantUser $user): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, ip, user_agent, created_at, last_seen_at FROM user_sessions WHERE tenant_id = ? AND user_id = ? AND ended_at IS NULL AND stamp = ? AND last_seen_at >= ? ORDER BY last_seen_at DESC',
+            'SELECT id, ip, user_agent, created_at, last_seen_at FROM user_sessions WHERE tenant_id = ? AND user_id = ? AND ended_at IS NULL AND stamp = ? AND last_seen_at >= ? ORDER BY last_seen_at DESC, id DESC',
             [$user->tenantId()->value, $user->id(), self::stampOf($user), $this->clock->now()->modify(\sprintf('-%d seconds', SessionGuard::ABSOLUTE_SECONDS))],
             [Types::STRING, Types::STRING, Types::STRING, Types::DATETIME_IMMUTABLE],
         );

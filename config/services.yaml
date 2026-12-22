@@ -27,6 +27,11 @@ parameters:
     # 12 MiB with 3 iterations; Symfony's hasher requires >= 3 iterations).
     keystead.password.memory_kib: 19456
     keystead.password.iterations: 3
+    # Attachments (ADR 0032): bytes per file and per tenant.
+    env(KEYSTEAD_ATTACHMENT_MAX_BYTES): '10485760'
+    env(KEYSTEAD_ATTACHMENT_QUOTA_BYTES): '1073741824'
+    keystead.attachment_max_bytes: '%env(int:KEYSTEAD_ATTACHMENT_MAX_BYTES)%'
+    keystead.attachment_quota_bytes: '%env(int:KEYSTEAD_ATTACHMENT_QUOTA_BYTES)%'
 
 services:
     # default configuration for services in *this* file

@@ -13,6 +13,9 @@ namespace Keystead\Vault;
 final class RuleViolation extends \InvalidArgumentException
 {
     public const string GONE = 'gone';
+    public const string TOO_LARGE = 'too_large';
+    public const string TOO_MANY = 'too_many';
+    public const string QUOTA = 'quota';
     public const string TOO_DEEP = 'too_deep';
     public const string PERSONAL_ROOT = 'personal_root';
     public const string NOT_EMPTY = 'not_empty';

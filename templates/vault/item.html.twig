@@ -56,4 +56,37 @@
 
     <h2>{{ 'vault.secret.title'|trans }}</h2>
     {% include 'vault/_reveal_form.html.twig' with {frame_id: 'secrets', version: item.currentVersion} %}
+
+    <h2 id="attachments">{{ 'vault.attachment.title'|trans }}</h2>
+    {% if attachments is empty %}
+        <p class="muted">{{ 'vault.attachment.none'|trans }}</p>
+    {% else %}
+        <ul class="attachments">
+            {% for entry in attachments %}
+                <li>
+                    <span class="attachment-name">{{ entry.name ?? ('vault.attachment.unreadable'|trans) }}</span>
+                    <span class="muted">{{ ui.bytes(entry.attachment.sizeBytes) }} · {{ entry.attachment.createdAt|date('Y-m-d H:i') }}</span>
+                    <form method="post" action="{{ path('vault_attachment_download', {id: item.id, attachment: entry.attachment.id}) }}" data-turbo="false">
+                        {{ ui.csrf('vault_attachment') }}
+                        <button type="submit" class="secondary">{{ 'vault.attachment.download'|trans }}<span class="visually-hidden"> {{ entry.name }}</span></button>
+                    </form>
+                    {% if may_write %}
+                        <form method="post" action="{{ path('vault_attachment_delete', {id: item.id, attachment: entry.attachment.id}) }}" data-turbo-confirm="{{ 'vault.attachment.delete_confirm'|trans }}">
+                            {{ ui.csrf('vault_attachment') }}
+                            <button type="submit" class="danger">{{ 'vault.attachment.delete'|trans }}<span class="visually-hidden"> {{ entry.name }}</span></button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if may_write and attachments|length < max_attachments %}
+        <form method="post" action="{{ path('vault_attachment_add', {id: item.id}) }}" enctype="multipart/form-data" class="inline-form">
+            {{ ui.csrf('vault_attachment') }}
+            <label for="attachment-file">{{ 'vault.attachment.file'|trans }}</label>
+            <input id="attachment-file" name="file" type="file" required aria-describedby="attachment-hint">
+            <button type="submit" class="secondary">{{ 'vault.attachment.add'|trans }}</button>
+            <span class="hint" id="attachment-hint">{{ 'vault.attachment.hint'|trans({max: ui.bytes(attachment_usage.max_file), used: ui.bytes(attachment_usage.used), quota: ui.bytes(attachment_usage.quota)}) }}</span>
+        </form>
+    {% endif %}
 {% endblock %}

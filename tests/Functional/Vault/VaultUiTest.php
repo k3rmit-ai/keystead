@@ -182,6 +182,60 @@ final class VaultUiTest extends WebTestCase
         self::assertContains('item.version_restored', $this->auditActions());
     }
 
+    public function testAttachUploadDownloadAndDelete(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $itemUrl = $this->createLogin('With a key file');
+        $file = tempnam(sys_get_temp_dir(), 'keystead-upload-');
+        self::assertIsString($file);
+        file_put_contents($file, "-----BEGIN KEY-----\nsecret\n-----END KEY-----\n");
+
+        $crawler = $this->client->request('GET', $itemUrl);
+        self::assertSelectorTextContains('#attachments + p', 'No attachments.');
+        $form = $crawler->filter('form[action$="/attachments"]')->form();
+        $field = $form['file'];
+        self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\FileFormField::class, $field);
+        $field->upload($file);
+        $this->client->submit($form);
+        self::assertResponseRedirects($itemUrl);
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'attached');
+        $name = basename($file);
+        self::assertSame($name, $crawler->filter('.attachments .attachment-name')->text());
+
+        $this->client->submit($crawler->filter('.attachments form[action$="/download"]')->form());
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'application/octet-stream');
+        self::assertStringStartsWith('attachment; filename=', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        self::assertSame("-----BEGIN KEY-----\nsecret\n-----END KEY-----\n", $this->client->getInternalResponse()->getContent());
+
+        // Without a valid token nothing is downloaded or deleted.
+        $download = $crawler->filter('.attachments form[action$="/download"]')->attr('action');
+        $this->client->request('POST', (string) $download, ['_csrf_token' => 'forged']);
+        self::assertResponseRedirects($itemUrl);
+
+        $crawler = $this->client->request('GET', $itemUrl);
+        $this->client->submit($crawler->filter('.attachments form[action$="/delete"]')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'deleted');
+        self::assertSelectorTextContains('#attachments + p', 'No attachments.');
+        unlink($file);
+
+        // Too large for the test limit (4096 bytes).
+        $big = tempnam(sys_get_temp_dir(), 'keystead-upload-');
+        self::assertIsString($big);
+        file_put_contents($big, str_repeat('x', 5000));
+        $form = $this->client->request('GET', $itemUrl)->filter('form[action$="/attachments"]')->form();
+        $field = $form['file'];
+        self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\FileFormField::class, $field);
+        $field->upload($big);
+        $this->client->submit($form);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-error', 'too large');
+        unlink($big);
+    }
+
     public function testInvalidInputIsRefusedWithTheValuesKept(): void
     {
         $this->signIn($this->fixtures->user($this->tenant, 'alice'));

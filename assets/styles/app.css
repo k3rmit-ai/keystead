@@ -197,3 +197,9 @@ details.menu li a { display: block; padding: 0.4rem 0.75rem; }
 .secret-seed { word-break: break-all; }
 .masked-multiline summary { cursor: pointer; color: var(--accent); }
 @media (max-width: 40rem) { .custom-field { grid-template-columns: 1fr; } }
+
+/* Attachments (ADR 0032). */
+.attachments { list-style: none; margin: 0 0 1rem; padding: 0; }
+.attachments li { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.attachments .attachment-name { font-weight: 600; overflow-wrap: anywhere; }
+.attachments form { margin: 0; }

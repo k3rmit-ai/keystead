@@ -77,3 +77,12 @@
         </details>
     </div>
 {% endmacro %}
+
+{# A byte count for people: B, KiB, MiB or GiB. #}
+{% macro bytes(count) %}
+    {%- if count < 1024 -%}{{ count }} B
+    {%- elseif count < 1048576 -%}{{ (count / 1024)|round(1) }} KiB
+    {%- elseif count < 1073741824 -%}{{ (count / 1048576)|round(1) }} MiB
+    {%- else -%}{{ (count / 1073741824)|round(1) }} GiB
+    {%- endif -%}
+{% endmacro %}

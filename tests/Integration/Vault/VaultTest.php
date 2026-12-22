@@ -375,6 +375,84 @@ final class VaultTest extends KernelTestCase
         self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM item_marks WHERE item_id = ?', [$item->id()]));
     }
 
+    public function testAttachmentsAreEncryptedAndFollowTheCurrentAccess(): void
+    {
+        [$alice, $bob, $carol] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob'), $this->fixtures->user($this->tenant, 'carol')];
+        $content = random_bytes(3000);
+        [$item, $attachmentId] = $this->in(function () use ($alice, $bob, $content): array {
+            $item = $this->sharedItem($this->user($alice));
+            $this->vault()->setAccess($item->folder(), $this->user($bob), Permission::Read, $this->user($alice));
+            $attachment = $this->vault()->addAttachment($item, "../keys/\u{202E}server.pem", $content, $this->user($alice));
+
+            return [$item, $attachment->id()];
+        });
+
+        // Nothing readable at rest.
+        $stored = $this->connection->fetchOne('SELECT content FROM item_attachment_contents WHERE attachment_id = ?', [$attachmentId]);
+        self::assertIsString($stored);
+        self::assertStringNotContainsString(base64_encode(substr($content, 0, 30)), $stored);
+        $storedName = $this->connection->fetchOne('SELECT name FROM item_attachments WHERE id = ?', [$attachmentId]);
+        self::assertIsString($storedName);
+        self::assertStringNotContainsString('server.pem', $storedName);
+
+        $opened = $this->in(fn (): array => $this->vault()->openAttachment($this->item($item), $attachmentId, $this->user($bob)));
+        self::assertSame('server.pem', $opened['name'], 'path and format characters removed');
+        self::assertSame($content, $opened['content']);
+        self::assertSame(['server.pem'], array_map(static fn (array $e): ?string => $e['name'], $this->in(fn (): array => $this->vault()->attachments($this->item($item), $this->user($bob)))));
+
+        // Bob loses access: the data key is replaced and the file key re-wrapped.
+        $this->in(fn () => $this->vault()->setAccess($this->item($item)->folder(), $this->user($bob), null, $this->user($alice)));
+        self::assertEquals(2, $this->connection->fetchOne('SELECT data_key_version FROM item_attachments WHERE id = ?', [$attachmentId]));
+        $this->assertNoAttachmentAccess($item, $attachmentId, $bob);
+        // Carol, added afterwards, opens the earlier attachment.
+        $this->in(fn () => $this->vault()->setAccess($this->item($item)->folder(), $this->user($carol), Permission::Read, $this->user($alice)));
+        self::assertSame($content, $this->in(fn (): array => $this->vault()->openAttachment($this->item($item), $attachmentId, $this->user($carol)))['content']);
+        foreach (['item.attachment_added', 'item.attachment_downloaded'] as $action) {
+            self::assertContains($action, $this->auditActions());
+        }
+
+        // Read access cannot add or delete.
+        foreach ([
+            fn () => $this->vault()->addAttachment($this->item($item), 'x.txt', 'x', $this->user($carol)),
+            fn () => $this->vault()->deleteAttachment($this->item($item), $attachmentId, $this->user($carol)),
+        ] as $attempt) {
+            try {
+                $this->in($attempt);
+                self::fail('read access must not change attachments');
+            } catch (NoAccess) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        $this->in(fn () => $this->vault()->deleteAttachment($this->item($item), $attachmentId, $this->user($alice)));
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM item_attachment_contents WHERE attachment_id = ?', [$attachmentId]));
+        self::assertContains('item.attachment_deleted', $this->auditActions());
+    }
+
+    public function testAttachmentLimits(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $item = $this->in(fn (): Item => $this->sharedItem($this->user($alice)));
+        $attempt = function (string $content) use ($item, $alice): ?string {
+            try {
+                $this->in(fn () => $this->vault()->addAttachment($this->item($item), 'f.bin', $content, $this->user($alice)));
+
+                return null;
+            } catch (RuleViolation $e) {
+                return $e->reason;
+            }
+        };
+        self::assertSame(RuleViolation::TOO_LARGE, $attempt(str_repeat('x', 4097)), 'test limit: 4096 bytes per file');
+        self::assertNull($attempt(str_repeat('x', 4096)));
+        self::assertNull($attempt(str_repeat('x', 4096)));
+        self::assertSame(RuleViolation::QUOTA, $attempt(str_repeat('x', 4000)), 'test quota: 12000 bytes per tenant');
+        self::assertNull($attempt(str_repeat('x', 100)));
+
+        // Deleting the item deletes its attachments.
+        $this->in(fn () => $this->vault()->delete($this->item($item), $this->user($alice)));
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM item_attachments WHERE tenant_id = ?', [$this->tenant->id()->value]));
+    }
+
     public function testVersionsKeepEarlierSecrets(): void
     {
         $alice = $this->fixtures->user($this->tenant, 'alice');
@@ -763,6 +841,16 @@ final class VaultTest extends KernelTestCase
     private function tenant(): Tenant
     {
         return self::getContainer()->get(TenantRepository::class)->findFresh($this->tenant->id()) ?? self::fail('tenant missing');
+    }
+
+    private function assertNoAttachmentAccess(Item $item, string $attachmentId, TenantUser $user): void
+    {
+        try {
+            $this->in(fn () => $this->vault()->openAttachment($this->item($item), $attachmentId, $user));
+            self::fail($user->username().' must not open the attachment.');
+        } catch (NoAccess) {
+            $this->addToAssertionCount(1);
+        }
     }
 
     private function assertNoAccess(Item $item, TenantUser $user): void

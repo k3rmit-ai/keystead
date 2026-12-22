@@ -26,3 +26,6 @@ parameters:
     # Fast hashing for tests only.
     keystead.password.memory_kib: 64
     keystead.password.iterations: 3
+    # Small attachment limits, so the tests can reach them (ADR 0032).
+    keystead.attachment_max_bytes: 4096
+    keystead.attachment_quota_bytes: 12000

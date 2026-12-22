@@ -27,6 +27,7 @@ anyone holding it) carry the class of what they contain.
 | Data | Where | At rest | In transit |
 |---|---|---|---|
 | Item secret fields (password, notes, TOTP seeds, every template field such as card number or IBAN, custom field labels and values), all versions (ADR 0031) | `item_fields` | XChaCha20-Poly1305 with the item's data key, bound to tenant, item, version and field (ADR 0002, 0018) | TLS to the browser; ciphertext only to the database |
+| Item attachments (name and content) | `item_attachments`, `item_attachment_contents` | XChaCha20-Poly1305 with a file key per attachment, wrapped with the item's current data key (ADR 0032) | TLS to the browser; download only as attachment, audited |
 | Item data keys | `item_key_shares` | sealed to the X25519 keys of each principal allowed to read (ADR 0017, 0019) | ciphertext only |
 | Principal private keys, tenant keys | `principal_keys`, `tenant_keys` | wrapped with the tenant key, which is wrapped with the root key (ADR 0014) | ciphertext only |
 | Root key | `/etc/keystead/root.key` or the Docker secret `/run/secrets/root_key` | file, mode 0400, owner checked; never in the database or a backup (ADR 0014) | never transmitted |

@@ -59,6 +59,71 @@ final class ItemCrypto
         }
     }
 
+    /**
+     * Wraps an attachment's file key with the item's data key (ADR 0032).
+     */
+    public static function wrapFileKey(SymmetricKey $dataKey, Item $item, string $attachmentId, int $dataKeyVersion, SymmetricKey $fileKey): string
+    {
+        return Aead::encrypt($dataKey, $dataKeyVersion, $fileKey->bytes(), self::fileKeyContext($item, $attachmentId, $dataKeyVersion));
+    }
+
+    /**
+     * @throws DecryptionFailed
+     */
+    public static function unwrapFileKey(SymmetricKey $dataKey, Item $item, string $attachmentId, int $dataKeyVersion, string $wrapped): SymmetricKey
+    {
+        if (Aead::keyVersion($wrapped) !== $dataKeyVersion) {
+            throw new DecryptionFailed();
+        }
+        $bytes = Aead::decrypt($dataKey, $wrapped, self::fileKeyContext($item, $attachmentId, $dataKeyVersion));
+        try {
+            return new SymmetricKey($bytes);
+        } catch (\InvalidArgumentException $e) {
+            throw new DecryptionFailed($e);
+        } finally {
+            sodium_memzero($bytes);
+        }
+    }
+
+    /**
+     * Encrypts a part (name or content) of an attachment with its file key.
+     *
+     * @param 'name'|'content' $part
+     */
+    public static function encryptAttachment(SymmetricKey $fileKey, Item $item, string $attachmentId, string $part, #[\SensitiveParameter] string $plaintext): string
+    {
+        return Aead::encrypt($fileKey, 1, $plaintext, self::attachmentContext($item, $attachmentId, $part));
+    }
+
+    /**
+     * @param 'name'|'content' $part
+     *
+     * @throws DecryptionFailed
+     */
+    public static function decryptAttachment(SymmetricKey $fileKey, Item $item, string $attachmentId, string $part, string $ciphertext): string
+    {
+        return Aead::decrypt($fileKey, $ciphertext, self::attachmentContext($item, $attachmentId, $part));
+    }
+
+    private static function fileKeyContext(Item $item, string $attachmentId, int $dataKeyVersion): AssociatedData
+    {
+        return AssociatedData::of('attachment-key', [
+            'tenant' => $item->tenantId()->value,
+            'item' => $item->id(),
+            'attachment' => $attachmentId,
+            'data_key_version' => $dataKeyVersion,
+        ]);
+    }
+
+    private static function attachmentContext(Item $item, string $attachmentId, string $part): AssociatedData
+    {
+        return AssociatedData::of('attachment-'.$part, [
+            'tenant' => $item->tenantId()->value,
+            'item' => $item->id(),
+            'attachment' => $attachmentId,
+        ]);
+    }
+
     private static function fieldContext(Item $item, int $version, int $dataKeyVersion, string $field): AssociatedData
     {
         return AssociatedData::of('item-field', [

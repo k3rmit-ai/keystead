@@ -54,6 +54,7 @@
             </p>
         {% endset %}
         {{ _self.action(user, 'role', 'settings.users.change_role', step_up_needed, role_select) }}
+        {{ _self.action(user, 'end_sessions', 'settings.users.end_sessions', step_up_needed) }}
         {% if user.isActive() %}
             {{ _self.action(user, 'disable', 'settings.users.disable', step_up_needed, '', 'danger') }}
         {% else %}

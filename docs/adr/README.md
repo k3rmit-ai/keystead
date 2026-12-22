@@ -39,3 +39,4 @@ that supersedes the old one.
 | [0031](0031-item-templates-custom-fields-totp.md) | Item templates, custom fields and TOTP codes | Accepted |
 | [0032](0032-attachments.md) | Encrypted attachments | Accepted |
 | [0033](0033-security-notifications.md) | Security notifications by e-mail | Accepted |
+| [0034](0034-session-registry.md) | Session registry: users see and end their sessions | Accepted |

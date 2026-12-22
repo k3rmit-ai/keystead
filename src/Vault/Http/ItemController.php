@@ -289,6 +289,9 @@ final class ItemController extends VaultHttp
             $this->addFlash('error', 'vault.error.expired');
         } elseif (!$file instanceof UploadedFile || !$file->isValid()) {
             $this->addFlash('error', $file instanceof UploadedFile && \in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true) ? 'vault.attachment.error.too_large' : 'vault.attachment.error.upload');
+        } elseif ($file->getSize() > $this->vault->attachmentUsage()['max_file']) {
+            // Refused before the file is read into memory.
+            $this->addFlash('error', 'vault.attachment.error.too_large');
         } else {
             $content = file_get_contents($file->getPathname());
             try {

@@ -402,7 +402,7 @@ vault:
     none: Diese Version hat keine geheimen Felder.
   history:
     restore: "Version {version} wiederherstellen"
-    restore_confirm: "Version {version} wieder zur aktuellen Version machen? Die aktuelle Version bleibt in der Historie."
+    restore_confirm: "Version {version} wieder zur aktuellen Version machen? Die aktuelle Version bleibt in der Historie. Wurde ein Passwort geändert, weil es bekannt geworden sein könnte, holen Sie das alte nicht zurück."
     restored: Die frühere Version ist wieder die aktuelle Version.
     title: Verlauf
     heading: "Verlauf von {title}"

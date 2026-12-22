@@ -66,6 +66,20 @@ final class ItemTemplatesTest extends TestCase
         self::assertContains('url_2', $read->managedNames(), 'replaced when saved');
     }
 
+    public function testOnlyShownLegacyFieldsAreReplaced(): void
+    {
+        $values = ['password' => 'x'];
+        for ($i = 1; $i <= 25; ++$i) {
+            $values['field_'.$i] = 'v'.$i;
+        }
+        $read = CustomFields::fromSecrets(new SecretFields($values), ItemType::Login->template());
+        self::assertCount(CustomFields::MAX, $read->fields);
+        self::assertCount(CustomFields::MAX, $read->legacyNames, 'the five not shown are kept when the form is saved');
+        $hidden = array_values(array_diff(array_keys($values), ['password'], $read->legacyNames));
+        self::assertCount(5, $hidden);
+        self::assertSame([], array_intersect($hidden, $read->managedNames()));
+    }
+
     public function testDamagedLayoutDoesNotLoseValues(): void
     {
         $read = CustomFields::fromSecrets(new SecretFields(['custom_1' => 'kept', 'custom_fields' => '[{"label":""}]']), ItemType::Login->template());

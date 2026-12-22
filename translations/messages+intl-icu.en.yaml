@@ -402,7 +402,7 @@ vault:
     none: This version has no secret fields.
   history:
     restore: "Restore version {version}"
-    restore_confirm: "Make version {version} the current version again? The current version stays in the history."
+    restore_confirm: "Make version {version} the current version again? The current version stays in the history. If a password was changed because it may have leaked, do not bring the old one back."
     restored: The earlier version is the current version again.
     title: History
     heading: "History of {title}"

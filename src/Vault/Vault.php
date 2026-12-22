@@ -28,6 +28,7 @@ use Keystead\Vault\Acl\AclPaths;
 use Keystead\Vault\Crypto\ItemCrypto;
 use Keystead\Vault\Crypto\ItemShares;
 use Keystead\Vault\Crypto\ResealOutcome;
+use Keystead\Vault\Domain\CustomFields;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\FolderAclEntry;
 use Keystead\Vault\Domain\ImportedItem;
@@ -504,7 +505,7 @@ final readonly class Vault
         $dataKey = $this->tryDataKey($item, $itemVersion->dataKeyVersion(), $user) ?? $this->denied($item, $user, 'reveal');
 
         $secrets = new SecretFields($this->decryptFields($item, $itemVersion, $dataKey));
-        $this->trail->recordTenantEvent('item.secrets_revealed', $this->actor($user), ['version' => $itemVersion->version(), 'fields' => implode(',', $secrets->names())], 'item', $item->id());
+        $this->trail->recordTenantEvent('item.secrets_revealed', $this->actor($user), self::auditedFields($item, $secrets, ['version' => $itemVersion->version()]), 'item', $item->id());
 
         return $secrets;
     }
@@ -846,6 +847,31 @@ final readonly class Vault
         return ['used' => is_numeric($used) ? (int) $used : 0, 'quota' => $this->attachmentQuotaBytes, 'max_file' => $this->attachmentMaxBytes];
     }
 
+    /**
+     * Field names for the audit log: template fields and custom field
+     * positions by name (never labels); other names, which earlier imports
+     * took from the exported file, only as a count.
+     *
+     * @param array<string, scalar|null> $context
+     *
+     * @return array<string, scalar|null>
+     */
+    private static function auditedFields(Item $item, SecretFields $secrets, array $context): array
+    {
+        $template = $item->type()->template();
+        $named = [];
+        $others = 0;
+        foreach ($secrets->names() as $name) {
+            if (null !== $template->field($name) || CustomFields::LAYOUT === $name || 1 === preg_match('/^custom_[0-9]+$/D', $name)) {
+                $named[] = $name;
+            } else {
+                ++$others;
+            }
+        }
+
+        return $context + ['fields' => implode(',', $named)] + (0 === $others ? [] : ['other_fields' => $others]);
+    }
+
     private function attachmentOf(Item $item, string $attachmentId): ItemAttachment
     {
         return $this->entityManager->getRepository(ItemAttachment::class)->findOneBy(['id' => $attachmentId, 'item' => $item])
@@ -854,10 +880,13 @@ final readonly class Vault
 
     private function removeAttachment(ItemAttachment $attachment): void
     {
-        $content = $this->entityManager->find(ItemAttachmentContent::class, $attachment);
-        if (null !== $content) {
-            $this->entityManager->remove($content);
-        }
+        // Without loading the content (up to the file limit) into memory.
+        $this->entityManager->createQueryBuilder()
+            ->delete(ItemAttachmentContent::class, 'c')
+            ->where('c.attachment = :attachment')
+            ->setParameter('attachment', $attachment->id())
+            ->getQuery()
+            ->execute();
         $this->entityManager->remove($attachment);
     }
 
@@ -1101,7 +1130,7 @@ final readonly class Vault
             $this->trail->recordTenantEvent(
                 null === $restoredFrom ? 'item.secrets_saved' : 'item.version_restored',
                 $this->actor($author),
-                ['version' => $version->version(), 'fields' => implode(',', $secrets->names())] + (null === $restoredFrom ? [] : ['restored_from' => $restoredFrom]),
+                self::auditedFields($item, $secrets, ['version' => $version->version()]) + (null === $restoredFrom ? [] : ['restored_from' => $restoredFrom]),
                 'item',
                 $item->id(),
             );

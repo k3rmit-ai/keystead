@@ -52,4 +52,8 @@ unreadable for principals added later.
 - A principal who lost access cannot open attachments added or re-wrapped
   afterwards, but may have downloaded earlier ones; the rotation
   recommendation of ADR 0019 covers the secrets, not files.
-- Contents are base64-encoded ciphertext (about 4/3 of the file size).
+- Contents are base64-encoded ciphertext (about 4/3 of the file size);
+  the quota counts file bytes, so the database holds about a third more.
+- The quota is per tenant; there is no limit across all tenants of an
+  installation. Operators who host many tenants watch the database size
+  (or lower the quota).

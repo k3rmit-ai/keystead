@@ -38,7 +38,7 @@ use Symfony\Component\Uid\Uuid;
 final class UserAdministrationController extends AbstractController
 {
     private const int LIST_LIMIT = 500;
-    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role', 'email'];
+    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role', 'email', 'end_sessions'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -170,6 +170,9 @@ final class UserAdministrationController extends AbstractController
                     break;
                 case 'reset_password':
                     $code = $this->administration->resetPassword($user->id(), $admin, $actor);
+                    break;
+                case 'end_sessions':
+                    $this->administration->endSessions($user->id(), $admin, $actor);
                     break;
                 case 'email':
                     try {

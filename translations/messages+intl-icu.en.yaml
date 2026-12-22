@@ -20,6 +20,22 @@ activate:
     failed: Activation failed. Check the sign-in name and the code; codes are valid for 24 hours.
     repeat: The two passwords do not match.
     policy: The password does not meet the requirements (length, not only one repeated character, not containing your user name, not a commonly used password).
+sessions:
+  title: Sessions
+  intro: "Where you are signed in. Sessions end after 30 minutes without activity or 12 hours in total; end the ones you do not recognise and change your password."
+  device: Device
+  address: Address
+  started: Signed in
+  last_seen: Last active
+  actions: Actions
+  this_device: This device
+  end: End
+  end_others: End all other sessions
+  ended: The session was ended.
+  others_ended: All other sessions were ended.
+  ended_elsewhere: Your session was ended from another device or by an administrator. Please sign in again.
+  error:
+    expired: The form has expired. Please try again.
 password:
   title: Change password
   intro: "Your new password needs at least {min} characters. Afterwards all your sessions end and you sign in again."
@@ -513,6 +529,7 @@ settings:
     email_hint: Optional. Security notices (password or two-step changes, lockouts) are sent here.
     email_change_hint: The current and the new address are told about the change. Leave empty to remove it.
     change_email: Change e-mail address
+    end_sessions: End all sessions
     role: Role
     state: State
     last_login: Last sign-in
@@ -553,6 +570,7 @@ settings:
     code_done: Done
     done:
       email: The e-mail address was changed.
+      end_sessions: All sessions of the account were ended.
       disable: The account was disabled; its sessions have ended.
       enable: The account was enabled.
       unlock: The account was unlocked.

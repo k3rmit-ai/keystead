@@ -90,7 +90,8 @@ above is the complete documented list.
   signing in, and set-up attempts are rate-limited
   (`src/Identity/Http/SecondFactorController.php`). Residual risk: a stolen
   password still allows a first set-up for an account without a setup
-  code; notifications follow in phase 2.
+  code; since 0.7 the owner is told by e-mail when an address is known
+  (ADR 0033).
 - **Recovery:** ten recovery codes of 140 bits, each usable once;
   `keystead:account:recover`; or a reset by a tenant administrator (ADR
   0023, audited).
@@ -165,8 +166,8 @@ than NIST requires.
 sessions (several browsers and devices); a new sign-in neither ends nor
 refuses others. As there is no maximum, there is no behaviour on reaching
 one. Reasons: people use Keystead from several devices; a limit would let
-someone who knows the password push the owner out; and without a session
-list nobody could see which session to end.
+someone who knows the password push the owner out; and the session list
+(below) lets the owner end what they do not recognise.
 
 What limits parallel sessions today: every session has the timeouts
 above, and all sessions of an account end together when its security
@@ -175,9 +176,9 @@ status changed) or when the tenant is disabled. A user who suspects a
 stolen session changes the password, which ends every session of the
 account.
 
-Planned for phase 2 ([remediation plan](asvs/remediation.md), "Later"):
-users see and end their own sessions; administrators end a user's
-sessions.
+Since 0.7 (ADR 0034) users see their active sessions under Account →
+Sessions and end one or all others, and administrators end all sessions
+of an account (`src/Identity/Session/SessionRegistry.php`).
 
 ## Step-up for sensitive actions
 

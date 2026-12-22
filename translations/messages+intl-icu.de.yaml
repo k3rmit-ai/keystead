@@ -20,6 +20,22 @@ activate:
     failed: Die Aktivierung ist fehlgeschlagen. Prüfen Sie Anmeldenamen und Code; Codes gelten 24 Stunden.
     repeat: Die beiden Passwörter stimmen nicht überein.
     policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen, kein häufig verwendetes Passwort).
+sessions:
+  title: Sitzungen
+  intro: "Wo Sie angemeldet sind. Sitzungen enden nach 30 Minuten ohne Aktivität oder nach insgesamt 12 Stunden; beenden Sie die, die Sie nicht kennen, und ändern Sie Ihr Passwort."
+  device: Gerät
+  address: Adresse
+  started: Angemeldet
+  last_seen: Zuletzt aktiv
+  actions: Aktionen
+  this_device: Dieses Gerät
+  end: Beenden
+  end_others: Alle anderen Sitzungen beenden
+  ended: Die Sitzung wurde beendet.
+  others_ended: Alle anderen Sitzungen wurden beendet.
+  ended_elsewhere: Ihre Sitzung wurde von einem anderen Gerät oder von der Administration beendet. Bitte melden Sie sich erneut an.
+  error:
+    expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
 password:
   title: Passwort ändern
   intro: "Ihr neues Passwort braucht mindestens {min} Zeichen. Danach enden alle Ihre Sitzungen und Sie melden sich neu an."
@@ -513,6 +529,7 @@ settings:
     email_hint: Optional. Sicherheitshinweise (Passwort- oder Zwei-Faktor-Änderungen, Sperren) gehen an diese Adresse.
     email_change_hint: Die bisherige und die neue Adresse erfahren von der Änderung. Leer lassen, um sie zu entfernen.
     change_email: E-Mail-Adresse ändern
+    end_sessions: Alle Sitzungen beenden
     role: Rolle
     state: Status
     last_login: Letzte Anmeldung
@@ -553,6 +570,7 @@ settings:
     code_done: Fertig
     done:
       email: Die E-Mail-Adresse wurde geändert.
+      end_sessions: Alle Sitzungen des Kontos wurden beendet.
       disable: Das Konto wurde deaktiviert; seine Sitzungen sind beendet.
       enable: Das Konto wurde aktiviert.
       unlock: Das Konto wurde entsperrt.

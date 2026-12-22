@@ -227,6 +227,21 @@ final readonly class UserAdministration
     }
 
     /**
+     * Ends every session of the account (ASVS 7.4.5): its security stamp
+     * changes, so no existing session passes the next request.
+     *
+     * @throws UserAdministrationRefused
+     */
+    public function endSessions(string $userId, TenantUser $by, Actor $actor): void
+    {
+        $this->apply($userId, $by, $actor, true, static function (TenantUser $user): string {
+            $user->endSessions();
+
+            return 'account.sessions_ended';
+        });
+    }
+
+    /**
      * Sets or removes the e-mail address of a local account (security
      * notifications); the previous address is told as well.
      *

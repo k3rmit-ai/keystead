@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'sessions.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {% include 'account/_nav.html.twig' %}
+    <h1>{{ 'sessions.title'|trans }}</h1>
+    <p class="hint">{{ 'sessions.intro'|trans }}</p>
+    <table class="sessions">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'sessions.device'|trans }}</th>
+                <th scope="col">{{ 'sessions.address'|trans }}</th>
+                <th scope="col">{{ 'sessions.started'|trans }}</th>
+                <th scope="col">{{ 'sessions.last_seen'|trans }}</th>
+                <th scope="col"><span class="visually-hidden">{{ 'sessions.actions'|trans }}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for session in sessions %}
+                <tr>
+                    <td>{{ session.device }}{% if session.current %} <span class="badge">{{ 'sessions.this_device'|trans }}</span>{% endif %}</td>
+                    <td>{{ session.ip ?? '–' }}</td>
+                    <td>{{ session.created_at|date('Y-m-d H:i') }}</td>
+                    <td>{{ session.last_seen_at|date('Y-m-d H:i') }}</td>
+                    <td>
+                        {% if not session.current %}
+                            <form method="post" action="{{ path('account_sessions_end') }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_sessions') }}">
+                                <input type="hidden" name="session" value="{{ session.id }}">
+                                <button type="submit" class="secondary">{{ 'sessions.end'|trans }}<span class="visually-hidden"> {{ session.device }}, {{ session.ip }}</span></button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if sessions|length > 1 %}
+        <form method="post" action="{{ path('account_sessions_end') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_sessions') }}">
+            <input type="hidden" name="session" value="others">
+            <button type="submit" class="danger">{{ 'sessions.end_others'|trans }}</button>
+        </form>
+    {% endif %}
+{% endblock %}

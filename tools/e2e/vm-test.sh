@@ -237,9 +237,9 @@ grep -q 'Your self-hosted password manager' <<<"$(body /)" || fail "start page"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -m 10 "http://$host/health")" == 301 ]] || fail "HTTP must redirect to HTTPS"
 pass "served by nginx + PHP-FPM over TLS"
 jar=/tmp/e2e-cookies
-# The CSRF token of the form whose action contains $2, from page $1.
+# The CSRF token of the first form on page $1 whose attributes contain $2.
 form_token() { curl -s -m 10 -c "$jar" -b "$jar" "$url$1" \
-  | perl -0ne 'while (/<form\b([^>]*)>(.*?)<\/form>/sg) { my ($a, $b) = ($1, $2); if (index($a, $ARGV[0]) >= 0 && $b =~ /name="_csrf_token" value="([^"]+)"/) { print $1; last } }' "$2"; }
+  | perl -e 'my $html = do { local $/; <STDIN> }; while ($html =~ /<form\b([^>]*)>(.*?)<\/form>/sg) { my ($a, $b) = ($1, $2); if (index($a, $ARGV[0]) >= 0 && $b =~ /name="_csrf_token" value="([^"]+)"/) { print $1; last } }' "$2"; }
 sign_in() {
   rm -f "$jar"
   local token result
@@ -275,7 +275,7 @@ if [[ "$mode" == upgrade-0.4 ]]; then
   folder_url="$(curl -sL -m 10 -o /dev/null -w '%{url_effective}' -c "$jar" -b "$jar" "$url/vault")"
   folder="${folder_url##*/vault/folders/}"
   [[ "$folder" =~ ^[0-9a-f-]{36}$ ]] || fail "personal folder not found: $folder_url"
-  token="$(form_token "/vault/folders/$folder/items/new/login" /items/new/login)"
+  token="$(form_token "/vault/folders/$folder/items/new/login" item-form)"
   [[ -n "$token" ]] || fail "new item form has no CSRF token"
   location="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" \
     --data-urlencode 'title=Mail server' --data-urlencode 'username=postmaster' \

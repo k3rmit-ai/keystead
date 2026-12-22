@@ -17,6 +17,7 @@ use Keystead\Identity\Principal\PrincipalType;
 use Keystead\Tenancy\Domain\AdminVisibility;
 use Keystead\Vault\Acl\AclPaths;
 use Keystead\Vault\Domain\Item;
+use Keystead\Vault\Domain\ItemAttachment;
 use Keystead\Vault\Domain\ItemKeyShare;
 use Psr\Clock\ClockInterface;
 
@@ -77,6 +78,17 @@ final readonly class ItemShares
 
         $removed = array_diff_key($current, $desired);
         if ([] !== $removed) {
+            // Attachments follow the current key (ADR 0032): their file keys
+            // are re-wrapped, which needs the old key before shares go.
+            $attachments = $this->entityManager->getRepository(ItemAttachment::class)->findBy(['item' => $item, 'dataKeyVersion' => $item->dataKeyVersion()]);
+            $oldKey = null;
+            if ([] !== $attachments) {
+                $oldKey = $this->openWithAnyShare($item, array_values($current));
+                if (null === $oldKey) {
+                    return ResealOutcome::Refused;
+                }
+            }
+            $oldVersion = $item->dataKeyVersion();
             foreach ($removed as $share) {
                 foreach ($this->entityManager->getRepository(ItemKeyShare::class)->findBy(['item' => $item, 'principalType' => $share->principalType(), 'principalId' => $share->principalId()]) as $old) {
                     $this->entityManager->remove($old);
@@ -88,6 +100,16 @@ final readonly class ItemShares
             $newKey = SymmetricKey::generate();
             foreach ($desired as $principal) {
                 $this->seal($item, $newKey, $principal);
+            }
+            if (null !== $oldKey) {
+                foreach ($attachments as $attachment) {
+                    try {
+                        $fileKey = ItemCrypto::unwrapFileKey($oldKey, $item, $attachment->id(), $oldVersion, $attachment->wrappedKey());
+                    } catch (DecryptionFailed) {
+                        continue; // damaged: stays under the old key
+                    }
+                    $attachment->rewrap($item->dataKeyVersion(), ItemCrypto::wrapFileKey($newKey, $item, $attachment->id(), $item->dataKeyVersion(), $fileKey));
+                }
             }
             $item->recommendRotation();
 

@@ -360,6 +360,23 @@ vault:
     label: Bezeichnung
     value: Wert
     masked: Wert verbergen, bis er angezeigt wird
+  attachment:
+    title: Anhänge
+    none: Keine Anhänge.
+    file: Datei
+    add: Anhängen
+    hint: "Wird verschlüsselt gespeichert. Höchstens {max} pro Datei; dieser Mandant nutzt {used} von {quota}."
+    added: Die Datei wurde angehängt.
+    download: Herunterladen
+    delete: Löschen
+    delete_confirm: Diesen Anhang löschen? Das lässt sich nicht rückgängig machen.
+    deleted: Der Anhang wurde gelöscht.
+    unreadable: (lässt sich nicht öffnen)
+    error:
+      upload: Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.
+      too_large: Die Datei ist zu groß.
+      too_many: Dieser Eintrag hat bereits die höchste erlaubte Zahl an Anhängen.
+      quota: Der Speicher für Anhänge dieses Mandanten ist voll.
   favorite:
     title: Favoriten
     add: Zu Favoriten hinzufügen
@@ -385,7 +402,7 @@ vault:
     none: Diese Version hat keine geheimen Felder.
   history:
     restore: "Version {version} wiederherstellen"
-    restore_confirm: "Version {version} wieder zur aktuellen Version machen? Die aktuelle Version bleibt in der Historie."
+    restore_confirm: "Version {version} wieder zur aktuellen Version machen? Die aktuelle Version bleibt in der Historie. Wurde ein Passwort geändert, weil es bekannt geworden sein könnte, holen Sie das alte nicht zurück."
     restored: Die frühere Version ist wieder die aktuelle Version.
     title: Verlauf
     heading: "Verlauf von {title}"

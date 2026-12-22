@@ -52,6 +52,17 @@ Title, user name, URL and tags are stored in plain text and searchable by
 design (ADR 0010); everything else about an item is encrypted (ADR 0002,
 0018).
 
+### Attachments
+
+| Rule | Value | Enforced in |
+|---|---|---|
+| File types | any; stored encrypted, never parsed, executed or rendered | `src/Vault/Vault.php::addAttachment` (ADR 0032) |
+| File size | `KEYSTEAD_ATTACHMENT_MAX_BYTES`, default 10 MiB (also bounded by `upload_max_filesize` 20 MB, the web server body size and MySQL/MariaDB `max_allowed_packet`) | `src/Vault/Vault.php::addAttachment`, `deploy/php/keystead.ini` |
+| Per item | ≤ 20 attachments | `src/Vault/Vault.php::addAttachment` |
+| Per tenant | `KEYSTEAD_ATTACHMENT_QUOTA_BYTES`, default 1 GiB, checked under the tenant lock | `src/Vault/Vault.php::addAttachment` |
+| File name | last path segment, control and format characters removed, ≤ 255 characters, encrypted | `src/Vault/Vault.php::addAttachment` |
+| Download | POST with CSRF token, rate-limited like revealing secrets (`keystead_reveal`), `application/octet-stream` as attachment | `src/Vault/Http/ItemController.php::downloadAttachment` |
+
 ### Import files
 
 | Rule | Value | Enforced in |

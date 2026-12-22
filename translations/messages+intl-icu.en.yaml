@@ -360,6 +360,23 @@ vault:
     label: Label
     value: Value
     masked: Hide the value until shown
+  attachment:
+    title: Attachments
+    none: No attachments.
+    file: File
+    add: Attach
+    hint: "Stored encrypted. At most {max} per file; this tenant uses {used} of {quota}."
+    added: The file was attached.
+    download: Download
+    delete: Delete
+    delete_confirm: Delete this attachment? This cannot be undone.
+    deleted: The attachment was deleted.
+    unreadable: (cannot be opened)
+    error:
+      upload: The file could not be uploaded. Please try again.
+      too_large: The file is too large.
+      too_many: This item already has the most attachments allowed.
+      quota: The attachment storage of this tenant is full.
   favorite:
     title: Favourites
     add: Add to favourites
@@ -385,7 +402,7 @@ vault:
     none: This version has no secret fields.
   history:
     restore: "Restore version {version}"
-    restore_confirm: "Make version {version} the current version again? The current version stays in the history."
+    restore_confirm: "Make version {version} the current version again? The current version stays in the history. If a password was changed because it may have leaked, do not bring the old one back."
     restored: The earlier version is the current version again.
     title: History
     heading: "History of {title}"

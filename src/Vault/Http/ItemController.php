@@ -16,11 +16,15 @@ use Keystead\Vault\NoAccess;
 use Keystead\Vault\RuleViolation;
 use Keystead\Vault\Vault;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Items: create, show, reveal secrets, edit, delete, history.
@@ -91,7 +95,12 @@ final class ItemController extends VaultHttp
         $user = $this->currentUser();
         [$item, $permission] = $this->readable($id, $user);
 
-        return $this->page('vault/item.html.twig', $this->itemParameters($item, $permission) + ['favorite' => $this->marks->isFavorite($user, $item)]);
+        return $this->page('vault/item.html.twig', $this->itemParameters($item, $permission) + [
+            'favorite' => $this->marks->isFavorite($user, $item),
+            'attachments' => $this->vault->attachments($item, $user),
+            'attachment_usage' => $this->vault->attachmentUsage(),
+            'max_attachments' => Vault::MAX_ATTACHMENTS,
+        ]);
     }
 
     #[Route('/vault/items/{id}/reveal', name: 'vault_item_reveal', methods: ['POST'])]
@@ -263,6 +272,108 @@ final class ItemController extends VaultHttp
             return $this->redirectToRoute('vault_item_history', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
         }
         $this->addFlash('success', 'vault.history.restored');
+
+        return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/vault/items/{id}/attachments', name: 'vault_attachment_add', methods: ['POST'])]
+    public function addAttachment(Request $request, string $id): Response
+    {
+        $user = $this->currentUser();
+        [$item, $permission] = $this->readable($id, $user);
+        if (!$permission->atLeast(Permission::Write)) {
+            throw $this->createAccessDeniedException();
+        }
+        $file = $request->files->get('file');
+        if (!$this->validCsrf($request, 'vault_attachment')) {
+            $this->addFlash('error', 'vault.error.expired');
+        } elseif (!$file instanceof UploadedFile || !$file->isValid()) {
+            $this->addFlash('error', $file instanceof UploadedFile && \in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true) ? 'vault.attachment.error.too_large' : 'vault.attachment.error.upload');
+        } elseif ($file->getSize() > $this->vault->attachmentUsage()['max_file']) {
+            // Refused before the file is read into memory.
+            $this->addFlash('error', 'vault.attachment.error.too_large');
+        } else {
+            $content = file_get_contents($file->getPathname());
+            try {
+                if (false === $content) {
+                    throw new \RuntimeException('The upload cannot be read.');
+                }
+                $this->vault->addAttachment($item, $file->getClientOriginalName(), $content, $user);
+                $this->addFlash('success', 'vault.attachment.added');
+            } catch (NoAccess) {
+                throw $this->createAccessDeniedException();
+            } catch (RuleViolation $e) {
+                $this->addFlash('error', match ($e->reason) {
+                    RuleViolation::TOO_LARGE => 'vault.attachment.error.too_large',
+                    RuleViolation::TOO_MANY => 'vault.attachment.error.too_many',
+                    RuleViolation::QUOTA => 'vault.attachment.error.quota',
+                    default => 'vault.attachment.error.upload',
+                });
+            }
+        }
+
+        return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/vault/items/{id}/attachments/{attachment}/download', name: 'vault_attachment_download', methods: ['POST'])]
+    public function downloadAttachment(Request $request, string $id, string $attachment): Response
+    {
+        $user = $this->currentUser();
+        [$item] = $this->readable($id, $user);
+        if (!Uuid::isValid($attachment)) {
+            throw $this->createNotFoundException();
+        }
+        if (!$this->validCsrf($request, 'vault_attachment')) {
+            $this->addFlash('error', 'vault.error.expired');
+
+            return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+        }
+        if (!$this->mayReveal($user)) {
+            $this->addFlash('error', 'vault.error.throttled');
+
+            return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+        }
+        try {
+            $file = $this->vault->openAttachment($item, strtolower($attachment), $user);
+        } catch (NoAccess) {
+            throw $this->createAccessDeniedException();
+        } catch (RuleViolation) {
+            throw $this->createNotFoundException();
+        }
+        $ascii = transliterator_transliterate('Any-Latin; Latin-ASCII', $file['name']);
+        $fallback = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '_', \is_string($ascii) ? $ascii : ''), '._');
+        $response = new Response($file['content'], Response::HTTP_OK, [
+            // Never rendered in Keystead's origin (ADR 0032).
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $file['name'], '' === $fallback ? 'attachment' : $fallback),
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
+
+        return $response;
+    }
+
+    #[Route('/vault/items/{id}/attachments/{attachment}/delete', name: 'vault_attachment_delete', methods: ['POST'])]
+    public function deleteAttachment(Request $request, string $id, string $attachment): Response
+    {
+        $user = $this->currentUser();
+        [$item] = $this->readable($id, $user);
+        if (!Uuid::isValid($attachment)) {
+            throw $this->createNotFoundException();
+        }
+        if (!$this->validCsrf($request, 'vault_attachment')) {
+            $this->addFlash('error', 'vault.error.expired');
+        } else {
+            try {
+                $this->vault->deleteAttachment($item, strtolower($attachment), $user);
+                $this->addFlash('success', 'vault.attachment.deleted');
+            } catch (NoAccess) {
+                throw $this->createAccessDeniedException();
+            } catch (RuleViolation) {
+                throw $this->createNotFoundException();
+            }
+        }
 
         return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
     }

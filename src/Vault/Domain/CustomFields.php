@@ -48,8 +48,10 @@ final readonly class CustomFields
             if (null !== $template->field($name) || self::LAYOUT === $name || 1 === preg_match('/^custom_[0-9]+$/D', $name)) {
                 continue;
             }
-            $legacy[] = $name;
+            // Only fields that are shown are replaced when the form is saved;
+            // the others stay as they are.
             if (\count($fields) < self::MAX) {
+                $legacy[] = $name;
                 $fields[] = new CustomField($name, $value);
             }
         }

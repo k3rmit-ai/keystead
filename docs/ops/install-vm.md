@@ -225,6 +225,8 @@ Settings go into `/srv/keystead/shared/config/.env.local` (owned by
 | `KEYSTEAD_UPDATE_WINDOW` | empty | e.g. `02:00-04:00`; automatic installs only inside the window |
 | `KEYSTEAD_UPDATE_CHANNEL` | `stable` | `stable`, `beta` or `alpha` |
 | `KEYSTEAD_HEALTH_URL` | empty | e.g. `https://keystead.example.com/health`; checked after each switch |
+| `KEYSTEAD_ATTACHMENT_MAX_BYTES` | `10485760` | largest attachment in bytes; above 10 MiB also raise `upload_max_filesize`/`post_max_size`, the web server body size and MySQL/MariaDB `max_allowed_packet` (contents are stored base64-encoded, about 4/3 of the size) |
+| `KEYSTEAD_ATTACHMENT_QUOTA_BYTES` | `1073741824` | attachment storage per tenant in bytes |
 | `KEYSTEAD_UPDATE_REPOSITORY` | `k3rmit-ai/keystead` | for forks |
 | `KEYSTEAD_UPDATE_TOKEN` | empty | GitHub token for private forks or higher API limits |
 

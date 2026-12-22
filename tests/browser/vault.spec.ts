@@ -62,6 +62,22 @@ test.describe('as tenant administrator', () => {
     await checkAccessibility(page, testInfo, 'TOTP code');
   });
 
+  test('attach a file and download it', async ({ page }, testInfo) => {
+    await page.goto('/vault');
+    await page.locator('a[href$="/items/new/note"]').first().click();
+    await page.locator('#title').fill(unique(testInfo, 'Recovery sheet'));
+    await page.locator('#notes').fill('see attachment');
+    await page.locator('form.item-form button[type="submit"]').last().click();
+    await page.locator('#attachment-file').setInputFiles({ name: 'recovery.txt', mimeType: 'text/plain', buffer: Buffer.from('recovery codes: 1234-5678') });
+    await page.locator('form[action$="/attachments"] button[type="submit"]').click();
+    await expect(page.locator('.attachments .attachment-name')).toHaveText('recovery.txt');
+    await checkAccessibility(page, testInfo, 'item with attachment');
+    const download = page.waitForEvent('download');
+    await page.locator('.attachments form[action$="/download"] button').click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('recovery.txt');
+  });
+
   test('share a folder with a user who then reads the secret', async ({ page, browser }, testInfo) => {
     const folder = unique(testInfo, 'Team');
     const title = unique(testInfo, 'Firewall');

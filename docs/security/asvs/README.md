@@ -35,7 +35,7 @@ build until the assessment is updated.
 | [V2 Validation and Business Logic](V02-validation-and-business-logic.md) | L2 | 10 | 1 | 0 | 0 | 2 |
 | [V3 Web Frontend Security](V03-web-frontend-security.md) | L2 | 17 | 0 | 0 | 2 | 12 |
 | [V4 API and Web Service](V04-api-and-web-service.md) | L2 | 4 | 0 | 0 | 6 | 6 |
-| [V5 File Handling](V05-file-handling.md) | L2 | 7 | 1 | 0 | 1 | 4 |
+| [V5 File Handling](V05-file-handling.md) | L2 | 7 | 1 | 1 | 0 | 4 |
 | [V6 Authentication](V06-authentication.md) | L3 | 31 | 5 | 3 | 8 | 0 |
 | [V7 Session Management](V07-session-management.md) | L3 | 17 | 1 | 1 | 0 | 0 |
 | [V8 Authorization](V08-authorization.md) | L2 | 7 | 0 | 0 | 0 | 6 |
@@ -48,11 +48,12 @@ build until the assessment is updated.
 | [V15 Secure Coding and Architecture](V15-secure-coding-and-architecture.md) | L3 | 19 | 2 | 0 | 0 | 0 |
 | [V16 Security Logging and Error Handling](V16-security-logging-and-error-handling.md) | L2 | 11 | 4 | 1 | 0 | 1 |
 | [V17 WebRTC](V17-webrtc.md) | L2 | 0 | 0 | 0 | 7 | 5 |
-| **Total (345)** | | **197** | **24** | **5** | **65** | **54** |
+| **Total (345)** | | **197** | **24** | **6** | **64** | **54** |
 
-Of the 226 applicable requirements in scope, 197 (87 %) are met, 24
-partly met and 5 not met (state after the fixes of 0.5; the first
-assessment found 162 met, 51 partial, 13 gaps). The open items and their
+Of the 227 applicable requirements in scope, 197 (87 %) are met, 24
+partly met and 6 not met (state after the fixes of 0.5 and the
+attachments of 0.6, which made malware scanning, V5.4.3, applicable; the
+first assessment found 162 met, 51 partial, 13 gaps). The open items and their
 schedule are in the [remediation plan](remediation.md).
 
 ## Method

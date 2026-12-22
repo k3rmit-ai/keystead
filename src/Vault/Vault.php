@@ -28,11 +28,14 @@ use Keystead\Vault\Acl\AclPaths;
 use Keystead\Vault\Crypto\ItemCrypto;
 use Keystead\Vault\Crypto\ItemShares;
 use Keystead\Vault\Crypto\ResealOutcome;
+use Keystead\Vault\Domain\CustomFields;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\FolderAclEntry;
 use Keystead\Vault\Domain\ImportedItem;
 use Keystead\Vault\Domain\Item;
 use Keystead\Vault\Domain\ItemAclEntry;
+use Keystead\Vault\Domain\ItemAttachment;
+use Keystead\Vault\Domain\ItemAttachmentContent;
 use Keystead\Vault\Domain\ItemField;
 use Keystead\Vault\Domain\ItemKeyShare;
 use Keystead\Vault\Domain\ItemMetadata;
@@ -41,6 +44,7 @@ use Keystead\Vault\Domain\ItemVersion;
 use Keystead\Vault\Domain\SecretFields;
 use Keystead\Vault\Domain\Text;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Folders and items of the current tenant, their ACLs and their secrets.
@@ -68,6 +72,9 @@ final readonly class Vault
     /** Folder levels below the top, so paths stay cheap to resolve. */
     public const int MAX_DEPTH = 64;
 
+    /** Attachments per item (ADR 0032). */
+    public const int MAX_ATTACHMENTS = 20;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TenantContext $context,
@@ -81,6 +88,10 @@ final readonly class Vault
         private ActorProvider $actors,
         private ClockInterface $clock,
         private ItemMarks $marks,
+        #[Autowire('%keystead.attachment_max_bytes%')]
+        private int $attachmentMaxBytes = 10485760,
+        #[Autowire('%keystead.attachment_quota_bytes%')]
+        private int $attachmentQuotaBytes = 1073741824,
     ) {
     }
 
@@ -494,7 +505,7 @@ final readonly class Vault
         $dataKey = $this->tryDataKey($item, $itemVersion->dataKeyVersion(), $user) ?? $this->denied($item, $user, 'reveal');
 
         $secrets = new SecretFields($this->decryptFields($item, $itemVersion, $dataKey));
-        $this->trail->recordTenantEvent('item.secrets_revealed', $this->actor($user), ['version' => $itemVersion->version(), 'fields' => implode(',', $secrets->names())], 'item', $item->id());
+        $this->trail->recordTenantEvent('item.secrets_revealed', $this->actor($user), self::auditedFields($item, $secrets, ['version' => $itemVersion->version()]), 'item', $item->id());
 
         return $secrets;
     }
@@ -661,6 +672,9 @@ final readonly class Vault
                 $this->entityManager->remove($entry);
             }
             $this->marks->forgetItem($item);
+            foreach ($this->entityManager->getRepository(ItemAttachment::class)->findBy(['item' => $item]) as $attachment) {
+                $this->removeAttachment($attachment);
+            }
             $this->entityManager->remove($item);
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('item.deleted', $this->actor($actor), [], 'item', $id);
@@ -670,6 +684,223 @@ final readonly class Vault
         if (!$done) {
             $this->denied($item, $actor, 'delete');
         }
+    }
+
+    /**
+     * The item's attachments with their decrypted names (ADR 0032); needs
+     * read access. Names that cannot be decrypted read as null.
+     *
+     * @return list<array{attachment: ItemAttachment, name: ?string}>
+     *
+     * @throws NoAccess
+     */
+    public function attachments(Item $item, TenantUser $user): array
+    {
+        $this->requirePermission($item, $user, Permission::Read, 'list_attachments');
+        $attachments = $this->entityManager->getRepository(ItemAttachment::class)->findBy(['item' => $item], ['createdAt' => 'ASC', 'id' => 'ASC']);
+        $keys = [];
+        $list = [];
+        foreach ($attachments as $attachment) {
+            $version = $attachment->dataKeyVersion();
+            if (!\array_key_exists($version, $keys)) {
+                $keys[$version] = $this->tryDataKey($item, $version, $user);
+            }
+            $name = null;
+            $dataKey = $keys[$version];
+            if (null !== $dataKey) {
+                try {
+                    $fileKey = ItemCrypto::unwrapFileKey($dataKey, $item, $attachment->id(), $version, $attachment->wrappedKey());
+                    $name = ItemCrypto::decryptAttachment($fileKey, $item, $attachment->id(), 'name', $attachment->encryptedName());
+                } catch (DecryptionFailed) {
+                    $name = null;
+                }
+            }
+            $list[] = ['attachment' => $attachment, 'name' => $name];
+        }
+
+        return $list;
+    }
+
+    /**
+     * Adds a file to the item, encrypted under a new file key wrapped with
+     * the item's current data key. Limits per file, per item and per
+     * tenant are checked under the locks.
+     *
+     * @throws NoAccess
+     * @throws RuleViolation TOO_LARGE, TOO_MANY or QUOTA
+     */
+    public function addAttachment(Item $item, string $filename, #[\SensitiveParameter] string $content, TenantUser $author): ItemAttachment
+    {
+        $this->requirePermission($item, $author, Permission::Write, 'add_attachment');
+        $size = \strlen($content);
+        if ($size > $this->attachmentMaxBytes) {
+            throw new RuleViolation(RuleViolation::TOO_LARGE, 'The file is too large.');
+        }
+        $name = self::attachmentName($filename);
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $name, $content, $size, $author): ItemAttachment|string {
+            // The tenant lock serialises the quota check; the item lock and
+            // the stored rules decide the permission as it is now.
+            $this->lockFolderTree();
+            if (!$this->stillAllowed($item, $author, Permission::Write)) {
+                return 'denied';
+            }
+            if (\count($this->entityManager->getRepository(ItemAttachment::class)->findBy(['item' => $item])) >= self::MAX_ATTACHMENTS) {
+                return RuleViolation::TOO_MANY;
+            }
+            $used = $this->entityManager->getConnection()->fetchOne('SELECT COALESCE(SUM(size_bytes), 0) FROM item_attachments WHERE tenant_id = ?', [$item->tenantId()->value]);
+            if ((is_numeric($used) ? (int) $used : 0) + $size > $this->attachmentQuotaBytes) {
+                return RuleViolation::QUOTA;
+            }
+            $dataKey = $this->tryDataKey($item, $item->dataKeyVersion(), $author);
+            if (null === $dataKey) {
+                return 'denied';
+            }
+            $id = ItemAttachment::newId();
+            $fileKey = SymmetricKey::generate();
+            $attachment = new ItemAttachment(
+                $id,
+                $item,
+                $item->dataKeyVersion(),
+                ItemCrypto::wrapFileKey($dataKey, $item, $id, $item->dataKeyVersion(), $fileKey),
+                ItemCrypto::encryptAttachment($fileKey, $item, $id, 'name', $name),
+                $size,
+                $author->id(),
+                $this->clock->now(),
+            );
+            $this->entityManager->persist($attachment);
+            $this->entityManager->persist(new ItemAttachmentContent($attachment, ItemCrypto::encryptAttachment($fileKey, $item, $id, 'content', $content)));
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('item.attachment_added', $this->actor($author), ['attachment' => $id, 'size' => $size], 'item', $item->id());
+
+            return $attachment;
+        });
+
+        return match ($outcome) {
+            'denied' => $this->denied($item, $author, 'add_attachment'),
+            RuleViolation::TOO_MANY => throw new RuleViolation(RuleViolation::TOO_MANY, 'The item has the most attachments allowed.'),
+            RuleViolation::QUOTA => throw new RuleViolation(RuleViolation::QUOTA, 'The attachment quota of the tenant is used up.'),
+            default => $outcome,
+        };
+    }
+
+    /**
+     * Decrypts an attachment for download; audited.
+     *
+     * @return array{name: string, content: string}
+     *
+     * @throws NoAccess
+     * @throws RuleViolation GONE for an attachment the item does not have
+     */
+    public function openAttachment(Item $item, string $attachmentId, TenantUser $user): array
+    {
+        $this->requirePermission($item, $user, Permission::Read, 'download_attachment');
+        $attachment = $this->attachmentOf($item, $attachmentId);
+        $dataKey = $this->tryDataKey($item, $attachment->dataKeyVersion(), $user) ?? $this->denied($item, $user, 'download_attachment');
+        $content = $this->entityManager->find(ItemAttachmentContent::class, $attachment)
+            ?? throw new \RuntimeException(\sprintf('The content of attachment %s is missing.', $attachment->id()));
+        try {
+            $fileKey = ItemCrypto::unwrapFileKey($dataKey, $item, $attachment->id(), $attachment->dataKeyVersion(), $attachment->wrappedKey());
+            $name = ItemCrypto::decryptAttachment($fileKey, $item, $attachment->id(), 'name', $attachment->encryptedName());
+            $plaintext = ItemCrypto::decryptAttachment($fileKey, $item, $attachment->id(), 'content', $content->encryptedContent());
+        } catch (DecryptionFailed $e) {
+            throw new \RuntimeException(\sprintf('Attachment %s is damaged.', $attachment->id()), 0, $e);
+        }
+        $this->trail->recordTenantEvent('item.attachment_downloaded', $this->actor($user), ['attachment' => $attachment->id()], 'item', $item->id());
+
+        return ['name' => $name, 'content' => $plaintext];
+    }
+
+    /**
+     * @throws NoAccess
+     * @throws RuleViolation GONE
+     */
+    public function deleteAttachment(Item $item, string $attachmentId, TenantUser $user): void
+    {
+        $this->requirePermission($item, $user, Permission::Write, 'delete_attachment');
+        $attachment = $this->attachmentOf($item, $attachmentId);
+        $done = $this->entityManager->wrapInTransaction(function () use ($item, $attachment, $user): bool {
+            if (!$this->stillAllowed($item, $user, Permission::Write)) {
+                return false;
+            }
+            $id = $attachment->id();
+            $this->removeAttachment($attachment);
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('item.attachment_deleted', $this->actor($user), ['attachment' => $id], 'item', $item->id());
+
+            return true;
+        });
+        if (!$done) {
+            $this->denied($item, $user, 'delete_attachment');
+        }
+    }
+
+    /**
+     * Bytes of attachments the current tenant stores, its quota and the
+     * largest file allowed.
+     *
+     * @return array{used: int, quota: int, max_file: int}
+     */
+    public function attachmentUsage(): array
+    {
+        $used = $this->entityManager->getConnection()->fetchOne('SELECT COALESCE(SUM(size_bytes), 0) FROM item_attachments WHERE tenant_id = ?', [$this->context->current()->value]);
+
+        return ['used' => is_numeric($used) ? (int) $used : 0, 'quota' => $this->attachmentQuotaBytes, 'max_file' => $this->attachmentMaxBytes];
+    }
+
+    /**
+     * Field names for the audit log: template fields and custom field
+     * positions by name (never labels); other names, which earlier imports
+     * took from the exported file, only as a count.
+     *
+     * @param array<string, scalar|null> $context
+     *
+     * @return array<string, scalar|null>
+     */
+    private static function auditedFields(Item $item, SecretFields $secrets, array $context): array
+    {
+        $template = $item->type()->template();
+        $named = [];
+        $others = 0;
+        foreach ($secrets->names() as $name) {
+            if (null !== $template->field($name) || CustomFields::LAYOUT === $name || 1 === preg_match('/^custom_[0-9]+$/D', $name)) {
+                $named[] = $name;
+            } else {
+                ++$others;
+            }
+        }
+
+        return $context + ['fields' => implode(',', $named)] + (0 === $others ? [] : ['other_fields' => $others]);
+    }
+
+    private function attachmentOf(Item $item, string $attachmentId): ItemAttachment
+    {
+        return $this->entityManager->getRepository(ItemAttachment::class)->findOneBy(['id' => $attachmentId, 'item' => $item])
+            ?? throw new RuleViolation(RuleViolation::GONE, 'No such attachment.');
+    }
+
+    private function removeAttachment(ItemAttachment $attachment): void
+    {
+        // Without loading the content (up to the file limit) into memory.
+        $this->entityManager->createQueryBuilder()
+            ->delete(ItemAttachmentContent::class, 'c')
+            ->where('c.attachment = :attachment')
+            ->setParameter('attachment', $attachment->id())
+            ->getQuery()
+            ->execute();
+        $this->entityManager->remove($attachment);
+    }
+
+    /**
+     * A file name for display and download: the last path segment, without
+     * control characters, at most 255 characters.
+     */
+    private static function attachmentName(string $filename): string
+    {
+        $name = basename(str_replace('\\', '/', $filename));
+        $name = trim((string) preg_replace('/[\p{Cc}\p{Cf}]+/u', '', mb_check_encoding($name, 'UTF-8') ? $name : ''));
+        $name = mb_substr($name, 0, ItemAttachment::MAX_NAME_LENGTH);
+
+        return '' === $name || '.' === $name || '..' === $name ? 'attachment' : $name;
     }
 
     /**
@@ -899,7 +1130,7 @@ final readonly class Vault
             $this->trail->recordTenantEvent(
                 null === $restoredFrom ? 'item.secrets_saved' : 'item.version_restored',
                 $this->actor($author),
-                ['version' => $version->version(), 'fields' => implode(',', $secrets->names())] + (null === $restoredFrom ? [] : ['restored_from' => $restoredFrom]),
+                self::auditedFields($item, $secrets, ['version' => $version->version()]) + (null === $restoredFrom ? [] : ['restored_from' => $restoredFrom]),
                 'item',
                 $item->id(),
             );

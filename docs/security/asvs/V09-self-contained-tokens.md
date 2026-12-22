@@ -1,0 +1,20 @@
+# V9 Self-contained Tokens
+
+Target level: **L3**. Status values and evidence rules: [README](README.md).
+
+## V9.1 Token source and integrity
+
+| ID | L | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| V9.1.1 | 1 | Verify that self-contained tokens are validated using their digital signature or MAC to protect against tampering before accepting the token's contents. | Met | `src/Directory/Entra/IdTokenValidator.php::validate`; `tests/Functional/Directory/EntraSignInTest.php::testForgedOrForeignTokensAreRefused`; ADR 0026. The only self-contained tokens Keystead accepts are Entra ID tokens; it issues none for sessions |
+| V9.1.2 | 1 | Verify that only algorithms on an allowlist can be used to create and verify self-contained tokens, for a given context. The allowlist must include the permitted algorithms, ideally only either symmetric or asymmetric algorithms, and must not include the 'None' algorithm. If both symmetric and asymmetric must be supported, additional controls will be needed to prevent key confusion. | Met | `src/Directory/Entra/IdTokenValidator.php::validate` (alg must be RS256, AlgorithmManager with RS256 only); `tests/Functional/Directory/EntraSignInTest.php::testForgedOrForeignTokensAreRefused` (HMAC and none refused) |
+| V9.1.3 | 1 | Verify that key material that is used to validate self-contained tokens is from trusted pre-configured sources for the token issuer, preventing attackers from specifying untrusted sources and keys. For JWTs and other JWS structures, headers such as 'jku', 'x5u', and 'jwk' must be validated against an allowlist of trusted sources. | Met | `src/Directory/Entra/IdTokenValidator.php::key` (key chosen by kid from the tenant's JWKS only; jku, x5u and jwk headers are ignored); `src/Directory/Entra/EntraClient.php::signingKeys`; `src/Directory/Domain/EntraConnection.php` (JWKS URL from the fixed cloud host and tenant id) |
+
+## V9.2 Token content
+
+| ID | L | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| V9.2.1 | 1 | Verify that, if a validity time span is present in the token data, the token and its content are accepted only if the verification time is within this validity time span. For example, for JWTs, the claims 'nbf' and 'exp' must be verified. | Met | `src/Directory/Entra/IdTokenValidator.php::validate` (exp, nbf, iat with two minutes leeway); `tests/Functional/Directory/EntraSignInTest.php::testForgedOrForeignTokensAreRefused` (expired, not yet valid) |
+| V9.2.2 | 2 | Verify that the service receiving a token validates the token to be the correct type and is meant for the intended purpose before accepting the token's contents. For example, only access tokens can be accepted for authorization decisions and only ID Tokens can be used for proving user authentication. | Met | `src/Directory/Entra/EntraSignIn.php::complete` and `src/Directory/Entra/EntraClient.php::exchangeCode` (only the id_token of the token response is used, for authentication only); the Graph access token is never validated or used for authorisation in Keystead |
+| V9.2.3 | 2 | Verify that the service only accepts tokens which are intended for use with that service (audience). For JWTs, this can be achieved by validating the 'aud' claim against an allowlist defined in the service. | Met | `src/Directory/Entra/IdTokenValidator.php::validate` (aud must equal the client id); `tests/Functional/Directory/EntraSignInTest.php::testForgedOrForeignTokensAreRefused` (another app) |
+| V9.2.4 | 2 | Verify that, if a token issuer uses the same private key for issuing tokens to different audiences, the issued tokens contain an audience restriction that uniquely identifies the intended audiences. This will prevent a token from being reused with an unintended audience. If the audience identifier is dynamically provisioned, the token issuer must validate these audiences in order to make sure that they do not result in audience impersonation. | N/A | Keystead issues no tokens to multiple audiences; its only JWT, the client assertion (`src/Directory/Entra/EntraClient.php::clientAssertion`), has the token endpoint as audience |

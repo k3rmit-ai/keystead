@@ -42,6 +42,7 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 - [Importing from KeePass and Bitwarden](docs/ops/import.md)
 - [Release signing](docs/ops/signing.md) and [release keys](docs/security/release-keys.md)
 - [Architecture decision records](docs/adr/)
+- [Threat model](docs/security/threat-model.md) and [OWASP ASVS 5.0 assessment](docs/security/asvs/README.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 

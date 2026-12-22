@@ -8,8 +8,6 @@
     {% if form.errors[field] is defined %}<p class="field-error" id="{{ field }}-error">{{ form.errors[field]|trans }}</p>{% endif %}
 {% endmacro %}
 
-{% macro invalid(form, field) %}aria-invalid="{{ form.errors[field] is defined ? 'true' : 'false' }}" aria-errormessage="{{ field }}-error"{% endmacro %}
-
 {% block body %}
     <h1>{{ heading }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
@@ -22,14 +20,14 @@
 
         <p>
             <label for="title">{{ 'vault.item.title'|trans }}</label>
-            <input id="title" name="title" value="{{ form.title }}" required maxlength="190" autofocus {{ _self.invalid(form, 'title') }}>
+            <input id="title" name="title" value="{{ form.title }}" required maxlength="190" autofocus aria-invalid="{{ form.errors.title is defined ? 'true' : 'false' }}" aria-errormessage="title-error">
             {{ _self.error(form, 'title') }}
         </p>
 
         {% if form.template.usernameLabel %}
             <p>
                 <label for="username">{{ form.template.usernameLabel|trans }}</label>
-                <input id="username" name="username" value="{{ form.username }}" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" {{ _self.invalid(form, 'username') }}>
+                <input id="username" name="username" value="{{ form.username }}" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" aria-invalid="{{ form.errors.username is defined ? 'true' : 'false' }}" aria-errormessage="username-error">
                 {{ _self.error(form, 'username') }}
             </p>
         {% endif %}
@@ -43,7 +41,7 @@
                     <label for="{{ name }}">{{ label }}</label>
                     <div class="secret-row">
                         <input id="{{ name }}" name="{{ name }}" type="password" value="{{ form.secret(name) }}" autocomplete="new-password" spellcheck="false"
-                               {% if name == 'password' %}data-generator-target="output" {% endif %}data-visibility-target="input" {{ _self.invalid(form, name) }}>
+                               {% if name == 'password' %}data-generator-target="output" {% endif %}data-visibility-target="input" aria-invalid="{{ form.errors[name] is defined ? 'true' : 'false' }}" aria-errormessage="{{ name }}-error">
                         <button type="button" class="secondary" data-action="visibility#toggle" data-visibility-target="button" aria-controls="{{ name }}" aria-pressed="false">{{ 'vault.secret.show'|trans }}</button>
                         {% if name == 'password' %}<button type="button" class="secondary" data-action="generator#generate visibility#reveal">{{ 'vault.generator.generate'|trans }}</button>{% endif %}
                     </div>
@@ -53,28 +51,28 @@
             {% elseif field.kind.multiline %}
                 <p>
                     <label for="{{ name }}">{{ label }}</label>
-                    <textarea id="{{ name }}" name="{{ name }}" rows="{{ form.type.value == 'note' ? 12 : (field.kind.value == 'secret_multiline' ? 6 : 4) }}" spellcheck="false" {{ _self.invalid(form, name) }}>{{ form.secret(name) }}</textarea>
+                    <textarea id="{{ name }}" name="{{ name }}" rows="{{ form.type.value == 'note' ? 12 : (field.kind.value == 'secret_multiline' ? 6 : 4) }}" spellcheck="false" aria-invalid="{{ form.errors[name] is defined ? 'true' : 'false' }}" aria-errormessage="{{ name }}-error">{{ form.secret(name) }}</textarea>
                     {% if name == 'notes' %}<span class="hint">{{ 'vault.item.notes_hint'|trans }}</span>{% endif %}
                     {{ _self.error(form, name) }}
                 </p>
             {% elseif field.kind.value == 'totp' %}
                 <p>
                     <label for="{{ name }}">{{ label }}</label>
-                    <input id="{{ name }}" name="{{ name }}" value="{{ form.secret(name) }}" autocomplete="off" spellcheck="false" aria-describedby="{{ name }}-hint" {{ _self.invalid(form, name) }}>
+                    <input id="{{ name }}" name="{{ name }}" value="{{ form.secret(name) }}" autocomplete="off" spellcheck="false" aria-describedby="{{ name }}-hint" aria-invalid="{{ form.errors[name] is defined ? 'true' : 'false' }}" aria-errormessage="{{ name }}-error">
                     <span class="hint" id="{{ name }}-hint">{{ 'vault.totp.hint'|trans }}</span>
                     {{ _self.error(form, name) }}
                 </p>
             {% else %}
                 <p>
                     <label for="{{ name }}">{{ label }}</label>
-                    <input id="{{ name }}" name="{{ name }}" value="{{ form.secret(name) }}" autocomplete="off" spellcheck="false" {{ _self.invalid(form, name) }}>
+                    <input id="{{ name }}" name="{{ name }}" value="{{ form.secret(name) }}" autocomplete="off" spellcheck="false" aria-invalid="{{ form.errors[name] is defined ? 'true' : 'false' }}" aria-errormessage="{{ name }}-error">
                     {{ _self.error(form, name) }}
                 </p>
             {% endif %}
             {% if name == 'password' and form.template.urlLabel %}
                 <p>
                     <label for="url">{{ form.template.urlLabel|trans }}</label>
-                    <input id="url" name="url" value="{{ form.url }}" maxlength="2048" inputmode="url" spellcheck="false" placeholder="https://" {{ _self.invalid(form, 'url') }}>
+                    <input id="url" name="url" value="{{ form.url }}" maxlength="2048" inputmode="url" spellcheck="false" placeholder="https://" aria-invalid="{{ form.errors.url is defined ? 'true' : 'false' }}" aria-errormessage="url-error">
                     {{ _self.error(form, 'url') }}
                 </p>
             {% endif %}
@@ -83,7 +81,7 @@
         {% if form.template.urlLabel and 'password' not in form.template.fieldNames %}
             <p>
                 <label for="url">{{ form.template.urlLabel|trans }}</label>
-                <input id="url" name="url" value="{{ form.url }}" maxlength="2048" inputmode="url" spellcheck="false" placeholder="https://" {{ _self.invalid(form, 'url') }}>
+                <input id="url" name="url" value="{{ form.url }}" maxlength="2048" inputmode="url" spellcheck="false" placeholder="https://" aria-invalid="{{ form.errors.url is defined ? 'true' : 'false' }}" aria-errormessage="url-error">
                 {{ _self.error(form, 'url') }}
             </p>
         {% endif %}
@@ -98,7 +96,7 @@
                     <span id="{{ key }}-legend" class="visually-hidden">{{ 'vault.custom.field'|trans({number: loop.index}) }}</span>
                     <p>
                         <label for="{{ key }}-label">{{ 'vault.custom.label'|trans }}</label>
-                        <input id="{{ key }}-label" name="custom[{{ loop.index0 }}][label]" value="{{ row.label }}" maxlength="64" autocomplete="off" {{ _self.invalid(form, key) }}>
+                        <input id="{{ key }}-label" name="custom[{{ loop.index0 }}][label]" value="{{ row.label }}" maxlength="64" autocomplete="off" aria-invalid="{{ form.errors[key] is defined ? 'true' : 'false' }}" aria-errormessage="{{ key }}-error">
                     </p>
                     <p>
                         <label for="{{ key }}-value">{{ 'vault.custom.value'|trans }}</label>
@@ -115,7 +113,7 @@
 
         <p>
             <label for="tags">{{ 'vault.item.tags'|trans }}</label>
-            <input id="tags" name="tags" value="{{ form.tags }}" maxlength="1100" {{ _self.invalid(form, 'tags') }} aria-describedby="tags-hint">
+            <input id="tags" name="tags" value="{{ form.tags }}" maxlength="1100" aria-invalid="{{ form.errors.tags is defined ? 'true' : 'false' }}" aria-errormessage="tags-error" aria-describedby="tags-hint">
             <span class="hint" id="tags-hint">{{ 'vault.item.tags_hint'|trans }}</span>
             {{ _self.error(form, 'tags') }}
         </p>

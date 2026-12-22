@@ -97,7 +97,9 @@ final class ImportUiTest extends WebTestCase
         $crawler = $this->client->click($crawler->selectLink('Mail server')->link());
         $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
         self::assertSame('root-pw-1', $crawler->filter('#secrets-password')->attr('value'));
-        self::assertSame('4711', $crawler->filter('#secrets-pin_code')->attr('value'));
+        // Custom fields of the export appear as custom fields labelled with their name (ADR 0031).
+        self::assertSame('pin_code', $crawler->filter('label[for="secrets-custom-1"]')->text());
+        self::assertSame('4711', $crawler->filter('#secrets-custom-1')->attr('value'));
         self::assertSame("line 1\nline 2", $crawler->filter('textarea#secrets-notes')->text(normalizeWhitespace: false));
 
         $crawler = $this->client->request('GET', $folderUrl);

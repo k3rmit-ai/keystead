@@ -239,7 +239,7 @@ pass "served by nginx + PHP-FPM over TLS"
 jar=/tmp/e2e-cookies
 # The CSRF token of the first form on page $1 whose attributes contain $2.
 form_token() { curl -s -m 10 -c "$jar" -b "$jar" "$url$1" \
-  | perl -e 'my $html = do { local $/; <STDIN> }; while ($html =~ /<form\b([^>]*)>(.*?)<\/form>/sg) { my ($a, $b) = ($1, $2); if (index($a, $ARGV[0]) >= 0 && $b =~ /name="_csrf_token" value="([^"]+)"/) { print $1; last } }' "$2"; }
+  | php -r '$html = stream_get_contents(STDIN); preg_match_all("/<form\\b([^>]*)>(.*?)<\\/form>/s", $html, $forms, PREG_SET_ORDER); foreach ($forms as $form) { if (str_contains($form[1], $argv[1]) && preg_match("/name=\"_csrf_token\" value=\"([^\"]+)\"/", $form[2], $m)) { echo $m[1]; break; } }' "$2"; }
 sign_in() {
   rm -f "$jar"
   local token result

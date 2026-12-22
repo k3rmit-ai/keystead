@@ -13,6 +13,8 @@ services:
       DEFAULT_URI: "http://127.0.0.1:8190"
       KEYSTEAD_ROOT_KEY_FILE: /etc/keystead/root.key
       KEYSTEAD_DEPLOYMENT: vm
+      # Passkey tests run on http://localhost (WebAuthn needs a host name).
+      KEYSTEAD_WEBAUTHN_INSECURE_HOSTS: localhost
 
   nginx:
     ports: !override

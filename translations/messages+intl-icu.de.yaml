@@ -20,6 +20,37 @@ activate:
     failed: Die Aktivierung ist fehlgeschlagen. Prüfen Sie Anmeldenamen und Code; Codes gelten 24 Stunden.
     repeat: Die beiden Passwörter stimmen nicht überein.
     policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen, kein häufig verwendetes Passwort).
+passkeys:
+  title: Passkeys
+  intro: "Melden Sie sich mit einem Passkey an, statt einen Code einzugeben: Ihr Gerät oder Sicherheitsschlüssel bestätigt, dass Sie es sind, etwa per Fingerabdruck. Passkeys funktionieren nur bei diesem Keystead und lassen sich nicht abfischen. Der Code aus Ihrer Authenticator-App funktioniert weiterhin, auch für die Administration."
+  none: Noch keine Passkeys.
+  name: Name
+  name_example: zum Beispiel „Laptop“ oder „Sicherheitsschlüssel“
+  added_at: Hinzugefügt
+  last_used: Zuletzt verwendet
+  actions: Aktionen
+  code: Code aus Ihrer Authenticator-App
+  code_short: Code
+  add_title: Passkey hinzufügen
+  add: Passkey hinzufügen
+  added: Der Passkey wurde hinzugefügt.
+  remove: Entfernen
+  removed: Der Passkey wurde entfernt.
+  limit: "Sie haben die höchste erlaubte Zahl an Passkeys ({max})."
+  totp_first: Passkeys sind ein zusätzlicher zweiter Faktor. Richten Sie zuerst die Authenticator-App ein.
+  use: Passkey verwenden
+  or_code: Oder geben Sie einen Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.
+  failed: Der Passkey wurde nicht verwendet. Bitte versuchen Sie es erneut.
+  unsupported: Dieser Browser unterstützt keine Passkeys.
+  error:
+    expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
+    code: Dieser Code ist ungültig. Geben Sie den aktuellen Code aus Ihrer Authenticator-App ein.
+    throttled: Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.
+    failed: Der Passkey konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.
+    too_many: Sie haben die höchste erlaubte Zahl an Passkeys.
+    exists: Dieser Passkey ist bereits hinzugefügt.
+    totp_first: Richten Sie zuerst die Authenticator-App ein.
+    gone: Diesen Passkey gibt es nicht mehr.
 sessions:
   title: Sitzungen
   intro: "Wo Sie angemeldet sind. Sitzungen enden nach 30 Minuten ohne Aktivität oder nach insgesamt 12 Stunden; beenden Sie die, die Sie nicht kennen, und ändern Sie Ihr Passwort."

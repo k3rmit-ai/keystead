@@ -92,6 +92,10 @@ above is the complete documented list.
   password still allows a first set-up for an account without a setup
   code; since 0.7 the owner is told by e-mail when an address is known
   (ADR 0033).
+- **Passkeys (since 0.7):** accounts with TOTP may add up to ten passkeys
+  (WebAuthn) and use one at the second step instead of a code; adding or
+  removing one needs a fresh TOTP code; step-up stays TOTP
+  (`src/Identity/Passkey/Passkeys.php`, ADR 0035).
 - **Recovery:** ten recovery codes of 140 bits, each usable once;
   `keystead:account:recover`; or a reset by a tenant administrator (ADR
   0023, audited).

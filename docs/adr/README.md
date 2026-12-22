@@ -40,3 +40,4 @@ that supersedes the old one.
 | [0032](0032-attachments.md) | Encrypted attachments | Accepted |
 | [0033](0033-security-notifications.md) | Security notifications by e-mail | Accepted |
 | [0034](0034-session-registry.md) | Session registry: users see and end their sessions | Accepted |
+| [0035](0035-passkeys.md) | Passkeys as second factor | Accepted |

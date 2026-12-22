@@ -7,7 +7,15 @@
     {% if error %}
         <p role="alert" class="error">{{ error|trans }}</p>
     {% endif %}
-    <form method="post" action="{{ path(area == 'platform' ? 'platform_login_second_factor' : 'login_second_factor') }}">
+    <form method="post" action="{{ path(area == 'platform' ? 'platform_login_second_factor' : 'login_second_factor') }}"{% if passkey_options %}
+          data-controller="passkey" data-passkey-options-value="{{ passkey_options }}"
+          data-passkey-failed-label-value="{{ 'passkeys.failed'|trans }}" data-passkey-unsupported-label-value="{{ 'passkeys.unsupported'|trans }}"{% endif %}>
+        {% if passkey_options %}
+            <input type="hidden" name="_passkey" value="" data-passkey-target="answer">
+            <p><button type="button" data-action="passkey#authenticate">{{ 'passkeys.use'|trans }}</button></p>
+            <p class="hint" data-passkey-target="status" role="status" aria-live="polite"></p>
+            <p class="muted">{{ 'passkeys.or_code'|trans }}</p>
+        {% endif %}
         <p>
             <label for="code">{{ 'login.code_label'|trans }}</label>
             <input id="code" name="_code" required autofocus autocomplete="one-time-code" inputmode="text" maxlength="40" spellcheck="false">

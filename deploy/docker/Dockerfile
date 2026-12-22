@@ -32,6 +32,7 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends libicu76 libldap2 libpq5 libzip5; \
     rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled /etc/nginx/conf.d/* /usr/local/etc/php-fpm.d/*; \
     php -m | grep -qi '^sodium$'; \
+    php -m | grep -qi '^posix$'; \
     # Database clients for the pre-migration backup of the migrate service.
     # pg_dump must be at least as new as the server: PGDG client, whose
     # signing key ships with postgresql-common.

@@ -19,6 +19,7 @@ Updates afterwards are done by Keystead itself (`keystead:update`), see
 └── shared/
     ├── config/.env.local            secrets and settings (0640)
     ├── var/{log,share,sessions}     runtime data, writable by both users
+    ├── deploy-cache/                cache of the deploy user's commands (0700)
     └── update/                      update state, downloads, backups (0700)
 ```
 
@@ -39,8 +40,9 @@ themselves.
 ## 1. Requirements
 
 - 64-bit Linux with systemd
-- PHP **8.4 or newer** (CLI and FPM) with `ctype`, `dom`, `iconv`, `intl`, `sodium`,
-  `ldap`, `zip`, OPcache and `pdo_mysql` or `pdo_pgsql`
+- PHP **8.4 or newer** (CLI and FPM) with `ctype`, `dom`, `iconv`, `intl`, `posix`,
+  `sodium`, `ldap`, `zip`, OPcache and `pdo_mysql` or `pdo_pgsql` (`posix` since 0.5:
+  part of the PHP packages on Debian and Ubuntu, `php-process` on the RHEL family)
 - MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+, local or remote, and the
   matching **client tools** on the Keystead server for the pre-update backup
   (see [database.md](database.md))
@@ -91,7 +93,7 @@ dnf install epel-release
 dnf install https://rpms.remirepo.net/enterprise/remi-release-9.rpm
 dnf module reset php && dnf module enable php:remi-8.4
 dnf install nginx minisign acl \
-  php-fpm php-cli php-intl php-xml php-ldap php-zip php-sodium php-opcache php-mysqlnd php-pgsql
+  php-fpm php-cli php-intl php-xml php-ldap php-zip php-sodium php-process php-opcache php-mysqlnd php-pgsql
 ```
 
 Database: EL 9 provides PostgreSQL 16 as a module

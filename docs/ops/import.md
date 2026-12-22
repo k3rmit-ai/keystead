@@ -47,7 +47,7 @@ preview, confirm. Design and rules: [ADR 0027](../adr/0027-import.md).
   another host reports an expired preview.
 - **Time:** an import of 1000 entries takes a few seconds; the
   confirmation allows itself 120 seconds. Keep `fastcgi_read_timeout`
-  (nginx) or `ProxyTimeout` (Apache) at 60 seconds or more.
+  (nginx) or `ProxyTimeout` (Apache) at 120 seconds or more.
 - **Limits:** 10 previews per user in 15 minutes; one import per tenant at
   a time (`LOCK_DSN`; with several hosts a shared lock store).
 - **Upload size:** `upload_max_filesize` and `post_max_size` must allow

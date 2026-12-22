@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Keystead\Identity\Account;
 
 use Doctrine\DBAL\Connection;
+use Keystead\Crypto\DecryptionFailed;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Key\TenantKeyDependent;
+use Keystead\Tenancy\Key\TenantKeyMissing;
 use Keystead\Tenancy\Key\TenantKeys;
+use Psr\Log\LoggerInterface;
 
 /**
  * Re-encrypts users' TOTP secrets when the tenant key is rotated. Versions
@@ -19,6 +22,7 @@ final readonly class UserTotpSecretsRotation implements TenantKeyDependent
         private Connection $connection,
         private TenantKeys $keys,
         private TenantContext $context,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -36,7 +40,14 @@ final readonly class UserTotpSecretsRotation implements TenantKeyDependent
             if (!\is_string($id) || !\is_string($old)) {
                 continue;
             }
-            $secret = $this->keys->decrypt($old, AccountSecrets::tenantContext($id));
+            try {
+                $secret = $this->keys->decrypt($old, AccountSecrets::tenantContext($id));
+            } catch (DecryptionFailed|TenantKeyMissing) {
+                // A damaged row must not stop the others; it keeps the old key
+                // version in use, so the rotation keeps the old key and reports it.
+                $this->logger->error('TOTP secret cannot be decrypted during rotation', ['user' => $id]);
+                continue;
+            }
             $new = $this->keys->encrypt($secret, AccountSecrets::tenantContext($id));
             $changed += (int) $this->connection->update(
                 'users',

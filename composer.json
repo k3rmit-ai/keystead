@@ -12,6 +12,7 @@
         "ext-iconv": "*",
         "ext-intl": "*",
         "ext-ldap": "*",
+        "ext-posix": "*",
         "ext-sodium": "*",
         "bacon/bacon-qr-code": "^3.0",
         "doctrine/doctrine-bundle": "^3.4",

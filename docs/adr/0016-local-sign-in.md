@@ -20,8 +20,10 @@ target for authentication is OWASP ASVS 5.0 level 3.
   12–128 characters, no composition rules, not containing the user name.
   Hashes are upgraded on sign-in when the parameters change. A check
   against breached passwords follows with the password-health features.
+  Since 0.5 the 10 000 most common passwords of at least 12 characters
+  (from SecLists, MIT licence) are refused as well.
 - **Second factor:** TOTP (RFC 6238 via spomky-labs/otphp), ±1 time step,
-  each step accepted once (replay protection). Ten recovery codes of 80
+  each step accepted once (replay protection). Ten recovery codes of 140
   bits, shown once, stored as SHA-256 hashes bound to the account. TOTP
   secrets are encrypted: with the tenant key for users (re-encrypted on
   tenant key rotation), with a root-derived key for platform administrators

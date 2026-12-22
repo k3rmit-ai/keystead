@@ -38,3 +38,13 @@ test('security headers', async ({ request }) => {
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['x-content-type-options']).toBe('nosniff');
 });
+
+test('session cookie in production', async ({ page, context }) => {
+  await page.goto('/login');
+  const cookie = (await context.cookies()).find((c) => c.name.endsWith('keystead_session'));
+  expect(cookie?.name).toBe('__Host-keystead_session');
+  expect(cookie?.secure).toBe(true);
+  expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.sameSite).toBe('Lax');
+  expect(cookie?.path).toBe('/');
+});

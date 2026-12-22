@@ -19,6 +19,17 @@ framework:
     trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
     trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
 
+# Production runs behind HTTPS only (docs/ops): the session cookie is always
+# Secure and carries the __Host- prefix, so no subdomain or plain-HTTP page
+# can set or overwrite it (ASVS 3.3.1, 3.3.3), also when a TLS proxy is not
+# listed in TRUSTED_PROXIES.
+when@prod:
+    framework:
+        session:
+            name: __Host-keystead_session
+            cookie_secure: true
+            cookie_path: /
+
 when@test:
     framework:
         test: true

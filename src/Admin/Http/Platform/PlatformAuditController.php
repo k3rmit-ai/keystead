@@ -9,8 +9,10 @@ use Keystead\Audit\AuditChainVerifier;
 use Keystead\Audit\AuditFilter;
 use Keystead\Audit\AuditLog;
 use Keystead\Identity\Security\StepUp;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -27,6 +29,8 @@ final class PlatformAuditController extends PlatformHttp
         StepUp $stepUp,
         private readonly AuditLog $log,
         private readonly AuditChainVerifier $verifier,
+        #[Autowire(service: 'limiter.keystead_audit_verify')]
+        private readonly RateLimiterFactoryInterface $verifyLimiter,
     ) {
         parent::__construct($entityManager, $stepUp);
     }
@@ -54,6 +58,9 @@ final class PlatformAuditController extends PlatformHttp
         $token = $request->request->get('_csrf_token');
         if (!$this->isCsrfTokenValid('platform_audit_verify', \is_string($token) ? $token : null)) {
             $this->addFlash('error', 'platform.error.expired');
+        } elseif (!$this->verifyLimiter->create('platform')->consume()->isAccepted()) {
+            // Each check reads the whole chain: limited like a tenant's.
+            $this->addFlash('error', 'settings.audit.throttled');
         } else {
             $result = $this->verifier->verifyPlatform();
             $this->addFlash($result->intact() ? 'success' : 'error', $result->intact() ? 'platform.audit.intact' : 'platform.audit.broken');

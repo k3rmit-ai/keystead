@@ -10,6 +10,7 @@ use Keystead\Directory\DirectoryMappings;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Identity\Group\GroupExists;
+use Keystead\Identity\Group\GroupInUse;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\TenantRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -64,7 +65,13 @@ final class DirectoryMapCommand extends Command
         if (true === $input->getOption('remove')) {
             foreach ($this->mappings->all() as $mapping) {
                 if (0 === strcasecmp($mapping->directoryGroupName(), trim($name))) {
-                    $this->mappings->unmap($mapping, Actor::cli());
+                    try {
+                        $this->mappings->unmap($mapping, Actor::cli());
+                    } catch (GroupInUse $e) {
+                        $output->writeln('<error>'.$e->getMessage().' Give the items and folders other readers and managers first.</error>');
+
+                        return Command::FAILURE;
+                    }
                     $output->writeln(\sprintf('Mapping of %s removed.', OutputFormatter::escape($mapping->directoryGroupName())));
 
                     return Command::SUCCESS;

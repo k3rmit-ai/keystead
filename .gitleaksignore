@@ -1,3 +1,6 @@
 # Synthetic test values that look like keys. One fingerprint per finding, with the reason.
 # cd5a0ab: VaultTest::PASSWORD was 'pw-...' (a made-up test password), replaced in a later commit.
 cd5a0ab02899528144154c3e243d7e0e32d4c39d:tests/Integration/Vault/VaultTest.php:generic-api-key:39
+# 8450d83: docs/security/cryptography.md named the cipher XChaCha20-Poly1305 / XSalsa20-Poly1305 after the word "key" (not a secret); reworded in a later commit.
+8450d83aed5790cbdf7c901ceded309c99a48194:docs/security/cryptography.md:generic-api-key:50
+8450d83aed5790cbdf7c901ceded309c99a48194:docs/security/cryptography.md:generic-api-key:51

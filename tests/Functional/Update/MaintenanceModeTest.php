@@ -20,6 +20,22 @@ final class MaintenanceModeTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testAPlantedLinkIsReplacedNotWrittenThrough(): void
+    {
+        $flag = self::getContainer()->getParameter('kernel.project_dir').'/var/share/maintenance.flag';
+        $target = sys_get_temp_dir().'/keystead-victim-'.bin2hex(random_bytes(4));
+        file_put_contents($target, 'untouched');
+        @unlink($flag);
+        symlink($target, $flag);
+
+        self::getContainer()->get(MaintenanceMode::class)->enable('update');
+
+        self::assertFalse(is_link($flag));
+        self::assertSame('untouched', file_get_contents($target));
+        self::assertSame(0o640, fileperms($flag) & 0o777);
+        unlink($target);
+    }
+
     public function testAllRequestsGet503WhileMaintenanceIsEnabled(): void
     {
         $client = self::createClient();
@@ -42,6 +58,12 @@ final class MaintenanceModeTest extends WebTestCase
 
         $client->request('GET', '/health', server: ['HTTP_X_KEYSTEAD_MAINTENANCE_BYPASS' => str_repeat('a', 64)]);
         self::assertResponseStatusCodeSame(503);
+
+        // The token opens the health check only, not the application.
+        foreach ([['GET', '/'], ['GET', '/login'], ['POST', '/health']] as [$method, $path]) {
+            $client->request($method, $path, server: ['HTTP_X_KEYSTEAD_MAINTENANCE_BYPASS' => $token]);
+            self::assertResponseStatusCodeSame(503, $method.' '.$path);
+        }
 
         $mode->disable();
         self::assertFalse($mode->isEnabled());

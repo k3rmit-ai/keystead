@@ -34,7 +34,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * password reset, ADR 0023).
  *
  * - Rate-limited like the sign-in (per login name and address, per address)
- *   and per account across all addresses (10 a day).
+ *   and per account and address (10 a day). Not per account alone: anyone
+ *   who knows a pending name could otherwise use up its owner's attempts;
+ *   with 140-bit codes, guessing from many addresses stays hopeless.
  * - Unknown tenant, unknown account, an account not waiting for activation
  *   and a wrong or expired code all give the same answer. Password rules
  *   are checked only after the code was accepted, so they reveal nothing.
@@ -99,7 +101,7 @@ final class ActivationController extends AbstractController
         $account = self::accountKey($login);
         $perLogin = $this->loginLimiter->create('activate|'.$address.'|'.$account)->consume();
         $perAddress = $this->addressLimiter->create($address)->consume();
-        $perAccount = $this->accountLimiter->create($account)->consume();
+        $perAccount = $this->accountLimiter->create($address.'|'.$account)->consume();
         if (!$perLogin->isAccepted() || !$perAddress->isAccepted() || !$perAccount->isAccepted()) {
             return 'login.error.throttled';
         }

@@ -9,6 +9,7 @@ use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Group;
 use Keystead\Identity\Group\GroupExists;
+use Keystead\Identity\Group\GroupInUse;
 use Keystead\Identity\Group\Groups;
 use Keystead\Identity\Group\GroupSource;
 use Keystead\Tenancy\Context\TenantContext;
@@ -131,7 +132,13 @@ final class GroupCommand extends Command
 
                     return Command::INVALID;
                 }
-                $this->groups->delete($group);
+                try {
+                    $this->groups->delete($group);
+                } catch (GroupInUse $e) {
+                    $output->writeln('<error>'.$e->getMessage().' Give the items and folders other readers and managers first.</error>');
+
+                    return Command::FAILURE;
+                }
                 $output->writeln(\sprintf('Deleted group %s.', $label));
 
                 return Command::SUCCESS;

@@ -73,6 +73,9 @@ final readonly class StepUp
         $secret = $this->secrets->totpSecret($user);
         $step = null === $secret ? null : $this->totp->matchingStep($secret, substr($code, 0, 32));
         if (null !== $step && $this->claims->claimTotpStep($user, $step)) {
+            // A new session id with the raised assurance (ASVS 7.2.4): an id
+            // seen before the confirmation is worth nothing afterwards.
+            $session->migrate(true);
             $session->set(self::SESSION_KEY, ['account' => $user->id(), 'at' => time()]);
 
             return 'ok';

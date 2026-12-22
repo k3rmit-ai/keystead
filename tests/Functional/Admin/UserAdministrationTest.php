@@ -74,7 +74,7 @@ final class UserAdministrationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Account created');
         $code = $crawler->filter('code.secret')->text();
-        self::assertMatchesRegularExpression('/^[0-9A-F]{5}(?:-[0-9A-F]{5}){3}$/', $code);
+        self::assertMatchesRegularExpression('/^[A-Z2-7]{4}(?:-[A-Z2-7]{4}){6}$/', $code);
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
 
         $this->client->request('GET', '/settings/users');
@@ -135,9 +135,12 @@ final class UserAdministrationTest extends WebTestCase
         self::assertSelectorTextContains('[role=alert]', 'code is not valid');
         self::assertTrue($this->reload($user)->isActive());
 
+        $before = $this->client->getCookieJar()->get('MOCKSESSID')?->getValue();
+        self::assertNotNull($before);
         $this->action($crawler, 'disable', ['code' => AccountFixtures::code($this->secret)]);
         self::assertResponseRedirects('/settings/users/'.$user->id());
         self::assertFalse($this->reload($user)->isActive());
+        self::assertNotSame($before, $this->client->getCookieJar()->get('MOCKSESSID')?->getValue(), 'new session id after the confirmation');
 
         // Within five minutes no further code is needed.
         $crawler = $this->client->request('GET', '/settings/users/'.$user->id());
@@ -176,7 +179,7 @@ final class UserAdministrationTest extends WebTestCase
         $crawler = $this->client->request('GET', '/settings/users/'.$user->id());
         $crawler = $this->action($crawler, 'role', ['role' => 'tenant_admin', 'code' => AccountFixtures::code($this->secret)]);
         self::assertSelectorTextContains('h1', 'Role changed');
-        self::assertMatchesRegularExpression('/^[0-9A-F]{5}(?:-[0-9A-F]{5}){3}$/', $crawler->filter('code.secret')->text(), 'the setup code is shown once');
+        self::assertMatchesRegularExpression('/^[A-Z2-7]{4}(?:-[A-Z2-7]{4}){6}$/', $crawler->filter('code.secret')->text(), 'the setup code is shown once');
 
         $reloaded = $this->reload($user);
         self::assertSame(TenantRole::TenantAdmin, $reloaded->role());

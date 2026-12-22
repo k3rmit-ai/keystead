@@ -1,6 +1,6 @@
 # OWASP ASVS 5.0 assessment
 
-State: 0.5 (2026-12-22). Keystead's verification against the
+State: 0.5 (2026-12-22, updated with the fixes of 0.5). Keystead's verification against the
 [OWASP Application Security Verification Standard 5.0.0](https://owasp.org/www-project-application-security-verification-standard/),
 with evidence for every requirement. The threat model is in
 [../threat-model.md](../threat-model.md).
@@ -32,28 +32,28 @@ build until the assessment is updated.
 | Chapter | Target | Met | Partial | Gap | N/A | Out of scope |
 |---|---|---|---|---|---|---|
 | [V1 Encoding and Sanitization](V01-encoding-and-sanitization.md) | L2 | 17 | 0 | 0 | 10 | 3 |
-| [V2 Validation and Business Logic](V02-validation-and-business-logic.md) | L2 | 8 | 3 | 0 | 0 | 2 |
-| [V3 Web Frontend Security](V03-web-frontend-security.md) | L2 | 14 | 2 | 1 | 2 | 12 |
-| [V4 API and Web Service](V04-api-and-web-service.md) | L2 | 3 | 1 | 0 | 6 | 6 |
+| [V2 Validation and Business Logic](V02-validation-and-business-logic.md) | L2 | 10 | 1 | 0 | 0 | 2 |
+| [V3 Web Frontend Security](V03-web-frontend-security.md) | L2 | 17 | 0 | 0 | 2 | 12 |
+| [V4 API and Web Service](V04-api-and-web-service.md) | L2 | 4 | 0 | 0 | 6 | 6 |
 | [V5 File Handling](V05-file-handling.md) | L2 | 7 | 1 | 0 | 1 | 4 |
-| [V6 Authentication](V06-authentication.md) | L3 | 28 | 6 | 5 | 8 | 0 |
-| [V7 Session Management](V07-session-management.md) | L3 | 13 | 4 | 2 | 0 | 0 |
-| [V8 Authorization](V08-authorization.md) | L2 | 6 | 1 | 0 | 0 | 6 |
+| [V6 Authentication](V06-authentication.md) | L3 | 31 | 5 | 3 | 8 | 0 |
+| [V7 Session Management](V07-session-management.md) | L3 | 17 | 1 | 1 | 0 | 0 |
+| [V8 Authorization](V08-authorization.md) | L2 | 7 | 0 | 0 | 0 | 6 |
 | [V9 Self-contained Tokens](V09-self-contained-tokens.md) | L3 | 6 | 0 | 0 | 1 | 0 |
 | [V10 OAuth and OIDC](V10-oauth-and-oidc.md) | L3 | 9 | 0 | 0 | 27 | 0 |
-| [V11 Cryptography](V11-cryptography.md) | L3 | 15 | 5 | 2 | 2 | 0 |
-| [V12 Secure Communication](V12-secure-communication.md) | L2 | 5 | 3 | 0 | 1 | 3 |
-| [V13 Configuration](V13-configuration.md) | L2 | 5 | 8 | 0 | 0 | 8 |
-| [V14 Data Protection](V14-data-protection.md) | L2 | 5 | 4 | 0 | 0 | 4 |
-| [V15 Secure Coding and Architecture](V15-secure-coding-and-architecture.md) | L3 | 13 | 6 | 2 | 0 | 0 |
-| [V16 Security Logging and Error Handling](V16-security-logging-and-error-handling.md) | L2 | 8 | 7 | 1 | 0 | 1 |
+| [V11 Cryptography](V11-cryptography.md) | L3 | 19 | 3 | 0 | 2 | 0 |
+| [V12 Secure Communication](V12-secure-communication.md) | L2 | 7 | 1 | 0 | 1 | 3 |
+| [V13 Configuration](V13-configuration.md) | L2 | 8 | 5 | 0 | 0 | 8 |
+| [V14 Data Protection](V14-data-protection.md) | L2 | 8 | 1 | 0 | 0 | 4 |
+| [V15 Secure Coding and Architecture](V15-secure-coding-and-architecture.md) | L3 | 19 | 2 | 0 | 0 | 0 |
+| [V16 Security Logging and Error Handling](V16-security-logging-and-error-handling.md) | L2 | 11 | 4 | 1 | 0 | 1 |
 | [V17 WebRTC](V17-webrtc.md) | L2 | 0 | 0 | 0 | 7 | 5 |
-| **Total (345)** | | **162** | **51** | **13** | **65** | **54** |
+| **Total (345)** | | **197** | **24** | **5** | **65** | **54** |
 
-Of the 226 applicable requirements in scope, 162 (72 %) are met, 51 partly
-met and 13 not met. Most partial items are missing documents (policies,
-inventories, matrices) rather than missing controls; the controls missing
-in code are listed in the remediation plan.
+Of the 226 applicable requirements in scope, 197 (87 %) are met, 24
+partly met and 5 not met (state after the fixes of 0.5; the first
+assessment found 162 met, 51 partial, 13 gaps). The open items and their
+schedule are in the [remediation plan](remediation.md).
 
 ## Method
 

@@ -180,7 +180,7 @@ install -d -o "$DEPLOY_USER" -g "$GROUP" -m 0755 "$BASE" "$BASE/releases"
 install -d -o "$DEPLOY_USER" -g "$GROUP" -m 0750 "$BASE/shared" "$BASE/shared/config"
 install -d -o "$DEPLOY_USER" -g "$GROUP" -m 2770 \
   "$BASE/shared/var" "$BASE/shared/var/log" "$BASE/shared/var/share" "$BASE/shared/var/sessions"
-install -d -o "$DEPLOY_USER" -g "$GROUP" -m 0700 "$BASE/shared/update"
+install -d -o "$DEPLOY_USER" -g "$GROUP" -m 0700 "$BASE/shared/update" "$BASE/shared/deploy-cache"
 if command -v setfacl >/dev/null 2>&1; then
   # Files created by either user stay writable for the group, whatever the umask.
   setfacl -R -m "g:$GROUP:rwX" -m "d:g:$GROUP:rwX" "$BASE/shared/var"

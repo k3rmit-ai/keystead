@@ -16,6 +16,7 @@ use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Identity\Group\GroupExists;
+use Keystead\Identity\Group\GroupInUse;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Identity\Security\StepUp;
 use Keystead\Tenancy\Context\TenantContext;
@@ -178,7 +179,11 @@ final class DirectorySettingsController extends AbstractController
         if (null === $mapping) {
             return $this->page($request, $account, ['error' => 'settings.directory.error.no_mapping'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
-        $this->mappings->unmap($mapping, $actor);
+        try {
+            $this->mappings->unmap($mapping, $actor);
+        } catch (GroupInUse $e) {
+            return $this->page($request, $account, ['error' => 'settings.directory.error.group_in_use.'.$e->reason], Response::HTTP_CONFLICT);
+        }
         $this->addFlash('success', 'settings.directory.unmapped');
 
         return $this->redirectToRoute('settings_directory', status: Response::HTTP_SEE_OTHER);

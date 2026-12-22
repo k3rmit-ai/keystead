@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Access\Permission;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
+use Keystead\Identity\Group\GroupInUse;
 use Keystead\Identity\Group\Groups;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
@@ -207,6 +208,104 @@ final class VaultTest extends KernelTestCase
             $groups->removeMember($ops, $this->user($bob));
         });
         $this->assertNoAccess($item, $bob);
+    }
+
+    public function testDeletingAGroupTakesItsRulesAndSharesOrIsRefused(): void
+    {
+        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob')];
+        [$shared, $managed, $only] = $this->in(function () use ($alice, $bob): array {
+            $groups = self::getContainer()->get(Groups::class);
+            foreach (['Readers', 'Managers', 'Only'] as $name) {
+                $groups->addMember($groups->create($name), $this->user($bob));
+            }
+            // Readers: read access to a folder alice manages.
+            $shared = $this->sharedItem($this->user($alice));
+            $this->vault()->setAccess($shared->folder(), $groups->find('Readers') ?? self::fail(), Permission::Read, $this->user($alice));
+            // Managers: the only manager of a top-level folder.
+            $managed = $this->sharedItem($this->user($alice), 'Infra');
+            $this->vault()->setAccess($managed->folder(), $groups->find('Managers') ?? self::fail(), Permission::Manage, $this->user($alice));
+            $this->vault()->setAccess($managed->folder(), $this->user($alice), null, $this->user($alice));
+            // Only: the only rule that reaches an item.
+            $only = $this->sharedItem($this->user($alice), 'Lonely');
+            $this->vault()->setAccess($only, $groups->find('Only') ?? self::fail(), Permission::Read, $this->user($alice));
+
+            return [$shared, $managed, $only];
+        });
+        $this->connection->delete('folder_acl', ['folder_id' => $only->folder()->id()]);
+
+        foreach (['Managers' => GroupInUse::LAST_MANAGER, 'Only' => GroupInUse::ORPHAN] as $name => $reason) {
+            try {
+                $this->in(static fn () => self::getContainer()->get(Groups::class)->delete(self::getContainer()->get(Groups::class)->find($name) ?? self::fail()));
+                self::fail($name.' must not be deleted.');
+            } catch (GroupInUse $e) {
+                self::assertSame($reason, $e->reason);
+            }
+            self::assertNotNull($this->in(static fn () => self::getContainer()->get(Groups::class)->find($name)), 'nothing changed');
+        }
+        foreach ([$managed, $only] as $item) {
+            self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($bob))->get('password')), 'rules restored');
+        }
+
+        $readers = $this->in(static function (): string {
+            $groups = self::getContainer()->get(Groups::class);
+            $readers = $groups->find('Readers') ?? self::fail();
+            $groups->delete($readers);
+
+            return $readers->id();
+        });
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM folder_acl WHERE principal_id = ?', [$readers]));
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM item_key_shares WHERE principal_id = ?', [$readers]));
+        $this->assertNoAccess($shared, $bob);
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($shared), $this->user($alice))->get('password')));
+        self::assertContains('item.key_rotated', $this->auditActions());
+        self::assertContains('group.deleted', $this->auditActions());
+    }
+
+    public function testTheLargestFieldIsStoredWhole(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $notes = str_repeat('0123456789abcdef', SecretFields::MAX_VALUE_BYTES / 16);
+        $item = $this->in(fn (): Item => $this->vault()->createItem(
+            $this->vault()->personalRoot($this->user($alice)),
+            ItemType::Note,
+            new ItemMetadata('Big note'),
+            new SecretFields(['notes' => $notes]),
+            $this->user($alice),
+        ));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        self::assertSame($notes, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('notes')));
+    }
+
+    public function testAccessTakenAwayMeanwhileStopsTheWrite(): void
+    {
+        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob')];
+        $item = $this->in(function () use ($alice, $bob): Item {
+            $item = $this->sharedItem($this->user($alice));
+            $this->vault()->setAccess($item->folder(), $this->user($bob), Permission::Write, $this->user($alice));
+
+            return $item;
+        });
+
+        $this->in(function () use ($item, $bob): void {
+            $managed = $this->item($item);
+            $this->vault()->describe($managed, new ItemMetadata('Renamed'), $this->user($bob));
+            // Another request lowers bob to read while this one still holds
+            // the rules it loaded.
+            $this->connection->update('folder_acl', ['level' => 'read'], ['folder_id' => $managed->folder()->id(), 'principal_id' => $bob->id()]);
+            foreach ([
+                fn () => $this->vault()->saveSecrets($managed, new SecretFields(['password' => 'new']), $this->user($bob)),
+                fn () => $this->vault()->describe($managed, new ItemMetadata('Again'), $this->user($bob)),
+            ] as $write) {
+                try {
+                    $write();
+                    self::fail('The write must be refused.');
+                } catch (NoAccess) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        });
+        self::assertSame(1, $this->in(fn (): int => $this->item($item)->currentVersion()));
     }
 
     public function testVersionsKeepEarlierSecrets(): void

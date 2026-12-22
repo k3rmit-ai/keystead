@@ -14,6 +14,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  dependency-audit:
+    # Also weekly (schedule above), so a newly published advisory is found
+    # without a code change (docs/security/dependencies.md).
+    name: Dependency audit (Composer, npm)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Composer advisories (lock file)
+        run: docker run --rm -v "$PWD:/app" -w /app composer:2.11.4 composer audit --locked --no-interaction
+
+      - name: npm advisories (lock file)
+        run: docker run --rm -v "$PWD:/app" -w /app node:24-alpine npm audit --package-lock-only --audit-level=low
+
   gitleaks:
     name: Secret scan (Gitleaks)
     runs-on: ubuntu-24.04

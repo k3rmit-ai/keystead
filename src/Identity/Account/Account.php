@@ -6,6 +6,7 @@ namespace Keystead\Identity\Account;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Keystead\Identity\Totp\RecoveryCodes;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -284,12 +285,12 @@ abstract class Account
 
     /**
      * Issues a one-time code (shown once) that the account needs to set up
-     * its second factor or, for activation, to choose a password. 80 bits,
+     * its second factor or, for activation, to choose a password. 140 bits,
      * valid for 24 hours.
      */
     public function issueSetupCode(\DateTimeImmutable $now): string
     {
-        $code = implode('-', str_split(strtoupper(bin2hex(random_bytes(10))), 5));
+        $code = RecoveryCodes::random();
         $this->setupCodeHash = self::setupCodeHash($this->id, $code);
         $this->setupCodeExpiresAt = $now->modify('+24 hours');
 

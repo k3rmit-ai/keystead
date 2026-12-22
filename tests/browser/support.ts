@@ -3,7 +3,7 @@
 // accessibility check (axe) that every test runs on the pages it visits.
 import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 export const STATE_DIR = 'var/browser';
@@ -161,4 +161,15 @@ export async function checkAccessibility(page: Page, testInfo: TestInfo, label: 
   }
   const critical = results.violations.filter((v) => v.impact === 'critical');
   expect(critical.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 200)}`).join(', ')})`), `critical accessibility violations on ${label}`).toEqual([]);
+}
+
+/**
+ * A step-up confirmation renews the session id and ends the old session,
+ * so the stored state of a role is written back after each test (the
+ * tests run one after another) and the next test continues the session.
+ */
+export function keepSession(role: string): void {
+  test.afterEach(async ({ context }) => {
+    await context.storageState({ path: statePath(role) });
+  });
 }

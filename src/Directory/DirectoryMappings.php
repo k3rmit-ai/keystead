@@ -12,6 +12,7 @@ use Keystead\Directory\Domain\DirectoryGroupMapping;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Directory\DirectoryAssignment;
 use Keystead\Identity\Group\GroupExists;
+use Keystead\Identity\Group\GroupInUse;
 use Keystead\Identity\Group\Groups;
 use Keystead\Identity\Group\GroupSource;
 use Keystead\Tenancy\Context\TenantContext;
@@ -89,22 +90,28 @@ final readonly class DirectoryMappings
 
     /**
      * Removes the mapping and the Keystead group that mirrored the
-     * directory group (with its memberships and key pair). Roles given by
-     * the mapping change at the next synchronisation or sign-in.
+     * directory group (with its memberships, key pair and access rules).
+     * Roles given by the mapping change at the next synchronisation or
+     * sign-in.
+     *
+     * @throws GroupInUse the group still holds the only access to items or
+     *                    folders; nothing was changed
      */
     public function unmap(DirectoryGroupMapping $mapping, Actor $actor): void
     {
         $group = $mapping->group();
         $id = $mapping->id();
         $name = $mapping->directoryGroupName();
+        // The group first: refused while it is still needed, and the
+        // mapping stays with it.
+        if (null !== $group) {
+            $this->groups->deleteDirectoryGroup($group);
+        }
         $this->entityManager->wrapInTransaction(function () use ($mapping, $actor, $id, $name): void {
             $this->entityManager->remove($mapping);
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('directory.group_unmapped', $actor, ['directory_group' => $name], 'directory_mapping', $id);
         });
-        if (null !== $group) {
-            $this->groups->deleteDirectoryGroup($group);
-        }
     }
 
     /**

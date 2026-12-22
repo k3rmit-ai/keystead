@@ -128,3 +128,8 @@ wrong filter must not lock everybody out or strip every role at once.
   connection itself stays on the command line: whoever can point a tenant
   at another directory server can sign in as anybody in it, which would
   defeat the administrator visibility setting (ADR 0019).
+- **Unmapping** deletes the mirroring Keystead group together with its
+  access rules and key shares (the remaining readers get a new data key).
+  It is refused, and nothing changes, while the group is the only way into
+  an item or the only manager of a top-level folder; the same holds for
+  `keystead:group delete`. (Added in 0.5 after the security review.)

@@ -96,6 +96,41 @@ final class DirectorySignInTest extends WebTestCase
         self::assertEquals(1, $this->connection()->fetchOne('SELECT COUNT(*) FROM users WHERE tenant_id = ?', [$tenant->id()->value]), 'no accounts for unknown or disabled names');
     }
 
+    public function testGuessesAreLimitedPerNameFromAnyAddress(): void
+    {
+        $tenant = $this->ldapTenant();
+        $limiter = self::getContainer()->get('limiter.keystead_directory_sign_in');
+        foreach (['user07', 'user08'] as $name) {
+            $limiter->create('EXLDAP|'.hash('sha256', $name))->reset();
+        }
+
+        // A name without a Keystead account, guessed from changing addresses.
+        for ($i = 0; $i < 5; ++$i) {
+            $this->client->setServerParameter('REMOTE_ADDR', self::address());
+            $this->login($tenant, 'user07', 'guess-'.$i);
+            self::assertResponseRedirects('/login');
+        }
+        $this->client->setServerParameter('REMOTE_ADDR', self::address());
+        $this->login($tenant, 'user07', 'user07-password-123');
+        self::assertResponseRedirects('/login', null, 'the directory is not asked again for a while');
+        self::assertEquals(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM users WHERE tenant_id = ?', [$tenant->id()->value]));
+
+        // A success resets the count.
+        for ($i = 0; $i < 4; ++$i) {
+            $this->login($tenant, 'user08', 'guess-'.$i);
+        }
+        $this->login($tenant, 'user08', 'user08-password-123');
+        self::assertResponseRedirects('/');
+        $this->client->restart();
+        for ($i = 0; $i < 4; ++$i) {
+            $this->client->setServerParameter('REMOTE_ADDR', self::address());
+            $this->login($tenant, 'user08', 'guess-'.$i);
+        }
+        $this->client->setServerParameter('REMOTE_ADDR', self::address());
+        $this->login($tenant, 'user08', 'user08-password-123');
+        self::assertResponseRedirects('/');
+    }
+
     public function testActiveDirectorySignInRefusesDisabledAndExpiredAccounts(): void
     {
         $tenant = $this->fixtures->tenant('ACMEAD');

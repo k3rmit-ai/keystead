@@ -15,6 +15,7 @@ use Keystead\Identity\Principal\PrincipalKeys;
 use Keystead\Identity\Principal\PrincipalType;
 use Keystead\Tenancy\Context\TenantContext;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Groups of the current tenant: create, delete, change members. Every
@@ -29,6 +30,7 @@ final readonly class Groups
         private AuditTrail $trail,
         private ActorProvider $actors,
         private ClockInterface $clock,
+        private EventDispatcherInterface $events,
     ) {
     }
 
@@ -148,6 +150,9 @@ final readonly class Groups
     /**
      * Deletes the group, its memberships (foreign key) and its key pair.
      */
+    /**
+     * @throws GroupInUse
+     */
     public function delete(Group $group): void
     {
         self::assertLocal($group);
@@ -157,6 +162,8 @@ final readonly class Groups
     /**
      * Deletes a group that mirrors a directory group, when its mapping is
      * removed (ADR 0025).
+     *
+     * @throws GroupInUse
      */
     public function deleteDirectoryGroup(Group $group): void
     {
@@ -195,11 +202,21 @@ final readonly class Groups
         return true;
     }
 
+    /**
+     * @throws GroupInUse nothing was changed
+     */
     private function remove(Group $group): void
     {
         $id = $group->id();
         $name = $group->name();
-        $this->entityManager->wrapInTransaction(function () use ($group, $id, $name): void {
+        $refusal = $this->entityManager->wrapInTransaction(function () use ($group, $id, $name): ?string {
+            // Access rules and key shares of the group go first; the vault
+            // refuses when items or top-level folders would be left behind.
+            $event = new GroupDeleting($group, $this->actors->current());
+            $this->events->dispatch($event);
+            if (null !== $event->refusal()) {
+                return $event->refusal();
+            }
             foreach ($this->entityManager->getRepository(GroupMembership::class)->findBy(['group' => $group]) as $membership) {
                 $this->entityManager->remove($membership);
             }
@@ -207,7 +224,12 @@ final readonly class Groups
             $this->entityManager->remove($group);
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('group.deleted', $this->actors->current(), ['name' => $name], 'group', $id);
+
+            return null;
         });
+        if (null !== $refusal) {
+            throw new GroupInUse($refusal);
+        }
     }
 
     /**

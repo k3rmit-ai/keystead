@@ -24,10 +24,13 @@ use Keystead\Identity\Totp\RecoveryCodes;
 use Keystead\Identity\Totp\TotpVerifier;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -37,12 +40,17 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * Accounts that must use a second factor (administrators) also need the
  * one-time setup code issued on the command line, so a stolen password
- * alone cannot bind the thief's authenticator.
+ * alone cannot bind the thief's authenticator. Accounts without a setup
+ * code can set up only within ten minutes of signing in (a session left
+ * open or taken over is sent to sign in again). Attempts are rate-limited
+ * per account.
  */
 final class SecondFactorController extends AbstractController
 {
     private const string CANDIDATE = '_keystead_totp_candidate';
     private const int CANDIDATE_SECONDS = 600;
+    /** Setting up without a setup code needs a sign-in at most this long ago. */
+    public const int FRESH_SIGN_IN_SECONDS = 600;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -51,6 +59,9 @@ final class SecondFactorController extends AbstractController
         private readonly AuditTrail $trail,
         private readonly PlatformSecretBox $box,
         private readonly ClockInterface $clock,
+        private readonly TokenStorageInterface $tokens,
+        #[Autowire(service: 'limiter.keystead_login')]
+        private readonly RateLimiterFactoryInterface $limiter,
     ) {
     }
 
@@ -86,6 +97,17 @@ final class SecondFactorController extends AbstractController
         }
 
         $session = $request->getSession();
+        if (!$account->needsSetupCode()) {
+            $signedIn = $session->get('_keystead_signed_in_at');
+            if (!\is_int($signedIn) || time() - $signedIn > self::FRESH_SIGN_IN_SECONDS) {
+                // Re-authentication before a new factor is bound (ASVS 7.5.1).
+                $this->tokens->setToken(null);
+                $session->invalidate();
+                $this->addFlash('login_error', 'second_factor.error.sign_in_again');
+
+                return $this->redirectToRoute('platform' === $area ? 'platform_login' : 'login');
+            }
+        }
         $secret = $this->candidate($session->get(self::CANDIDATE), $account->id());
         if (null === $secret) {
             $secret = $this->totp->generateSecret();
@@ -98,6 +120,8 @@ final class SecondFactorController extends AbstractController
             $token = $request->request->get('_csrf_token');
             if (!$this->isCsrfTokenValid('second_factor_setup', \is_string($token) ? $token : null)) {
                 $error = 'second_factor.error.expired';
+            } elseif (!$this->limiter->create('second-factor-setup|'.$account->id())->consume()->isAccepted()) {
+                $error = 'second_factor.error.throttled';
             } elseif ($account->needsSetupCode() && !$account->checkSetupCode(self::field($request, '_setup_code'), $this->clock->now())) {
                 $error = 'second_factor.error.setup_code';
             } else {

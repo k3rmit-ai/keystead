@@ -19,7 +19,7 @@ administrator session must not be enough to take over other accounts.
   password, reset two-step verification, change role.
 - **Activation instead of initial passwords:** a new account (or one whose
   password was reset) gets a password hash of a random secret that nobody
-  learns, and a one-time activation code (80 bits, valid 24 hours, stored
+  learns, and a one-time activation code (140 bits since 0.5, valid 24 hours, stored
   only as a hash, shown once in the response). Setup codes for the second
   factor have the same form. The owner chooses a password
   at `/activate` with sign-in name and code. The administrator hands the
@@ -29,7 +29,9 @@ administrator session must not be enough to take over other accounts.
   administrators the same code is also needed to set up the second factor
   afterwards (as with accounts created on the command line).
 - **Activation endpoint:** rate-limited like the sign-in and additionally
-  per account across all addresses (10 attempts a day); an unknown tenant,
+  per account and address (10 attempts a day; until 0.5 per account across
+  all addresses, which let anyone who knew a pending name use up its
+  owner's attempts); an unknown tenant,
   unknown account, an account not waiting for activation and a wrong or
   expired code give the same answer. Password rules are checked only after
   the code was accepted. The code, the account status and the sign-in

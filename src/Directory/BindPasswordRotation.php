@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Keystead\Directory;
 
 use Doctrine\DBAL\Connection;
+use Keystead\Crypto\DecryptionFailed;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Key\TenantKeyDependent;
+use Keystead\Tenancy\Key\TenantKeyMissing;
 use Keystead\Tenancy\Key\TenantKeys;
+use Psr\Log\LoggerInterface;
 
 /**
  * Re-encrypts the directory service account's password when the tenant
@@ -19,6 +22,7 @@ final readonly class BindPasswordRotation implements TenantKeyDependent
         private Connection $connection,
         private TenantKeys $keys,
         private TenantContext $context,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -36,7 +40,14 @@ final readonly class BindPasswordRotation implements TenantKeyDependent
             if (!\is_string($id) || !\is_string($old)) {
                 continue;
             }
-            $password = $this->keys->decrypt($old, DirectoryConnections::context($id));
+            try {
+                $password = $this->keys->decrypt($old, DirectoryConnections::context($id));
+            } catch (DecryptionFailed|TenantKeyMissing) {
+                // A damaged row must not stop the others; it keeps the old key
+                // version in use, so the rotation keeps the old key and reports it.
+                $this->logger->error('Directory bind password cannot be decrypted during rotation', ['directory_connection' => $id]);
+                continue;
+            }
             $new = $this->keys->encrypt($password, DirectoryConnections::context($id));
             sodium_memzero($password);
             $changed += (int) $this->connection->update(

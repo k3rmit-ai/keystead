@@ -17,6 +17,7 @@ use Keystead\Crypto\DecryptionFailed;
 use Keystead\Crypto\SymmetricKey;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Group;
+use Keystead\Identity\Group\GroupInUse;
 use Keystead\Identity\Group\Groups;
 use Keystead\Identity\Group\GroupSource;
 use Keystead\Identity\Principal\PrincipalKeys;
@@ -439,11 +440,19 @@ final readonly class Vault
     public function describe(Item $item, ItemMetadata $metadata, TenantUser $author): void
     {
         $this->requirePermission($item, $author, Permission::Write, 'describe');
-        $this->entityManager->wrapInTransaction(function () use ($item, $metadata, $author): void {
+        $done = $this->entityManager->wrapInTransaction(function () use ($item, $metadata, $author): bool {
+            if (!$this->stillAllowed($item, $author, Permission::Write)) {
+                return false;
+            }
             $item->describe($metadata, $this->clock->now());
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('item.updated', $this->actor($author), [], 'item', $item->id());
+
+            return true;
         });
+        if (!$done) {
+            $this->denied($item, $author, 'describe');
+        }
     }
 
     /**
@@ -609,7 +618,10 @@ final readonly class Vault
     public function delete(Item $item, TenantUser $actor): void
     {
         $this->requirePermission($item, $actor, Permission::Manage, 'delete');
-        $this->entityManager->wrapInTransaction(function () use ($item, $actor): void {
+        $done = $this->entityManager->wrapInTransaction(function () use ($item, $actor): bool {
+            if (!$this->stillAllowed($item, $actor, Permission::Manage)) {
+                return false;
+            }
             $id = $item->id();
             foreach ($this->entityManager->getRepository(ItemVersion::class)->findBy(['item' => $item]) as $version) {
                 foreach ($this->entityManager->getRepository(ItemField::class)->findBy(['version' => $version]) as $field) {
@@ -626,7 +638,12 @@ final readonly class Vault
             $this->entityManager->remove($item);
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('item.deleted', $this->actor($actor), [], 'item', $id);
+
+            return true;
         });
+        if (!$done) {
+            $this->denied($item, $actor, 'delete');
+        }
     }
 
     /**
@@ -664,6 +681,67 @@ final readonly class Vault
         $this->trail->recordTenantEvent('vault.resealed', $actor, ['changed' => $changed, 'refused' => \count($refused)]);
 
         return ['changed' => $changed, 'refused' => $refused];
+    }
+
+    /**
+     * Removes every access rule of a group that is being deleted and renews
+     * the key shares of the items it could read, inside the caller's
+     * transaction (GroupDeleting). Nothing is changed, and the reason is
+     * returned, when items would be left that nobody can read or a
+     * top-level folder would be left without a manager.
+     *
+     * @return GroupInUse::*|null
+     */
+    public function forgetGroup(Group $group, Actor $actor): ?string
+    {
+        $this->assertSameTenant($group);
+        $this->lockFolderTree();
+        $criteria = ['principalType' => PrincipalType::Group, 'principalId' => $group->id()];
+        $folderEntries = $this->entityManager->getRepository(FolderAclEntry::class)->findBy($criteria);
+        $itemEntries = $this->entityManager->getRepository(ItemAclEntry::class)->findBy($criteria);
+        if ([] === $folderEntries && [] === $itemEntries) {
+            return null;
+        }
+        $items = [];
+        foreach ($folderEntries as $entry) {
+            $folder = $entry->folder();
+            if (null === $folder->parentId() && Permission::Manage === $entry->level()) {
+                $otherManagers = array_filter(
+                    $this->paths->folderEntries($folder),
+                    static fn (FolderAclEntry $other): bool => $other !== $entry && Permission::Manage === $other->level(),
+                );
+                if ([] === $otherManagers) {
+                    return GroupInUse::LAST_MANAGER;
+                }
+            }
+            foreach ($this->itemsBelow($folder) as $item) {
+                $items[$item->id()] = $item;
+            }
+        }
+        foreach ($itemEntries as $entry) {
+            $items[$entry->item()->id()] = $entry->item();
+        }
+        foreach ([...$folderEntries, ...$itemEntries] as $entry) {
+            $this->entityManager->remove($entry);
+        }
+        $this->entityManager->flush();
+        if (!$this->allHaveReaders(array_values($items))) {
+            // Undo: never leave an item that nobody can decrypt.
+            foreach ($folderEntries as $entry) {
+                $this->entityManager->persist(new FolderAclEntry($entry->folder(), PrincipalType::Group, $group->id(), $entry->level(), $entry->updatedAt()));
+            }
+            foreach ($itemEntries as $entry) {
+                $this->entityManager->persist(new ItemAclEntry($entry->item(), PrincipalType::Group, $group->id(), $entry->level(), $entry->updatedAt()));
+            }
+            $this->entityManager->flush();
+
+            return GroupInUse::ORPHAN;
+        }
+        // The group is no longer a reader: its shares go, and the remaining
+        // readers get a new data key.
+        $this->resealItems(array_values($items), $actor);
+
+        return null;
     }
 
     /**
@@ -763,7 +841,11 @@ final readonly class Vault
     {
         $this->requirePermission($item, $author, Permission::Write, 'save');
         $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $managed, $expectedVersion): ItemVersion|string {
-            $this->entityManager->refresh($item, LockMode::PESSIMISTIC_WRITE);
+            // Checked again under the item lock: access taken away while the
+            // request was on its way no longer allows the save (ASVS 15.4.2).
+            if (!$this->stillAllowed($item, $author, Permission::Write)) {
+                return 'denied';
+            }
             if (null !== $expectedVersion && $item->currentVersion() !== $expectedVersion) {
                 return 'changed';
             }
@@ -834,6 +916,17 @@ final readonly class Vault
     private function allows(TenantUser $user, AclPath $path, Permission $needed): bool
     {
         return $this->access->allows($user, $path, $needed);
+    }
+
+    /**
+     * Locks the item row and decides again with the access rules as they
+     * are now (an access change commits before or after, never between).
+     */
+    private function stillAllowed(Item $item, TenantUser $user, Permission $needed): bool
+    {
+        $this->entityManager->refresh($item, LockMode::PESSIMISTIC_WRITE);
+
+        return $this->allows($user, $this->paths->forItemAsStored($item), $needed);
     }
 
     /**

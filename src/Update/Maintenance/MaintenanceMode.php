@@ -8,9 +8,10 @@ namespace Keystead\Update\Maintenance;
  * Maintenance mode is a flag file in the shared directory, so it applies to
  * every release and survives the symlink switch.
  *
- * Enabling it creates a random bypass token. Requests carrying that token
- * in the X-Keystead-Maintenance-Bypass header are served normally, which
- * lets the updater health-check the new release before reopening.
+ * Enabling it creates a random bypass token. A request for the health
+ * endpoint carrying that token in the X-Keystead-Maintenance-Bypass header
+ * is served normally, which lets the updater health-check the new release
+ * before reopening; every other request gets the maintenance page.
  */
 final readonly class MaintenanceMode
 {
@@ -31,10 +32,17 @@ final readonly class MaintenanceMode
         }
         $token = bin2hex(random_bytes(32));
         $payload = json_encode(['since' => gmdate('Y-m-d\TH:i:s\Z'), 'reason' => $reason, 'bypass' => $token], \JSON_THROW_ON_ERROR);
-        if (false === file_put_contents($this->flagFile, $payload, \LOCK_EX)) {
+        // Written beside the flag and renamed over it: the directory is
+        // shared with the web server user, and rename() replaces a link
+        // planted there instead of writing through it.
+        $temporary = tempnam($directory, '.maintenance-');
+        if (false === $temporary || \dirname($temporary) !== $directory) {
             throw new \RuntimeException('Cannot write the maintenance flag.');
         }
-        chmod($this->flagFile, 0o640);
+        if (false === file_put_contents($temporary, $payload) || !chmod($temporary, 0o640) || !rename($temporary, $this->flagFile)) {
+            @unlink($temporary);
+            throw new \RuntimeException('Cannot write the maintenance flag.');
+        }
 
         return $token;
     }

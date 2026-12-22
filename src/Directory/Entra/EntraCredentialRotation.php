@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Keystead\Directory\Entra;
 
 use Doctrine\DBAL\Connection;
+use Keystead\Crypto\DecryptionFailed;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Key\TenantKeyDependent;
+use Keystead\Tenancy\Key\TenantKeyMissing;
 use Keystead\Tenancy\Key\TenantKeys;
+use Psr\Log\LoggerInterface;
 
 /**
  * Re-encrypts the Entra private key or client secret when the tenant key
@@ -19,6 +22,7 @@ final readonly class EntraCredentialRotation implements TenantKeyDependent
         private Connection $connection,
         private TenantKeys $keys,
         private TenantContext $context,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -36,7 +40,14 @@ final readonly class EntraCredentialRotation implements TenantKeyDependent
             if (!\is_string($id) || !\is_string($old)) {
                 continue;
             }
-            $plain = $this->keys->decrypt($old, EntraConnections::context($id));
+            try {
+                $plain = $this->keys->decrypt($old, EntraConnections::context($id));
+            } catch (DecryptionFailed|TenantKeyMissing) {
+                // A damaged row must not stop the others; it keeps the old key
+                // version in use, so the rotation keeps the old key and reports it.
+                $this->logger->error('Entra credential cannot be decrypted during rotation', ['entra_connection' => $id]);
+                continue;
+            }
             $new = $this->keys->encrypt($plain, EntraConnections::context($id));
             sodium_memzero($plain);
             $changed += (int) $this->connection->update(

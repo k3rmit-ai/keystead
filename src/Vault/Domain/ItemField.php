@@ -34,7 +34,8 @@ class ItemField implements TenantOwned
     #[ORM\Column(length: 64)]
     private string $name;
 
-    #[ORM\Column(type: Types::TEXT)]
+    /** MEDIUMTEXT on MySQL/MariaDB: a 64 KiB field is about 87 KiB encrypted. */
+    #[ORM\Column(type: Types::TEXT, length: 16777215)]
     private string $ciphertext;
 
     public function __construct(ItemVersion $version, string $name, string $ciphertext)

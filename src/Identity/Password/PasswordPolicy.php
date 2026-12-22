@@ -7,8 +7,8 @@ namespace Keystead\Identity\Password;
 /**
  * Rules for new passwords (OWASP ASVS V6.2): at least 12 and at most 128
  * characters, any characters allowed, no composition rules, not based on
- * the user name. A check against breached passwords follows with the
- * password health features.
+ * the user name, not one of the 10 000 most common passwords. A check
+ * against breached passwords follows with the password health features.
  */
 final class PasswordPolicy
 {
@@ -39,6 +39,9 @@ final class PasswordPolicy
         $user = mb_strtolower($username);
         if (mb_strlen($user) >= 3 && str_contains(mb_strtolower($password), $user)) {
             return 'The password must not contain the user name.';
+        }
+        if (CommonPasswords::contains($password)) {
+            return 'The password is one of the most common passwords.';
         }
 
         return null;

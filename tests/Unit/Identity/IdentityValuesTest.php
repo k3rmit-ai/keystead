@@ -128,7 +128,7 @@ final class IdentityValuesTest extends TestCase
         self::assertFalse($account->checkSetupCode('anything', $now));
 
         $code = $account->issueSetupCode($now);
-        self::assertMatchesRegularExpression('/^[0-9A-F]{5}(?:-[0-9A-F]{5}){3}$/', $code);
+        self::assertMatchesRegularExpression('/^[A-Z2-7]{4}(?:-[A-Z2-7]{4}){6}$/', $code);
         self::assertTrue($account->needsSetupCode());
         self::assertTrue($account->checkSetupCode(strtolower(str_replace('-', ' ', $code)), $now));
         self::assertFalse($account->checkSetupCode('00000-00000', $now));
@@ -160,10 +160,11 @@ final class IdentityValuesTest extends TestCase
         self::assertCount(10, $codes);
         self::assertCount(10, array_unique($codes));
         foreach ($codes as $code) {
-            self::assertMatchesRegularExpression('/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/', $code);
+            self::assertMatchesRegularExpression('/^[A-Z2-7]{4}(-[A-Z2-7]{4}){6}$/', $code, '140 bits');
             self::assertTrue(RecoveryCodes::looksLikeRecoveryCode(strtolower(str_replace('-', ' ', $code))));
         }
         self::assertFalse(RecoveryCodes::looksLikeRecoveryCode('123456'));
+        self::assertTrue(RecoveryCodes::looksLikeRecoveryCode('ABCD-EFGH-IJKL-MNOP'), 'codes issued before 0.5 still work');
         self::assertSame(RecoveryCodes::hash('a', $codes[0]), RecoveryCodes::hash('a', strtolower($codes[0])));
         self::assertNotSame(RecoveryCodes::hash('a', $codes[0]), RecoveryCodes::hash('b', $codes[0]), 'bound to the account');
 
@@ -208,6 +209,8 @@ final class IdentityValuesTest extends TestCase
         yield 'one character' => [str_repeat('x', 20)];
         yield 'contains user name' => ['my-JDOE-password'];
         yield 'invalid utf-8' => ["abcdefghijkl\xC3"];
+        yield 'common, whatever its case' => ['Qwerty123456'];
+        yield 'common keyboard walk' => ['1qaz2wsx3edc'];
     }
 
     public function testPasswordPolicyAcceptsLongPassphrases(): void

@@ -23,6 +23,9 @@ security:
                 path: platform_logout
                 target: platform_login
                 enable_csrf: true
+                # The browser drops this site's cookies and storage (ASVS
+                # 14.3.1); pages with secrets are never cached (no-store).
+                clear_site_data: ['cookies', 'storage']
         main:
             lazy: true
             provider: tenant_accounts
@@ -33,6 +36,9 @@ security:
                 path: logout
                 target: login
                 enable_csrf: true
+                # The browser drops this site's cookies and storage (ASVS
+                # 14.3.1); pages with secrets are never cached (no-store).
+                clear_site_data: ['cookies', 'storage']
 
     # Only the first matching rule applies.
     access_control:

@@ -66,6 +66,8 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         private readonly DirectoryAuthenticator $directory,
         private readonly DirectoryAccounts $directoryAccounts,
         private readonly ExternalSignIn $external,
+        #[Autowire(service: 'limiter.keystead_directory_sign_in')]
+        private readonly RateLimiterFactoryInterface $directoryLimiter,
     ) {
         parent::__construct($entityManager, $passwords, $totp, $secrets, $clock, $urls, $loginLimiter, $addressLimiter, $csrf, $claims);
     }
@@ -244,8 +246,19 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         if (null === $this->policy || !$this->directory->isConfigured($this->policy->source)) {
             return null;
         }
+        // Per tenant and name from any address, so neither a known nor an
+        // unknown name can be driven into the directory's own lockout.
+        $limiter = $this->directoryLimiter->create(($this->prefix ?? '?').'|'.hash('sha256', Account::canonical($username)));
+        if (!$limiter->consume()->isAccepted()) {
+            throw new LoginFailed();
+        }
         try {
-            return $this->directory->authenticate($username, $password);
+            $identity = $this->directory->authenticate($username, $password);
+            if (null !== $identity) {
+                $limiter->reset();
+            }
+
+            return $identity;
         } catch (DirectoryUnavailable) {
             // Audited by the directory, once per outage; not the user's fault, not counted.
             throw new LoginFailed();

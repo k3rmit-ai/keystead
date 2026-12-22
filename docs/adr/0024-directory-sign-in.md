@@ -96,10 +96,11 @@ first sign-in, and integration tests against Samba AD and OpenLDAP.
 - The difference in response time between a directory name that exists
   and one that does not is the directory's search and bind time; the
   Keystead hashing cost is spent in both cases.
-- Names without a Keystead account are limited only by the sign-in
-  throttle (5 per minute per name and address), not by the Keystead lock,
-  so repeated guesses can still reach the directory's lockout threshold
-  for people who never signed in to Keystead; the directory's own lockout
-  policy stays in charge there.
+- Every password check against the directory, for known names and for
+  names without a Keystead account, is limited per tenant and name from
+  any address (5 failures in 15 minutes; a success resets it), below
+  common directory lockout thresholds. Someone guessing can so keep a
+  name from signing in for 15 minutes, but cannot lock it in the
+  directory. (Added in 0.5 after the security review.)
 - Until Keystead has been tested against a Windows domain controller, AD
   support is marked beta.

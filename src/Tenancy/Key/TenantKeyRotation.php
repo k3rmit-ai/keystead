@@ -112,19 +112,29 @@ final readonly class TenantKeyRotation
         return $this->clock->now()->getTimestamp() - $retiredAt->getTimestamp() >= $this->graceSeconds;
     }
 
+    /**
+     * Every dependent gets its turn, also after another one got stuck on a
+     * damaged row; the stuck ones are reported at the end (the old key
+     * version stays, because it is still in use).
+     */
     private function reencryptAll(int $version): int
     {
         $total = 0;
+        $stuck = [];
         foreach ($this->dependents as $dependent) {
             $remaining = $dependent->countUsing($version);
             while ($remaining > 0) {
                 $total += $dependent->reencrypt($version, self::BATCH_SIZE);
                 $now = $dependent->countUsing($version);
                 if ($now >= $remaining) {
-                    throw new \RuntimeException(\sprintf('%s made no progress re-encrypting key version %d.', $dependent::class, $version));
+                    $stuck[] = $dependent::class;
+                    break;
                 }
                 $remaining = $now;
             }
+        }
+        if ([] !== $stuck) {
+            throw new \RuntimeException(\sprintf('%s made no progress re-encrypting key version %d.', implode(', ', $stuck), $version));
         }
 
         return $total;

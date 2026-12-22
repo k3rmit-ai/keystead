@@ -40,5 +40,12 @@ web server process must not be able to modify application code.
 
 - A compromised web process can at worst trigger a genuine, newer, signed
   update. It cannot install code.
+- Nothing the deploy user reads may be writable by the web user in a form
+  that can execute or deserialize: processes of the deploy user keep their
+  application cache in `shared/deploy-cache` (0700, chosen at start-up by
+  `src/Shared/Cache/CacheDirectory.php`), the maintenance flag in the shared
+  directory is replaced atomically instead of written through, and its
+  bypass token opens only the health check. (Added in 0.5 after the
+  security review.)
 - Installation needs two system users and a timer; the installation guide
   covers Debian/Ubuntu and the RHEL family, including SELinux notes.

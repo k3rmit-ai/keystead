@@ -39,7 +39,10 @@ final readonly class MaintenanceSubscriber implements EventSubscriberInterface
         if (!$event->isMainRequest() || !$this->mode->isEnabled()) {
             return;
         }
-        if ($this->mode->allowsBypass($event->getRequest()->headers->get(MaintenanceMode::BYPASS_HEADER))) {
+        $request = $event->getRequest();
+        // The bypass opens the health check only, never the application.
+        if ('/health' === $request->getPathInfo() && $request->isMethodSafe()
+            && $this->mode->allowsBypass($request->headers->get(MaintenanceMode::BYPASS_HEADER))) {
             return;
         }
 

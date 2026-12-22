@@ -208,6 +208,26 @@ final class GroupsAndPrincipalKeysTest extends KernelTestCase
         self::assertEquals(2, $this->connection->fetchOne('SELECT COUNT(*) FROM tenant_keys WHERE tenant_id = ?', [$tenant->id()->value]), 'old key version kept');
     }
 
+    public function testADamagedSecretOfAnotherKindDoesNotStopTheRotation(): void
+    {
+        $tenant = $this->fixtures->tenant();
+        $alice = $this->fixtures->user($tenant, 'alice');
+        $bob = $this->fixtures->user($tenant, 'bob');
+        $this->in($tenant, function () use ($alice): void {
+            $this->keys()->ensureFor($this->user($alice));
+        });
+        $this->connection->update('users', ['totp_secret' => 'AQAAAAEdamaged', 'totp_key_version' => 1], ['id' => $bob->id()]);
+
+        try {
+            self::getContainer()->get(TenantKeyRotation::class)->rotate($tenant->id());
+            self::fail('The rotation must not delete a key version that is still in use.');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('UserTotpSecretsRotation made no progress', $e->getMessage());
+        }
+        self::assertEquals(2, $this->connection->fetchOne('SELECT key_version FROM principal_keys WHERE principal_id = ?', [$alice->id()]), 'the other secrets were re-encrypted');
+        self::assertEquals(2, $this->connection->fetchOne('SELECT COUNT(*) FROM tenant_keys WHERE tenant_id = ?', [$tenant->id()->value]), 'old key version kept');
+    }
+
     public function testDirectoryGroupsCannotBeChangedHere(): void
     {
         $tenant = $this->fixtures->tenant();

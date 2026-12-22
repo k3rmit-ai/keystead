@@ -77,6 +77,7 @@ final class TenantLoginTest extends WebTestCase
 
         $this->client->submitForm('Sign out');
         self::assertResponseRedirects('/login');
+        self::assertResponseHeaderSame('Clear-Site-Data', '"cookies", "storage"');
         $this->client->request('GET', '/');
         self::assertSelectorTextContains('main', 'Sign in');
         self::assertContains('session.logout', $this->auditActions('session.%'));
@@ -155,19 +156,49 @@ final class TenantLoginTest extends WebTestCase
         $tester = new \Symfony\Component\Console\Tester\CommandTester($application->find('keystead:account:create'));
         $tester->setInputs([AccountFixtures::PASSWORD]);
         self::assertSame(0, $tester->execute(['login' => $this->tenant->prefix()->value.'\\boss', '--role' => 'tenant_admin', '--password-stdin' => true]));
-        self::assertSame(1, preg_match('/Setup code .*: ([0-9A-F]{5}(?:-[0-9A-F]{5}){3})/', $tester->getDisplay(), $m), $tester->getDisplay());
+        self::assertSame(1, preg_match('/Setup code .*: ([A-Z2-7]{4}(?:-[A-Z2-7]{4}){6})/', $tester->getDisplay(), $m), $tester->getDisplay());
         $setupCode = $m[1];
 
         $this->login($this->tenant->prefix()->value.'\\boss', AccountFixtures::PASSWORD);
         $crawler = $this->client->request('GET', '/account/second-factor');
         $secret = str_replace(' ', '', $crawler->filter('code.secret')->text());
 
-        $this->client->submitForm('Turn on', ['_setup_code' => '00000-00000', '_code' => AccountFixtures::code($secret)]);
+        $this->client->submitForm('Turn on', ['_setup_code' => 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', '_code' => AccountFixtures::code($secret)]);
         self::assertSelectorTextContains('[role=alert]', 'setup code');
         self::assertSame($secret, str_replace(' ', '', $this->client->getCrawler()->filter('code.secret')->text()), 'same secret kept');
 
         $this->client->submitForm('Turn on', ['_setup_code' => strtolower($setupCode), '_code' => AccountFixtures::code($secret)]);
         self::assertSelectorCount(10, 'ol.recovery-codes li');
+    }
+
+    public function testSettingUpWithoutASetupCodeNeedsAFreshSignIn(): void
+    {
+        $this->fixtures->user($this->tenant);
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        $this->client->request('GET', '/account/second-factor');
+        self::assertResponseIsSuccessful('right after signing in');
+
+        // The same session, eleven minutes after signing in.
+        $session = $this->client->getRequest()->getSession();
+        $session->set('_keystead_signed_in_at', time() - 660);
+        $session->set('_keystead_last_seen', time());
+        $session->save();
+        $this->client->request('GET', '/account/second-factor');
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role=alert]', 'sign in again');
+        self::assertSelectorNotExists('form.logout', 'signed out');
+    }
+
+    public function testSetupAttemptsAreThrottled(): void
+    {
+        $this->fixtures->user($this->tenant);
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        $this->client->request('GET', '/account/second-factor');
+        for ($i = 0; $i < 6; ++$i) {
+            $this->client->submitForm('Turn on', ['_code' => '000000']);
+        }
+        self::assertSelectorTextContains('[role=alert]', 'Too many attempts');
     }
 
     public function testRepeatedAttemptsAreThrottled(): void

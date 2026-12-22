@@ -19,7 +19,7 @@ activate:
     expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
     failed: Die Aktivierung ist fehlgeschlagen. Prüfen Sie Anmeldenamen und Code; Codes gelten 24 Stunden.
     repeat: Die beiden Passwörter stimmen nicht überein.
-    policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen).
+    policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen, kein häufig verwendetes Passwort).
 password:
   title: Passwort ändern
   intro: "Ihr neues Passwort braucht mindestens {min} Zeichen. Danach enden alle Ihre Sitzungen und Sie melden sich neu an."
@@ -34,7 +34,7 @@ password:
     current: Das aktuelle Passwort ist nicht richtig.
     repeat: Die beiden neuen Passwörter stimmen nicht überein.
     same: Das neue Passwort muss sich vom aktuellen unterscheiden.
-    policy: "Das neue Passwort erfüllt die Anforderungen nicht: mindestens {min} Zeichen, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen."
+    policy: "Das neue Passwort erfüllt die Anforderungen nicht: mindestens {min} Zeichen, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen, kein häufig verwendetes Passwort."
 login:
   title: Anmelden
   platform_title: Plattform-Administration
@@ -71,6 +71,8 @@ second_factor:
     code: Dieser Code stimmt nicht. Prüfen Sie die Uhrzeit Ihres Geräts und versuchen Sie es erneut.
     expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
     setup_code: Der Einrichtungscode ist falsch oder abgelaufen. Fordern Sie einen neuen an.
+    throttled: Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.
+    sign_in_again: Zu Ihrem Schutz melden Sie sich bitte erneut an, um die Zwei-Faktor-Anmeldung einzurichten.
 recovery:
   title: Ihre Wiederherstellungscodes
   intro: Bewahren Sie diese Codes sicher auf, zum Beispiel ausgedruckt. Jeder Code funktioniert einmal, falls Sie Ihren Authenticator verlieren. Sie werden nur jetzt angezeigt.
@@ -594,6 +596,9 @@ settings:
       no_user: Im Verzeichnis hat nicht genau ein Benutzer diesen Anmeldenamen.
       no_group: Die Gruppe ist nicht mehr im Verzeichnis.
       no_mapping: Die Zuordnung gibt es nicht mehr.
+      group_in_use:
+        orphan: Die Zuordnung wurde nicht entfernt. Ihre Keystead-Gruppe ist der einzige Zugang zu einigen Einträgen; geben Sie diesen zuerst andere Leser.
+        last_manager: Die Zuordnung wurde nicht entfernt. Ihre Keystead-Gruppe hat als einzige Verwalten-Zugriff auf einen Ordner der obersten Ebene; vergeben Sie diesen Zugriff zuerst an eine weitere Person oder Gruppe.
       role_or_import: Wählen Sie eine Rolle, spiegeln Sie die Gruppe oder beides.
       group_exists: Eine Keystead-Gruppe mit diesem Namen gibt es schon. Bitte einen anderen Namen wählen.
       mapping: Die Gruppe ist schon zugeordnet, oder die Grenze von 200 Zuordnungen ist erreicht.

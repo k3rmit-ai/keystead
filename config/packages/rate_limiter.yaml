@@ -12,6 +12,14 @@ framework:
             policy: sliding_window
             limit: 50
             interval: '15 minutes'
+        # Password checks against the tenant's directory (AD/LDAP) per tenant
+        # and sign-in name, from any address: keeps guessing below common
+        # directory lockout thresholds, also for names without a Keystead
+        # account. A successful sign-in resets it.
+        keystead_directory_sign_in:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
         # Starting a sign-in with Microsoft per address: generous, because
         # whole companies may share one address; separate from the password
         # sign-in buckets.
@@ -25,8 +33,9 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '10 minutes'
-        # Activation attempts per account across all addresses (codes have
-        # 80 bits; this keeps guessing hopeless even from many addresses).
+        # Activation attempts per account and address (codes have 140 bits, so
+        # guessing stays hopeless from many addresses; per account alone,
+        # anyone knowing a pending name could use up its owner's attempts).
         keystead_activation:
             policy: fixed_window
             limit: 10

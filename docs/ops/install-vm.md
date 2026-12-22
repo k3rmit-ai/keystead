@@ -19,6 +19,7 @@ Updates afterwards are done by Keystead itself (`keystead:update`), see
 └── shared/
     ├── config/.env.local            secrets and settings (0640)
     ├── var/{log,share,sessions}     runtime data, writable by both users
+    ├── deploy-cache/                cache of the deploy user's commands (0700)
     └── update/                      update state, downloads, backups (0700)
 ```
 

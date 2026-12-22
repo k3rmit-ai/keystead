@@ -7,19 +7,21 @@
 # updates restore the database), Ubuntu and AlmaLinux their PostgreSQL 16.
 #
 # Usage (as root inside the container):
-#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4>
+#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5>
 #
 # "upgrade" installs v0.1.0-alpha.4 (as 8.0.0, without a database), follows
 # docs/ops/upgrade-0.2.md and updates to 9.0.0 with the old updater.
-# "upgrade-0.4" installs v0.4.0-alpha.1 (as 8.4.0), sets it up, stores an
-# item through the web interface and updates to 9.0.0 with the old updater;
-# the item, the sign-in and the audit chain must survive.
+# "upgrade-0.4" and "upgrade-0.5" install v0.4.0-alpha.1 (as 8.4.0) or
+# v0.5.0-alpha.1 (as 8.5.0), set it up, store an item through the web
+# interface and update to 9.0.0 with the old updater; the item, the sign-in
+# and the audit chain must survive. From 0.5 an attachment is added and
+# downloaded after the update as well.
 #
 # Expects the test releases from build-test-releases.sh in /e2e/releases.
 set -euo pipefail
 
-distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4>}"
-mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4>}"
+distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5>}"
+mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5>}"
 releases=/e2e/releases
 base=/srv/keystead
 host=keystead.example.com
@@ -166,8 +168,8 @@ fi
 
 # --- installation -------------------------------------------------------------
 if [[ "$mode" != upgrade ]]; then
-if [[ "$mode" == upgrade-0.4 ]]; then
-  variant=from-0.4 version=8.4.0
+if [[ "$mode" == upgrade-0.4 || "$mode" == upgrade-0.5 ]]; then
+  variant="from-${mode#upgrade-}" version="8.${mode#upgrade-0.}.0"
 else
   variant=base version=9.0.0
 fi
@@ -264,8 +266,9 @@ if [[ "$mode" == install || "$mode" == upgrade ]]; then
 fi
 
 # --- upgrade from v0.4.0-alpha.1 ----------------------------------------------
-if [[ "$mode" == upgrade-0.4 ]]; then
-  secret='e2e stored secret 0.4'
+if [[ "$mode" == upgrade-0.4 || "$mode" == upgrade-0.5 ]]; then
+  old="${mode#upgrade-}"
+  secret="e2e stored secret $old"
   reveal() { # item id -> prints the revealed fields
     local token
     token="$(form_token "/vault/items/$1" /reveal)"
@@ -283,30 +286,50 @@ if [[ "$mode" == upgrade-0.4 ]]; then
     "$url/vault/folders/$folder/items/new/login")"
   [[ "$location" =~ ^303\ $url/vault/items/([0-9a-f-]{36})$ ]] || fail "item not created: $location"
   item="${BASH_REMATCH[1]}"
-  grep -qF "$secret" <<<"$(reveal "$item")" || fail "8.4.0 does not reveal the item"
-  pass "8.4.0 (v0.4.0-alpha.1): an item stored and revealed through the web interface"
+  grep -qF "$secret" <<<"$(reveal "$item")" || fail "$version does not reveal the item"
+  pass "$version (v$old.0-alpha.1): an item stored and revealed through the web interface"
 
   # The 0.4 updater installs the new release.
   (umask 0002 && cd /tmp && runuser -u keystead-deploy -- php "$base/current/bin/console" keystead:update \
-    --from-dir="$releases/base" --yes --no-interaction) >/tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; fail "update 8.4.0 -> 9.0.0"; }
+    --from-dir="$releases/base" --yes --no-interaction) >/tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; fail "update $version -> 9.0.0"; }
   [[ "$(readlink "$base/current")" == */releases/9.0.0+* ]] || fail "9.0.0 is not active after the update"
   [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "migrations did not run during the update"
-  [[ "$(sql "SELECT COUNT(*) FROM doctrine_migration_versions WHERE version LIKE '%Version20261222100000'")" == 1 ]] \
-    || fail "the 0.5 migrations did not run"
-  pass "the 0.4 updater installed 9.0.0 and migrated the database"
+  for migration in Version20261222100000 Version20261222160000; do
+    [[ "$(sql "SELECT COUNT(*) FROM doctrine_migration_versions WHERE version LIKE '%$migration'")" == 1 ]] \
+      || fail "migration $migration did not run"
+  done
+  pass "the $old updater installed 9.0.0 and migrated the database"
 
-  # The session cookie has a new name in 0.5: everybody signs in once more.
+  # A new session after the update (the cookie was renamed in 0.5).
   sign_in
   grep -q '__Host-keystead_session' "$jar" || fail "0.5 session cookie missing"
-  grep -qF "$secret" <<<"$(reveal "$item")" || fail "the item stored by 0.4 is not readable after the update"
-  pass "after the update the user signs in again and reads the item stored by 0.4"
+  grep -qF "$secret" <<<"$(reveal "$item")" || fail "the item stored by $old is not readable after the update"
+  pass "after the update the user signs in again and reads the item stored by $old"
 
   console_as keystead-deploy keystead:audit:verify --no-interaction >/tmp/audit.log 2>&1 || { cat /tmp/audit.log; fail "audit chains after the update"; }
   console_as keystead-deploy keystead:key:status --no-interaction >/tmp/keys.log 2>&1 || { cat /tmp/keys.log; fail "key status after the update"; }
   [[ "$(stat -c '%a %U' "$base/shared/deploy-cache")" == "700 keystead-deploy" ]] \
     || fail "deploy cache: $(stat -c '%a %U' "$base/shared/deploy-cache" 2>&1)"
   pass "audit chains intact, keys usable, deploy-user cache private (0700)"
-  echo "OK: upgrade-0.4 test on $distro"
+
+  if [[ "$mode" == upgrade-0.5 ]]; then
+    # 0.6: an attachment on the item stored by 0.5.
+    printf 'attached after the update\n' > /tmp/e2e-attachment.txt
+    token="$(form_token "/vault/items/$item" multipart)"
+    [[ -n "$token" ]] || fail "item page has no attachment form"
+    result="$(curl -s -m 10 -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" \
+      -F "_csrf_token=$token" -F "file=@/tmp/e2e-attachment.txt" "$url/vault/items/$item/attachments")"
+    [[ "$result" == "303 $url/vault/items/$item" ]] || fail "attachment upload: $result"
+    page="$(curl -s -m 10 -c "$jar" -b "$jar" "$url/vault/items/$item")"
+    download="$(grep -o "/vault/items/$item/attachments/[0-9a-f-]*/download" <<<"$page" | head -n 1)"
+    [[ -n "$download" ]] || fail "attachment not listed"
+    token="$(form_token "/vault/items/$item" /download)"
+    [[ "$(curl -s -m 10 -c "$jar" -b "$jar" --data-urlencode "_csrf_token=$token" "$url$download")" == 'attached after the update' ]] \
+      || fail "attachment download"
+    [[ "$(sql 'SELECT COUNT(*) FROM item_attachments')" == 1 ]] || fail "attachment row"
+    pass "after the update an attachment is added to the item from 0.5 and downloaded"
+  fi
+  echo "OK: $mode test on $distro"
   exit 0
 fi
 

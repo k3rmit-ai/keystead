@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.home.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ 'settings.home.title'|trans }}</h1>
+    <p>{{ 'settings.home.intro'|trans({prefix: tenant.prefix.value, name: tenant.name}) }}</p>
+
+    <div class="tiles">
+        <section class="tile" aria-labelledby="tile-users">
+            <h2 id="tile-users"><a href="{{ path('settings_users') }}">{{ 'settings.users.title'|trans }}</a></h2>
+            <p>{{ 'settings.home.users'|trans({count: users.total}) }}</p>
+            <ul class="hint">
+                {% if users.pending %}<li>{{ 'settings.home.pending'|trans({count: users.pending}) }}</li>{% endif %}
+                {% if users.locked %}<li>{{ 'settings.home.locked'|trans({count: users.locked}) }}</li>{% endif %}
+                {% if users.disabled %}<li>{{ 'settings.home.disabled'|trans({count: users.disabled}) }}</li>{% endif %}
+            </ul>
+        </section>
+        <section class="tile" aria-labelledby="tile-sign-in">
+            <h2 id="tile-sign-in"><a href="{{ path('settings_sign_in') }}">{{ 'settings.sign_in.title'|trans }}</a></h2>
+            <p>{{ ('settings.sign_in.source_' ~ tenant.signInPolicy.source.value)|trans }}</p>
+            {% if beta %}<p class="hint">{{ 'settings.home.beta'|trans }}</p>{% endif %}
+        </section>
+        <section class="tile" aria-labelledby="tile-directory">
+            <h2 id="tile-directory"><a href="{{ path('settings_directory') }}">{{ 'settings.directory.title'|trans }}</a></h2>
+            {% if directory is null %}
+                <p>{{ 'settings.home.no_directory'|trans }}</p>
+            {% elseif directory.last_sync_at %}
+                <p>{{ 'settings.home.last_sync'|trans({at: directory.last_sync_at|date('Y-m-d H:i', 'UTC'), status: directory.last_sync_status ?? '–'}) }}</p>
+            {% else %}
+                <p>{{ 'settings.home.never_synced'|trans }}</p>
+            {% endif %}
+        </section>
+        <section class="tile" aria-labelledby="tile-audit">
+            <h2 id="tile-audit"><a href="{{ path('settings_audit') }}">{{ 'settings.audit.title'|trans }}</a></h2>
+            <p>{{ 'settings.home.audit'|trans }}</p>
+        </section>
+    </div>
+{% endblock %}

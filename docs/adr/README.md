@@ -35,3 +35,4 @@ that supersedes the old one.
 | [0027](0027-import.md) | Importing KeePass and Bitwarden exports | Accepted |
 | [0028](0028-platform-administration.md) | Platform administration in the browser | Accepted |
 | [0029](0029-web-updates.md) | Updates requested in the browser | Accepted |
+| [0030](0030-tenant-administration-overview-and-audit-log.md) | Tenant administration overview and audit log | Accepted |

@@ -393,6 +393,27 @@ vault:
     no_version: Diese Version gibt es nicht.
     throttled: Zu viele geheime Felder in kurzer Zeit angezeigt. Warten Sie einige Minuten und versuchen Sie es erneut.
 settings:
+  home:
+    nav: Übersicht
+    title: Verwaltung
+    intro: "Mandant {prefix} – {name}."
+    users: "{count, plural, one {# Konto} other {# Konten}}"
+    pending: "{count, plural, one {# Aktivierung ausstehend} other {# Aktivierungen ausstehend}}"
+    locked: "{count, plural, one {# Konto nach Fehlversuchen gesperrt} other {# Konten nach Fehlversuchen gesperrt}}"
+    disabled: "{count, plural, one {# Konto deaktiviert} other {# Konten deaktiviert}}"
+    beta: Die Anmeldung über Active Directory oder Microsoft Entra ID ist Beta, bis sie gegen echte Installationen getestet ist; halten Sie einen Notfall-Administrator bereit.
+    no_directory: Keine Verzeichnisanbindung.
+    last_sync: "Letzte Synchronisation {at} UTC: {status}"
+    never_synced: Noch nicht synchronisiert.
+    audit: Wer hat wann was getan; mit Prüfung der Hash-Kette und CSV-Export.
+  audit:
+    title: Audit-Log
+    intact: Die Audit-Kette ist intakt.
+    broken: Die Audit-Kette ist beschädigt. Informieren Sie den Plattform-Betreiber (docs/ops/audit.md).
+    export: Export
+    export_hint: "Die Ereignisse zum Filter oben, neueste zuerst, als CSV (höchstens {max, number}). Der Export braucht einen aktuellen Code und wird im Audit-Log festgehalten."
+    throttled: Zu viele Exporte oder Prüfungen in kurzer Zeit. Warten Sie eine Weile.
+    export_button: CSV herunterladen
   nav: Verwaltung
   step_up_hint: Die Verwaltung braucht alle fünf Minuten einen aktuellen Code aus Ihrer Authenticator-App, damit eine übernommene Sitzung allein nichts ändern kann.
   users:
@@ -464,6 +485,8 @@ settings:
   directory:
     title: Verzeichnis
     none: Dieser Mandant hat keine Verzeichnisverbindung.
+    beta_ad: Die Active-Directory-Unterstützung ist Beta, bis sie gegen ein Windows Active Directory getestet ist. Nutzen Sie Verbindungstest und Test-Anmeldung und halten Sie einen Notfall-Administrator bereit.
+    beta_entra: Die Anmeldung mit Microsoft Entra ID ist Beta, bis sie gegen einen echten Entra-Tenant getestet ist. Nutzen Sie Verbindungstest und Test-Anmeldung und halten Sie einen Notfall-Administrator bereit.
     none_hint: "Der Plattformbetreiber richtet sie auf dem Server ein: keystead:directory:configure {prefix}."
     connection: Verbindung
     not_in_use: Der Mandant meldet sich noch nicht über dieses Verzeichnis an. Der Plattformbetreiber schaltet das auf dem Server um (keystead:tenant:sign-in).

@@ -393,6 +393,27 @@ vault:
     no_version: This version does not exist.
     throttled: Too many secrets shown in a short time. Wait a few minutes and try again.
 settings:
+  home:
+    nav: Overview
+    title: Administration
+    intro: "Tenant {prefix} – {name}."
+    users: "{count, plural, one {# account} other {# accounts}}"
+    pending: "{count, plural, one {# activation pending} other {# activations pending}}"
+    locked: "{count, plural, one {# account locked after failed sign-ins} other {# accounts locked after failed sign-ins}}"
+    disabled: "{count, plural, one {# account disabled} other {# accounts disabled}}"
+    beta: Signing in through Active Directory or Microsoft Entra ID is beta until tested against real installations; keep an emergency administrator.
+    no_directory: No directory connection.
+    last_sync: "Last synchronisation {at} UTC: {status}"
+    never_synced: Not synchronised yet.
+    audit: Who did what, when; with a check of the hash chain and a CSV export.
+  audit:
+    title: Audit log
+    intact: The audit chain is intact.
+    broken: The audit chain is broken. Tell your platform operator (docs/ops/audit.md).
+    export: Export
+    export_hint: "The events matching the filter above, newest first, as CSV (at most {max, number}). The export needs a current code and is recorded in the audit log."
+    throttled: Too many exports or checks in a short time. Wait a while.
+    export_button: Download CSV
   nav: Administration
   step_up_hint: Administration needs a current code from your authenticator app, once every five minutes, so a taken-over session alone cannot change anything.
   users:
@@ -464,6 +485,8 @@ settings:
   directory:
     title: Directory
     none: This tenant has no directory connection.
+    beta_ad: Active Directory support is beta until tested against Windows Active Directory. Use the connection test and test sign-in, and keep an emergency administrator.
+    beta_entra: Microsoft Entra ID sign-in is beta until tested against a real Entra tenant. Use the connection test and test sign-in, and keep an emergency administrator.
     none_hint: "The platform operator sets it up on the server: keystead:directory:configure {prefix}."
     connection: Connection
     not_in_use: The tenant does not sign in through this directory yet. The platform operator switches it on the server (keystead:tenant:sign-in).

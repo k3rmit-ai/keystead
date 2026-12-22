@@ -1,0 +1,88 @@
+// The vault as a tenant user and administrator: create, reveal, search,
+// share with another user, import.
+import { expect, test } from '@playwright/test';
+import { BASE_URL, checkAccessibility, expectLanguage, language, statePath, unique } from './support';
+
+test.describe('as tenant administrator', () => {
+  test.use({ storageState: statePath('admin') });
+
+  test('create a login, reveal it and find it', async ({ page }, testInfo) => {
+    const title = unique(testInfo, 'Mail server');
+    await page.goto('/vault');
+    await expect(page).toHaveURL(/\/vault\/folders\//);
+    await expectLanguage(page, language(testInfo));
+    await checkAccessibility(page, testInfo, 'personal folder');
+
+    await page.locator('a[href$="/items/new/login"]').first().click();
+    await page.locator('#title').fill(title);
+    await page.locator('#username').fill('postmaster');
+    await page.locator('#password').fill('Browser-Test-Secret-1!');
+    await page.locator('#url').fill('https://mail.example.com');
+    await checkAccessibility(page, testInfo, 'item form');
+    await page.locator('form.item-form button[type="submit"]').last().click();
+
+    await expect(page.locator('h1')).toContainText(title);
+    await expect(page.locator('body')).not.toContainText('Browser-Test-Secret-1!');
+    await page.locator('form[action$="/reveal"] button[type="submit"]').click();
+    await expect(page.locator('#secrets-password')).toHaveValue('Browser-Test-Secret-1!');
+    await checkAccessibility(page, testInfo, 'item revealed');
+
+    await page.locator('#header-search-q').fill(title.split(' ').slice(-2).join(' '));
+    await page.locator('#header-search-q').press('Enter');
+    await expect(page.locator('main')).toContainText(title);
+    await checkAccessibility(page, testInfo, 'search');
+  });
+
+  test('share a folder with a user who then reads the secret', async ({ page, browser }, testInfo) => {
+    const folder = unique(testInfo, 'Team');
+    const title = unique(testInfo, 'Firewall');
+    await page.goto('/vault');
+    await page.locator('#new-top-folder').fill(folder);
+    await page.locator('#new-top-folder').press('Enter');
+    await expect(page.locator('h1')).toHaveText(folder);
+    await page.locator('a[href$="/items/new/login"]').first().click();
+    await page.locator('#title').fill(title);
+    await page.locator('#password').fill('Shared-Secret-2!');
+    await page.locator('form.item-form button[type="submit"]').last().click();
+    await expect(page.locator('h1')).toContainText(title);
+
+    await page.goto('/vault');
+    await page.locator('.vault-nav a', { hasText: folder }).click();
+    await page.locator('a[href$="/access"]').first().click();
+    await checkAccessibility(page, testInfo, 'access rules');
+    await page.locator('#principal').fill('alice');
+    await page.locator('#level').selectOption('read');
+    await page.locator('#principal').locator('xpath=ancestor::form').locator('button[type="submit"]').click();
+    await expect(page.locator('table.rules')).toContainText('alice');
+
+    const alice = await browser.newContext({ storageState: statePath('user'), locale: testInfo.project.use.locale ?? 'en-US', baseURL: BASE_URL });
+    const alicePage = await alice.newPage();
+    await alicePage.goto('/vault');
+    await alicePage.locator('.vault-nav a', { hasText: folder }).click();
+    await alicePage.locator('a', { hasText: title }).click();
+    await expect(alicePage.locator('a[href$="/edit"]')).toHaveCount(0);
+    await alicePage.locator('form[action$="/reveal"] button[type="submit"]').click();
+    await expect(alicePage.locator('#secrets-password')).toHaveValue('Shared-Secret-2!');
+    await checkAccessibility(alicePage, testInfo, 'shared item as reader');
+    await alice.close();
+  });
+
+  test('import a Bitwarden export with preview', async ({ page }, testInfo) => {
+    await page.goto('/vault');
+    await page.locator('a[href$="/import"]').click();
+    await checkAccessibility(page, testInfo, 'import form');
+    await page.locator('#format-bitwarden_json').check();
+    await page.locator('#file').setInputFiles('tests/Fixtures/Import/bitwarden.json');
+    await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();
+
+    await expect(page.locator('table.import-preview tbody tr')).toHaveCount(3);
+    await expect(page.locator('body')).not.toContainText('jump-pw');
+    await checkAccessibility(page, testInfo, 'import preview');
+    await page.locator('form[action$="/import/confirm"] button[type="submit"]').click();
+    await expect(page.locator('.flash-success')).toBeVisible();
+    // The export's folders became subfolders: Work/Servers holds the jump host.
+    await page.locator('main a', { hasText: /^Work$/ }).first().click();
+    await page.locator('main a', { hasText: /^Servers$/ }).first().click();
+    await expect(page.locator('main')).toContainText('Jump host');
+  });
+});

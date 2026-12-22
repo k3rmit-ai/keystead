@@ -15,7 +15,8 @@
         {% if error %}
             <p role="alert" class="error">{{ error|trans }}</p>
         {% endif %}
-        <form method="post">
+        {# Turbo would drop the 200 response with the recovery codes. #}
+        <form method="post" data-turbo="false">
             {% if needs_setup_code %}
             <p>
                 <label for="setup_code">{{ 'second_factor.setup_code'|trans }}</label>

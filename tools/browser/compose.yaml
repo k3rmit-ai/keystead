@@ -1,0 +1,19 @@
+# Browser tests (Playwright): the development stack in production mode, as
+# its own Compose project, so it never touches the development database.
+# Used by tools/browser/run.sh together with the repository's compose.yaml:
+#   docker compose -p keystead-browser -f compose.yaml -f tools/browser/compose.yaml ...
+# Test credentials only.
+services:
+  php:
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: browser-tests-only-not-a-secret
+      DATABASE_URL: "mysql://keystead:keystead@database:3306/keystead?charset=utf8mb4"
+      DEFAULT_URI: "http://127.0.0.1:8190"
+      KEYSTEAD_ROOT_KEY_FILE: /etc/keystead/root.key
+      KEYSTEAD_DEPLOYMENT: vm
+
+  nginx:
+    ports: !override
+      - "127.0.0.1:${KEYSTEAD_BROWSER_PORT:-8190}:80"

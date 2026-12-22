@@ -23,6 +23,7 @@
 /.php-cs-fixer.dist.php export-ignore
 /deptrac.yaml export-ignore
 /eslint.config.js export-ignore
+/playwright.config.ts export-ignore
 /package.json export-ignore
 /package-lock.json export-ignore
 /release-please-config.json export-ignore

@@ -62,6 +62,8 @@ final class UserAdministrationTest extends WebTestCase
         $crawler = $this->client->request('GET', '/settings/users/new');
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        // Turbo would drop the 200 response with the activation code.
+        self::assertSame('false', $crawler->filter('main form.item-form')->attr('data-turbo'));
 
         $crawler = $this->client->submit($crawler->selectButton('Create account')->form([
             'username' => 'Alice',

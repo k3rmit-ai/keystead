@@ -8,7 +8,8 @@
     <h1>{{ 'settings.users.new'|trans }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
     <p class="hint">{{ 'settings.users.new_hint'|trans }}</p>
-    <form method="post" class="item-form" autocomplete="off">
+    {# Turbo would drop the 200 response with the activation code. #}
+    <form method="post" class="item-form" autocomplete="off" data-turbo="false">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_new') }}">
         <p>
             <label for="username">{{ 'settings.users.username'|trans }}</label>

@@ -110,6 +110,7 @@ echo "built tampered (9.0.1, modified after signing)"
 # upgrade tests to 9.0.0 (= HEAD):
 #   legacy   8.0.0 = v0.1.0-alpha.4, the last release without a database
 #   from-0.4 8.4.0 = v0.4.0-alpha.1, the last release before 0.5
+#   from-0.5 8.5.0 = v0.5.0-alpha.1, the last release before 0.6
 build_tag() { # tag version name
   local tag="$1" version="$2" name="$3" dir
   dir="$(mktemp -d)"
@@ -132,3 +133,4 @@ build_tag() { # tag version name
 }
 build_tag v0.1.0-alpha.4 8.0.0 legacy
 build_tag v0.4.0-alpha.1 8.4.0 from-0.4
+build_tag v0.5.0-alpha.1 8.5.0 from-0.5

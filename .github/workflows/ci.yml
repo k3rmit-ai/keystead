@@ -54,6 +54,9 @@ jobs:
       - name: Module boundaries (Deptrac)
         run: vendor/bin/deptrac analyse --no-progress
 
+      - name: Security documents reference existing code, tests and ADRs
+        run: php tools/ci/check-security-docs.php
+
   tests:
     name: Tests (PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04

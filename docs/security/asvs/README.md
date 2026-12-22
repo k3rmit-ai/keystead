@@ -1,0 +1,73 @@
+# OWASP ASVS 5.0 assessment
+
+State: 0.5 (2026-12-22). Keystead's verification against the
+[OWASP Application Security Verification Standard 5.0.0](https://owasp.org/www-project-application-security-verification-standard/),
+with evidence for every requirement. The threat model is in
+[../threat-model.md](../threat-model.md).
+
+## Scope
+
+- **Level 2** for every chapter.
+- **Level 3** for authentication (V6), session management (V7),
+  self-contained tokens (V9), OAuth and OIDC (V10), cryptography (V11) and
+  secure coding and architecture including the supply chain (V15).
+- Level 3 requirements of the other chapters are listed as *Out of scope*.
+
+## Status values
+
+| Status | Meaning |
+|---|---|
+| Met | Implemented; the evidence names the code and, where possible, the test that proves it. |
+| Partial | Partly implemented; the cell says what is missing. |
+| Gap | Not implemented. |
+| N/A | Does not apply to Keystead; the cell says why (for example: no public API yet, no WebRTC, Keystead is an OIDC client, not a provider). |
+| Out of scope | Above the target level of the chapter. |
+
+Evidence references (`path`, `path::method`, ADR numbers) are checked in
+CI by `tools/ci/check-security-docs.php`: a renamed file or test breaks the
+build until the assessment is updated.
+
+## Summary
+
+| Chapter | Target | Met | Partial | Gap | N/A | Out of scope |
+|---|---|---|---|---|---|---|
+| [V1 Encoding and Sanitization](V01-encoding-and-sanitization.md) | L2 | 17 | 0 | 0 | 10 | 3 |
+| [V2 Validation and Business Logic](V02-validation-and-business-logic.md) | L2 | 8 | 3 | 0 | 0 | 2 |
+| [V3 Web Frontend Security](V03-web-frontend-security.md) | L2 | 14 | 2 | 1 | 2 | 12 |
+| [V4 API and Web Service](V04-api-and-web-service.md) | L2 | 3 | 1 | 0 | 6 | 6 |
+| [V5 File Handling](V05-file-handling.md) | L2 | 7 | 1 | 0 | 1 | 4 |
+| [V6 Authentication](V06-authentication.md) | L3 | 28 | 6 | 5 | 8 | 0 |
+| [V7 Session Management](V07-session-management.md) | L3 | 13 | 4 | 2 | 0 | 0 |
+| [V8 Authorization](V08-authorization.md) | L2 | 6 | 1 | 0 | 0 | 6 |
+| [V9 Self-contained Tokens](V09-self-contained-tokens.md) | L3 | 6 | 0 | 0 | 1 | 0 |
+| [V10 OAuth and OIDC](V10-oauth-and-oidc.md) | L3 | 9 | 0 | 0 | 27 | 0 |
+| [V11 Cryptography](V11-cryptography.md) | L3 | 15 | 5 | 2 | 2 | 0 |
+| [V12 Secure Communication](V12-secure-communication.md) | L2 | 5 | 3 | 0 | 1 | 3 |
+| [V13 Configuration](V13-configuration.md) | L2 | 5 | 8 | 0 | 0 | 8 |
+| [V14 Data Protection](V14-data-protection.md) | L2 | 5 | 4 | 0 | 0 | 4 |
+| [V15 Secure Coding and Architecture](V15-secure-coding-and-architecture.md) | L3 | 13 | 6 | 2 | 0 | 0 |
+| [V16 Security Logging and Error Handling](V16-security-logging-and-error-handling.md) | L2 | 8 | 7 | 1 | 0 | 1 |
+| [V17 WebRTC](V17-webrtc.md) | L2 | 0 | 0 | 0 | 7 | 5 |
+| **Total (345)** | | **162** | **51** | **13** | **65** | **54** |
+
+Of the 226 applicable requirements in scope, 162 (72 %) are met, 51 partly
+met and 13 not met. Most partial items are missing documents (policies,
+inventories, matrices) rather than missing controls; the controls missing
+in code are listed in the remediation plan.
+
+## Method
+
+Four reviewers assessed the chapters against the code, configuration,
+tests and ADRs of the 0.5 development state; two independent security
+reviews covered tenant isolation, access control and cryptography, and
+authentication, the updater and the web layer. Their findings and the
+gaps here are tracked together in the [remediation plan](remediation.md).
+An external security review and the WCAG 2.1 AA acceptance follow in
+phase 2.
+
+## Licence of the requirement texts
+
+The requirement texts are taken from the OWASP Application Security
+Verification Standard 5.0.0 (© OWASP Foundation), licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); they are
+reproduced unchanged. The assessment columns are Keystead's.

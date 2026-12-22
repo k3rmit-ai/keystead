@@ -35,6 +35,26 @@ builds need no Node.js. CI fails if `assets/build/` does not match the
 sources. Third-party modules come through the import map (`importmap.php`,
 `assets/vendor/`); do not load scripts from CDNs.
 
+## Browser tests (Playwright)
+
+`tools/browser/run.sh` starts a fresh production-mode stack as its own
+Compose project on http://127.0.0.1:8190 (your development stack and its
+database stay untouched), seeds it through `keystead:setup` and
+`keystead:account:create`, and runs `tests/browser/*.spec.ts` in German and
+English. The tests go through the real forms, including setting up two-step
+verification, and run axe on every page they visit: critical accessibility
+violations fail the test, serious ones are printed as `[a11y serious]`.
+
+```sh
+npm ci
+npx playwright install chromium   # once
+tools/browser/run.sh              # KEEP=1 leaves the stack running
+```
+
+Forms whose successful POST answers with 200 (a page showing a code once,
+for example) need `data-turbo="false"`: Turbo ignores such responses, which
+the PHPUnit tests cannot notice but these tests do.
+
 ## Root key in development
 
 Tests create a throwaway root key per run. To create tenants in the

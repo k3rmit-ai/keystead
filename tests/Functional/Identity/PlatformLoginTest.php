@@ -52,6 +52,7 @@ final class PlatformLoginTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/platform/account/second-factor');
         $secret = str_replace(' ', '', $crawler->filter('code.secret')->text());
+        self::assertSame('false', $crawler->filter('main form')->attr('data-turbo'), 'Turbo would drop the 200 response with the recovery codes');
         $this->client->submitForm('Turn on', ['_code' => AccountFixtures::code($secret)]);
         self::assertSelectorCount(10, 'ol.recovery-codes li');
 

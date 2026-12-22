@@ -4,7 +4,8 @@
 {% block body_class %}settings{% endblock %}
 
 {% macro action(user, name, label, step_up_needed, extra = '', class = 'secondary') %}
-    <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="item-form">
+    {# Turbo would drop the 200 response with a new code (password, second factor, role). #}
+    <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="item-form" data-turbo="false">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
         <input type="hidden" name="action" value="{{ name }}">
         {{ extra }}

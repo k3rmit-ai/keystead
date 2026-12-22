@@ -106,20 +106,29 @@ cp "$out/good/"* "$out/tampered/"
 printf '\x00' | dd of="$out/tampered/keystead-9.0.1.tar.gz" bs=1 seek=4096 conv=notrunc status=none
 echo "built tampered (9.0.1, modified after signing)"
 
-# v0.1.0-alpha.4 (the last release without a database), rebuilt from its tag
-# as 8.0.0 with the same test key, for the upgrade test to 9.0.0.
-legacy="$(mktemp -d)"
-git clone -q "$repo" "$legacy"
-cd "$legacy"
-git checkout -q v0.1.0-alpha.4
-git config user.email "e2e@keystead.invalid"
-git config user.name "Keystead E2E"
-sed -i "s|public const string ACTIVE = '[^']*';|public const string ACTIVE = '$test_key';|" src/Update/Verification/TrustedKeys.php
-grep -qF "$test_key" src/Update/Verification/TrustedKeys.php
-git commit -qam "e2e: trust the test key"
-composer install --no-interaction --no-progress -q
-tools/release/build-package.sh 8.0.0 >/dev/null 2>&1
-(cd build && minisign -S -W -s "$keys/test.sec" -m SHA256SUMS -t "keystead v8.0.0 SHA256SUMS" >/dev/null)
-mkdir -p "$out/legacy"
-cp build/keystead-8.0.0.tar.gz build/SHA256SUMS build/SHA256SUMS.minisig build/release-manifest.json "$out/legacy/"
-echo "built legacy (8.0.0 = v0.1.0-alpha.4)"
+# Earlier releases rebuilt from their tags with the same test key, for the
+# upgrade tests to 9.0.0 (= HEAD):
+#   legacy   8.0.0 = v0.1.0-alpha.4, the last release without a database
+#   from-0.4 8.4.0 = v0.4.0-alpha.1, the last release before 0.5
+build_tag() { # tag version name
+  local tag="$1" version="$2" name="$3" dir
+  dir="$(mktemp -d)"
+  git clone -q "$repo" "$dir"
+  (
+    cd "$dir"
+    git checkout -q "$tag"
+    git config user.email "e2e@keystead.invalid"
+    git config user.name "Keystead E2E"
+    sed -i "s|public const string ACTIVE = '[^']*';|public const string ACTIVE = '$test_key';|" src/Update/Verification/TrustedKeys.php
+    grep -qF "$test_key" src/Update/Verification/TrustedKeys.php
+    git commit -qam "e2e: trust the test key"
+    composer install --no-interaction --no-progress -q
+    tools/release/build-package.sh "$version" >/dev/null 2>&1
+    (cd build && minisign -S -W -s "$keys/test.sec" -m SHA256SUMS -t "keystead v$version SHA256SUMS" >/dev/null)
+    mkdir -p "$out/$name"
+    cp "build/keystead-$version.tar.gz" build/SHA256SUMS build/SHA256SUMS.minisig build/release-manifest.json "$out/$name/"
+  )
+  echo "built $name ($version = $tag)"
+}
+build_tag v0.1.0-alpha.4 8.0.0 legacy
+build_tag v0.4.0-alpha.1 8.4.0 from-0.4

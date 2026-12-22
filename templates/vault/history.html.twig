@@ -14,6 +14,13 @@
                 <h2>{{ 'vault.history.version'|trans({version: version.version}) }}{% if version.version == item.currentVersion %} <span class="badge">{{ 'vault.history.current'|trans }}</span>{% endif %}</h2>
                 <p class="muted">{{ version.createdAt|date('Y-m-d H:i') }} · {{ authors[version.authorId] }}</p>
                 {% include 'vault/_reveal_form.html.twig' with {frame_id: 'secrets-v' ~ version.version, version: version.version} %}
+                {% if may_write and version.version != item.currentVersion %}
+                    <form method="post" action="{{ path('vault_item_restore', {id: item.id, version: version.version}) }}" data-turbo-confirm="{{ 'vault.history.restore_confirm'|trans({version: version.version}) }}">
+                        {{ ui.csrf('vault_item') }}
+                        <input type="hidden" name="current" value="{{ item.currentVersion }}">
+                        <button type="submit" class="secondary">{{ 'vault.history.restore'|trans({version: version.version}) }}</button>
+                    </form>
+                {% endif %}
             </li>
         {% endfor %}
     </ol>

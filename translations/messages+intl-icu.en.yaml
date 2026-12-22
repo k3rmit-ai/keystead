@@ -256,6 +256,7 @@ vault:
   cancel: Cancel
   nav:
     label: Folders
+    folders: Folders
     shared: Shared folders
     no_shared: No shared folders yet.
     others: Personal folders of users
@@ -359,6 +360,12 @@ vault:
     label: Label
     value: Value
     masked: Hide the value until shown
+  favorite:
+    title: Favourites
+    add: Add to favourites
+    remove: Remove from favourites
+  recent:
+    title: Recently used
   totp:
     hint: The secret from the site's two-factor setup (Base32) or the otpauth:// link of its QR code.
     expires: "Valid for another %s seconds."
@@ -377,6 +384,9 @@ vault:
     copied: Copied. The clipboard is cleared after 30 seconds.
     none: This version has no secret fields.
   history:
+    restore: "Restore version {version}"
+    restore_confirm: "Make version {version} the current version again? The current version stays in the history."
+    restored: The earlier version is the current version again.
     title: History
     heading: "History of {title}"
     intro: Every saved change is kept as a version. Restoring a version will follow in a later release.

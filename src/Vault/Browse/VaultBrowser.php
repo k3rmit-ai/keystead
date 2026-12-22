@@ -13,6 +13,7 @@ use Keystead\Vault\Acl\EffectivePermissions;
 use Keystead\Vault\Acl\PermissionMap;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\Item;
+use Keystead\Vault\ItemMarks;
 use Keystead\Vault\Vault;
 
 /**
@@ -36,7 +37,21 @@ final readonly class VaultBrowser
         private AccessControlService $access,
         private AclPaths $paths,
         private EffectivePermissions $permissions,
+        private ItemMarks $marks,
     ) {
+    }
+
+    /**
+     * The user's favourites and recently revealed items that the user may
+     * still read (marks outlive access changes; access decides here).
+     *
+     * @return array{favorites: list<Item>, recent: list<Item>}
+     */
+    public function marked(TenantUser $user, ?PermissionMap $map = null): array
+    {
+        $map ??= $this->permissions->for($user);
+
+        return ['favorites' => $this->readableItems($this->marks->favorites($user), $map), 'recent' => $this->readableItems($this->marks->recent($user), $map)];
     }
 
     /**
@@ -61,6 +76,32 @@ final readonly class VaultBrowser
         }
 
         return new Roots($personal, $shared, $others);
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return list<Item> the readable ones, in the order of $ids
+     */
+    private function readableItems(array $ids, PermissionMap $map): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+        $found = [];
+        foreach ($this->entityManager->getRepository(Item::class)->findBy(['id' => $ids]) as $item) {
+            if ($map->item($item->id(), $item->folder()->id())->atLeast(Permission::Read)) {
+                $found[$item->id()] = $item;
+            }
+        }
+        $ordered = [];
+        foreach ($ids as $id) {
+            if (isset($found[$id])) {
+                $ordered[] = $found[$id];
+            }
+        }
+
+        return $ordered;
     }
 
     /**

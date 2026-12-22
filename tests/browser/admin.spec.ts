@@ -1,9 +1,10 @@
 // Tenant administration and platform administration.
 import { expect, test } from '@playwright/test';
-import { BASE_URL, checkAccessibility, confirmIfAsked, expectLanguage, language, statePath } from './support';
+import { BASE_URL, checkAccessibility, confirmIfAsked, expectLanguage, keepSession, language, statePath } from './support';
 
 test.describe('tenant administration', () => {
   test.use({ storageState: statePath('admin') });
+  keepSession('admin');
 
   test('create a user who activates the account and signs in', async ({ page, browser }, testInfo) => {
     const username = `new${testInfo.project.name}${Date.now().toString(36)}`;
@@ -49,6 +50,7 @@ test.describe('tenant administration', () => {
 
 test.describe('platform administration', () => {
   test.use({ storageState: statePath('platform') });
+  keepSession('platform');
 
   test('tenants, a new tenant, audit log and updates', async ({ page }, testInfo) => {
     const prefix = `T${testInfo.project.name.toUpperCase()}${Date.now().toString(36).toUpperCase().slice(-6)}`;

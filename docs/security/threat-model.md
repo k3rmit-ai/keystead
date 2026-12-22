@@ -88,7 +88,7 @@ runs as a separate operating-system user (ADR 0006).
 
 | Threat | Mitigation | Verified by |
 |---|---|---|
-| Sign-in floods, AD account lockout | rate limits per address and account, below typical AD thresholds | ADR 0016, 0024 |
+| Sign-in floods, AD account lockout | rate limits per address and account; every directory password check limited per tenant and name from any address (5 failures in 15 minutes), also for names without a Keystead account | ADR 0016, 0024, `tests/Functional/Directory/DirectorySignInTest.php` |
 | Expensive requests | rate limits for search, directory administration, imports, release checks, audit exports and chain checks; size caps | `config/packages/rate_limiter.yaml` |
 | Mass offboarding by a broken directory | synchronisation halts on too many departures or an empty directory | ADR 0025 |
 
@@ -96,10 +96,12 @@ runs as a separate operating-system user (ADR 0006).
 
 | Threat | Mitigation | Verified by |
 |---|---|---|
-| Role escalation | roles changed only by tenant administrators, never above their own; last administrator protected | ADR 0023 |
+| Role escalation | roles changed only by tenant administrators (who may appoint further administrators, each change audited and behind a step-up code); administrators cannot change themselves; the last emergency administrator is protected | ADR 0023 |
 | Platform admin reading tenant secrets | separate firewall and accounts; administrator visibility only on the command line; platform admins create a tenant administrator only while none is active | ADR 0009, 0028 |
 | Repointing a directory to impersonate users | directory and Entra connections only on the command line | ADR 0024, 0026 |
 | Supply chain | pinned actions, composer/npm audit, Semgrep, CodeQL, SBOM; signing job isolated, approval-gated | `.github/workflows`, [signing](../ops/signing.md) |
+| Web server user to deploy user (VM) | the deploy user never reads files the web server user can write in an executable or unserializable form: own cache directory (`shared/deploy-cache`, 0700), maintenance flag replaced atomically, bypass token only for the health check | ADR 0006, `src/Shared/Cache/CacheDirectory.php`, `tests/Functional/Update/MaintenanceModeTest.php` |
+| Losing access through group deletion | deleting or unmapping a group removes its rules and shares, refused while it is the only reader or top-level manager | ADR 0025, `tests/Integration/Vault/VaultTest.php` |
 
 ## Accepted risks
 

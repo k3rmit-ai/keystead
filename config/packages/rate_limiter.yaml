@@ -61,7 +61,7 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '1 hour'
-        # Audit chain checks per tenant (each reads the whole chain).
+        # Audit chain checks per tenant, and for the platform chain (each reads the whole chain).
         keystead_audit_verify:
             policy: sliding_window
             limit: 3

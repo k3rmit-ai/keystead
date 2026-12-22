@@ -1,10 +1,11 @@
 // The vault as a tenant user and administrator: create, reveal, search,
 // share with another user, import.
 import { expect, test } from '@playwright/test';
-import { BASE_URL, checkAccessibility, expectLanguage, language, statePath, unique } from './support';
+import { BASE_URL, checkAccessibility, expectLanguage, keepSession, language, statePath, unique } from './support';
 
 test.describe('as tenant administrator', () => {
   test.use({ storageState: statePath('admin') });
+  keepSession('admin');
 
   test('create a login, reveal it and find it', async ({ page }, testInfo) => {
     const title = unique(testInfo, 'Mail server');

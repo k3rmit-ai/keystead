@@ -1,0 +1,11 @@
+# Security notifications (ADR 0033). MAILER_DSN null://null sends nothing;
+# set an SMTP DSN (smtp://user:pass@host:587) to send. Mails are queued and
+# sent by the worker.
+framework:
+    mailer:
+        dsn: '%env(MAILER_DSN)%'
+        envelope:
+            sender: '%env(KEYSTEAD_MAIL_FROM)%'
+        headers:
+            From: 'Keystead <%env(KEYSTEAD_MAIL_FROM)%>'
+            Auto-Submitted: auto-generated

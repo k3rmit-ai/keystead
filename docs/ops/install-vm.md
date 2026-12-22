@@ -227,6 +227,8 @@ Settings go into `/srv/keystead/shared/config/.env.local` (owned by
 | `KEYSTEAD_HEALTH_URL` | empty | e.g. `https://keystead.example.com/health`; checked after each switch |
 | `KEYSTEAD_ATTACHMENT_MAX_BYTES` | `10485760` | largest attachment in bytes; above 10 MiB also raise `upload_max_filesize`/`post_max_size`, the web server body size and MySQL/MariaDB `max_allowed_packet` (contents are stored base64-encoded, about 4/3 of the size) |
 | `KEYSTEAD_ATTACHMENT_QUOTA_BYTES` | `1073741824` | attachment storage per tenant in bytes |
+| `MAILER_DSN` | `null://null` | SMTP server for security notifications, see [mail.md](mail.md) |
+| `KEYSTEAD_MAIL_FROM` | `keystead@localhost` | sender of notifications |
 | `KEYSTEAD_UPDATE_REPOSITORY` | `k3rmit-ai/keystead` | for forks |
 | `KEYSTEAD_UPDATE_TOKEN` | empty | GitHub token for private forks or higher API limits |
 

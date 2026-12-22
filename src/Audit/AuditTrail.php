@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Keystead\Tenancy\Context\TenantContext;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Uid\Uuid;
 
@@ -30,6 +31,7 @@ final readonly class AuditTrail
         private TenantContext $context,
         private ClockInterface $clock,
         private RequestStack $requests,
+        private EventDispatcherInterface $events,
     ) {
     }
 
@@ -70,7 +72,7 @@ final readonly class AuditTrail
         $occurredAt = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
         $ip = $this->requests->getMainRequest()?->getClientIp();
 
-        return $this->connection->transactional(function () use ($chain, $tenantId, $action, $actor, $encodedContext, $subjectType, $subjectId, $occurredAt, $ip): AuditRecord {
+        $record = $this->connection->transactional(function () use ($chain, $tenantId, $action, $actor, $encodedContext, $subjectType, $subjectId, $occurredAt, $ip): AuditRecord {
             [$sequence, $previous] = $this->lockHead($chain, $tenantId);
 
             $record = new AuditRecord(
@@ -113,6 +115,9 @@ final readonly class AuditTrail
 
             return $record;
         });
+        $this->events->dispatch(new AuditRecorded($record, $tenantId, $context));
+
+        return $record;
     }
 
     /**

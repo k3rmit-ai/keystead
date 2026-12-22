@@ -509,6 +509,10 @@ settings:
     more: Only the first 500 users are shown. Narrow the search.
     username: User name
     display_name: Display name
+    email: E-mail address
+    email_hint: Optional. Security notices (password or two-step changes, lockouts) are sent here.
+    email_change_hint: The current and the new address are told about the change. Leave empty to remove it.
+    change_email: Change e-mail address
     role: Role
     state: State
     last_login: Last sign-in
@@ -548,6 +552,7 @@ settings:
     code_hint_role: The new role needs two-step verification. The code is valid for 24 hours and shown only now; the person sets up two-step verification with it at the next sign-in.
     code_done: Done
     done:
+      email: The e-mail address was changed.
       disable: The account was disabled; its sessions have ended.
       enable: The account was enabled.
       unlock: The account was unlocked.
@@ -565,6 +570,7 @@ settings:
       directory_account: Directory accounts have no Keystead password.
       exists: An account with this user name already exists.
       gone: The account no longer exists.
+      email: Enter a valid e-mail address or leave the field empty.
   directory:
     title: Directory
     none: This tenant has no directory connection.
@@ -799,3 +805,30 @@ import:
   expires: "The preview stays valid for {minutes} minutes."
   cancelled: The import was discarded.
   done: "{items, plural, one {# entry} other {# entries}} imported{folders, plural, =0 {} one {, # folder created} other {, # folders created}}."
+mail:
+  subject:
+    password_changed: Your password was changed
+    password_reset: Your password was reset
+    second_factor_enabled: Two-step verification was set up
+    second_factor_reset: Your two-step verification was reset
+    locked: Your account was locked
+    signed_in_after_failures: Sign-in after failed attempts
+    role_changed: Your role was changed
+    email_changed: Your e-mail address was changed
+    admin_visibility_changed: Administrator visibility was changed
+  body:
+    password_changed: "The password of your Keystead account was changed by {actor}."
+    password_reset: "{actor} reset the password of your Keystead account. You choose a new one with the activation code you receive from your administrator."
+    second_factor_enabled: Two-step verification was set up for your Keystead account.
+    second_factor_reset: "{actor} reset the two-step verification of your Keystead account. You set it up again at your next sign-in."
+    locked: "Your Keystead account was locked after repeated failed sign-ins (until {until}). Someone may be trying to guess your password."
+    signed_in_after_failures: "Your Keystead account was signed in to after {count} failed attempts."
+    role_changed: "{actor} changed the role of your Keystead account from {from} to {to}."
+    email_changed: "{actor} changed the e-mail address of your Keystead account. Notifications now go to the new address."
+    admin_visibility_changed: "The administrator visibility of your Keystead tenant was changed from {from} to {to}. With \"allow\" the tenant administrators can read all entries, including personal ones."
+  common:
+    account: "Account: {account}"
+    time: "Time (UTC): {time}"
+    address: "From address: {ip}"
+    advice: If this was not you or you did not expect it, contact your Keystead administrator right away.
+    footer: This is an automatic message from Keystead. Please do not reply.

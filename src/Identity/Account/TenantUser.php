@@ -190,6 +190,29 @@ class TenantUser extends Account implements TenantOwned
         return $this->email;
     }
 
+    /**
+     * Sets the e-mail address of a local account (security notifications,
+     * ADR 0033); directory accounts take theirs from the directory.
+     *
+     * @return bool whether the address changed
+     *
+     * @throws \InvalidArgumentException for an invalid address or a directory account
+     */
+    public function changeEmail(?string $email): bool
+    {
+        if (!$this->isLocal()) {
+            throw new \InvalidArgumentException('Directory accounts take their e-mail address from the directory.');
+        }
+        $new = null === $email || '' === trim($email) ? null : self::emailOf($email);
+        if (null !== $email && '' !== trim($email) && null === $new) {
+            throw new \InvalidArgumentException('Invalid e-mail address.');
+        }
+        $changed = $new !== $this->email;
+        $this->email = $new;
+
+        return $changed;
+    }
+
     public function tenantId(): TenantId
     {
         return TenantId::fromString($this->tenantId);

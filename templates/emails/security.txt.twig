@@ -1,0 +1,20 @@
+{# Security notification (ADR 0033): plain text, German and English, never secrets. #}
+{% for locale in ['de', 'en'] %}
+{{ ('mail.body.' ~ kind)|trans(parameters, 'messages', locale) }}
+
+{{ 'mail.common.account'|trans({account: parameters.account}, 'messages', locale) }}
+{{ 'mail.common.time'|trans({time: time}, 'messages', locale) }}
+{% if ip %}{{ 'mail.common.address'|trans({ip: ip}, 'messages', locale) }}
+{% endif %}
+
+{{ 'mail.common.advice'|trans({}, 'messages', locale) }}
+{% if not loop.last %}
+
+------------------------------------------------------------
+
+{% endif %}
+{% endfor %}
+
+-- 
+{{ 'mail.common.footer'|trans({}, 'messages', 'de') }}
+{{ 'mail.common.footer'|trans({}, 'messages', 'en') }}

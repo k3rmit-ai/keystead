@@ -509,6 +509,10 @@ settings:
     more: Es werden nur die ersten 500 Benutzer angezeigt. Bitte die Suche eingrenzen.
     username: Benutzername
     display_name: Anzeigename
+    email: E-Mail-Adresse
+    email_hint: Optional. Sicherheitshinweise (Passwort- oder Zwei-Faktor-Änderungen, Sperren) gehen an diese Adresse.
+    email_change_hint: Die bisherige und die neue Adresse erfahren von der Änderung. Leer lassen, um sie zu entfernen.
+    change_email: E-Mail-Adresse ändern
     role: Rolle
     state: Status
     last_login: Letzte Anmeldung
@@ -548,6 +552,7 @@ settings:
     code_hint_role: Die neue Rolle braucht die zweistufige Anmeldung. Der Code ist 24 Stunden gültig und nur jetzt sichtbar; damit richtet die Person die zweistufige Anmeldung bei der nächsten Anmeldung ein.
     code_done: Fertig
     done:
+      email: Die E-Mail-Adresse wurde geändert.
       disable: Das Konto wurde deaktiviert; seine Sitzungen sind beendet.
       enable: Das Konto wurde aktiviert.
       unlock: Das Konto wurde entsperrt.
@@ -565,6 +570,7 @@ settings:
       directory_account: Verzeichniskonten haben kein Keystead-Passwort.
       exists: Ein Konto mit diesem Benutzernamen gibt es schon.
       gone: Das Konto gibt es nicht mehr.
+      email: Geben Sie eine gültige E-Mail-Adresse ein oder lassen Sie das Feld leer.
   directory:
     title: Verzeichnis
     none: Dieser Mandant hat keine Verzeichnisverbindung.
@@ -799,3 +805,30 @@ import:
   expires: "Die Vorschau bleibt {minutes} Minuten gültig."
   cancelled: Der Import wurde verworfen.
   done: "{items, plural, one {# Eintrag} other {# Einträge}} importiert{folders, plural, =0 {} one {, # Ordner angelegt} other {, # Ordner angelegt}}."
+mail:
+  subject:
+    password_changed: Ihr Passwort wurde geändert
+    password_reset: Ihr Passwort wurde zurückgesetzt
+    second_factor_enabled: Die Zwei-Faktor-Anmeldung wurde eingerichtet
+    second_factor_reset: Ihre Zwei-Faktor-Anmeldung wurde zurückgesetzt
+    locked: Ihr Konto wurde gesperrt
+    signed_in_after_failures: Anmeldung nach Fehlversuchen
+    role_changed: Ihre Rolle wurde geändert
+    email_changed: Ihre E-Mail-Adresse wurde geändert
+    admin_visibility_changed: Die Administrator-Sicht wurde geändert
+  body:
+    password_changed: "Das Passwort Ihres Keystead-Kontos wurde von {actor} geändert."
+    password_reset: "{actor} hat das Passwort Ihres Keystead-Kontos zurückgesetzt. Ein neues wählen Sie mit dem Aktivierungscode, den Sie von Ihrer Administration erhalten."
+    second_factor_enabled: Für Ihr Keystead-Konto wurde die Zwei-Faktor-Anmeldung eingerichtet.
+    second_factor_reset: "{actor} hat die Zwei-Faktor-Anmeldung Ihres Keystead-Kontos zurückgesetzt. Bei der nächsten Anmeldung richten Sie sie neu ein."
+    locked: "Ihr Keystead-Konto wurde nach wiederholten Fehlversuchen gesperrt (bis {until}). Möglicherweise versucht jemand, Ihr Passwort zu erraten."
+    signed_in_after_failures: "Bei Ihrem Keystead-Konto hat sich jemand nach {count} Fehlversuchen angemeldet."
+    role_changed: "{actor} hat die Rolle Ihres Keystead-Kontos von {from} auf {to} geändert."
+    email_changed: "{actor} hat die E-Mail-Adresse Ihres Keystead-Kontos geändert. Benachrichtigungen gehen jetzt an die neue Adresse."
+    admin_visibility_changed: "Die Administrator-Sicht Ihres Keystead-Mandanten wurde von {from} auf {to} geändert. Bei „allow“ können die Mandanten-Admins alle Einträge lesen, auch persönliche."
+  common:
+    account: "Konto: {account}"
+    time: "Zeit (UTC): {time}"
+    address: "Von Adresse: {ip}"
+    advice: Wenn Sie das nicht waren oder es nicht erwartet haben, wenden Sie sich sofort an Ihre Keystead-Administration.
+    footer: Dies ist eine automatische Nachricht von Keystead. Bitte nicht antworten.

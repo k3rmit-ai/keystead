@@ -214,6 +214,44 @@ final class TenantLoginTest extends WebTestCase
         self::assertSelectorNotExists('form.logout');
     }
 
+    public function testTheOwnerIsToldAboutSignInsAfterFailuresAndLocks(): void
+    {
+        $user = $this->fixtures->user($this->tenant);
+        self::getContainer()->get(TenantContext::class)->runAs($this->tenant->id(), static function () use ($user): void {
+            $em = self::getContainer()->get(EntityManagerInterface::class);
+            $managed = $em->find(TenantUser::class, $user->id());
+            self::assertNotNull($managed);
+            $managed->changeEmail('jdoe@example.test');
+            $em->flush();
+        });
+        for ($i = 0; $i < 2; ++$i) {
+            $this->client->setServerParameter('REMOTE_ADDR', self::address());
+            $this->login($this->tenant->prefix()->value.'\\jdoe', 'wrong password '.$i);
+        }
+        self::assertQueuedEmailCount(0, message: 'failures alone send nothing');
+        $this->client->setServerParameter('REMOTE_ADDR', self::address());
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        self::assertQueuedEmailCount(1);
+        $mail = self::getMailerMessage();
+        self::assertNotNull($mail);
+        self::assertEmailHeaderSame($mail, 'Subject', 'Keystead: Anmeldung nach Fehlversuchen / Sign-in after failed attempts');
+        self::assertEmailTextBodyContains($mail, 'after 2 failed attempts');
+        self::assertEmailTextBodyNotContains($mail, AccountFixtures::PASSWORD);
+
+        // A clean sign-in sends nothing.
+        $this->client->restart();
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        self::assertQueuedEmailCount(0);
+
+        // The lock after ten failures is announced.
+        for ($i = 0; $i < 10; ++$i) {
+            $this->client->setServerParameter('REMOTE_ADDR', self::address());
+            $this->login($this->tenant->prefix()->value.'\\jdoe', 'wrong again '.$i);
+        }
+        $subjects = array_map(static fn ($m): string => $m instanceof \Symfony\Component\Mime\Email ? (string) $m->getSubject() : '', self::getMailerMessages());
+        self::assertContains('Keystead: Ihr Konto wurde gesperrt / Your account was locked', $subjects);
+    }
+
     public function testAccountIsLockedAfterTenFailures(): void
     {
         $this->fixtures->user($this->tenant);

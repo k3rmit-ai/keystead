@@ -176,9 +176,11 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         $account = $this->authenticated;
         if (null !== $account) {
             $this->entityManager->wrapInTransaction(function () use ($account): void {
+                // Failures since the last success: the owner is told (ADR 0033).
+                $failedBefore = $account->failedLogins();
                 $account->registerSuccess($this->clock->now());
                 $this->entityManager->flush();
-                $this->audit('login.succeeded', $account, ['method' => $this->method]);
+                $this->audit('login.succeeded', $account, ['method' => $this->method] + (0 === $failedBefore ? [] : ['failed_before' => $failedBefore]));
             });
         }
         $request->getSession()->remove($this->pendingKey());

@@ -36,3 +36,4 @@ that supersedes the old one.
 | [0028](0028-platform-administration.md) | Platform administration in the browser | Accepted |
 | [0029](0029-web-updates.md) | Updates requested in the browser | Accepted |
 | [0030](0030-tenant-administration-overview-and-audit-log.md) | Tenant administration overview and audit log | Accepted |
+| [0031](0031-item-templates-custom-fields-totp.md) | Item templates, custom fields and TOTP codes | Accepted |

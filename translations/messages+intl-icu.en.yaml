@@ -263,6 +263,15 @@ vault:
   type:
     login: Login
     note: Note
+    card: Payment card
+    bank: Bank account
+    ssh_key: SSH key
+    api_key: API key
+    server: Server
+    database: Database
+    wifi: Wi-Fi
+    license: Software licence
+    identity: Identity
   folder:
     personal: My items
     personal_of: "Personal items of {name}"
@@ -281,12 +290,16 @@ vault:
     title: Title
     username: User name
     url: URL
+    address: Address (URL, for example ssh://host)
+    key_id: Key ID or client ID
     tags: Tags
     tags_hint: Separate tags with commas.
     notes_hint: Stored encrypted, like the password.
     updated: Last changed
     new_login: New login
     new_note: New note
+    new_other: More types
+    new_typed: "New item: {type}"
     edit: Edit
     edit_title: "Edit {title}"
     save: Save
@@ -306,10 +319,51 @@ vault:
       tags: Up to 20 tags of up to 50 characters each.
       secret: This field holds at most 64 KiB of text.
       changed: Someone changed this item in the meantime. Reload it and make your change again.
+      totp: "Enter the secret shown when setting up the authenticator (Base32), or an otpauth://totp/ link. Counter-based (HOTP) codes are not supported."
+      custom: "Each custom field needs a label of up to 64 characters; its value holds at most 64 KiB of text."
+      custom_count: "At most 20 custom fields, and all fields of an item together at most 50."
   field:
     password: Password
     notes: Notes
     content: Content
+    totp: One-time code (TOTP)
+    cardholder: Cardholder
+    number: Card number
+    expiry: Valid until
+    cvc: Security code
+    pin: PIN
+    account_holder: Account holder
+    iban: IBAN
+    bic: BIC
+    private_key: Private key
+    public_key: Public key
+    passphrase: Passphrase
+    api_key: API key
+    host: Host
+    port: Port
+    database: Database
+    ssid: Network name (SSID)
+    security: Security
+    licensee: Licensed to
+    email: E-mail
+    license_key: Licence key
+    full_name: Name
+    phone: Phone
+    address: Address
+    birth_date: Date of birth
+    id_number: ID number
+  custom:
+    title: Custom fields
+    hint: "Up to {max} fields with your own label. Labels and values are stored encrypted."
+    field: "Custom field {number}"
+    label: Label
+    value: Value
+    masked: Hide the value until shown
+  totp:
+    hint: The secret from the site's two-factor setup (Base32) or the otpauth:// link of its QR code.
+    expires: "Valid for another %s seconds."
+    needs_script: The current code needs JavaScript.
+    seed: Show the secret
   secret:
     title: Secrets
     hidden: Hidden. Showing them is recorded in the audit log.

@@ -329,7 +329,7 @@ final class VaultUiTest extends WebTestCase
         self::assertSame(2, $this->currentVersion('Switch'));
     }
 
-    public function testEditingKeepsSecretFieldsTheFormDoesNotShow(): void
+    public function testFieldsOfEarlierImportsBecomeCustomFields(): void
     {
         $alice = $this->fixtures->user($this->tenant, 'alice');
         $this->signIn($alice);
@@ -345,15 +345,88 @@ final class VaultUiTest extends WebTestCase
             self::getContainer()->get(\Keystead\Vault\Vault::class)->saveSecrets($item, new \Keystead\Vault\Domain\SecretFields(['password' => self::SECRET, 'totp_seed' => 'JBSWY3DPEHPK3PXP']), $user);
         });
 
+        // Shown as a custom field labelled with its stored name.
+        $crawler = $this->client->request('GET', $itemUrl);
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame('totp_seed', $crawler->filter('label[for="secrets-custom-1"]')->text());
+        self::assertSame('JBSWY3DPEHPK3PXP', $crawler->filter('#secrets-custom-1')->attr('value'));
+
         $crawler = $this->client->request('GET', $itemUrl.'/edit');
-        $this->client->submit($crawler->selectButton('Save')->form(), ['password' => 'changed in the form']);
+        $form = $crawler->selectButton('Save')->form();
+        self::assertSame('totp_seed', $form->getValues()['custom[0][label]'] ?? null);
+        $this->client->submit($form, ['password' => 'changed in the form', 'custom[0][label]' => 'Old seed']);
         self::assertResponseStatusCodeSame(303);
         self::assertSame(3, $this->currentVersion('With extra field'));
 
         $crawler = $this->client->request('GET', $itemUrl);
         $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
         self::assertSame('changed in the form', $crawler->filter('#secrets-password')->attr('value'));
-        self::assertSame('JBSWY3DPEHPK3PXP', $crawler->filter('#secrets-totp_seed')->attr('value'), 'fields outside the form are kept');
+        self::assertSame('Old seed', $crawler->filter('label[for="secrets-custom-1"]')->text());
+        self::assertSame('JBSWY3DPEHPK3PXP', $crawler->filter('#secrets-custom-1')->attr('value'), 'the value is kept, now as a regular custom field');
+        self::assertSame(['custom_1', 'custom_fields', 'password'], $this->fieldNames('With extra field'), 'the old field name is gone');
+    }
+
+    public function testTemplatesAndCustomFields(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        $crawler = $this->client->click($crawler->selectLink('Payment card')->link());
+        self::assertSelectorTextContains('h1', 'New item: Payment card');
+        self::assertCount(0, $crawler->filter('input#username'), 'cards have no user name');
+        $this->client->submit($crawler->selectButton('Save')->form([
+            'title' => 'Company card',
+            'cardholder' => 'Alice Example',
+            'number' => '4111 1111 1111 1111',
+            'cvc' => '123',
+            'custom[0][label]' => 'Branch',
+            'custom[0][value]' => 'Hamburg',
+            'custom[1][label]' => 'Hotline PIN',
+            'custom[1][value]' => '9876',
+        ]));
+        self::assertResponseStatusCodeSame(303);
+        $crawler = $this->client->followRedirect();
+        $itemUrl = $this->client->getRequest()->getPathInfo();
+        self::assertSelectorTextContains('h1 .badge', 'Payment card');
+        self::assertStringNotContainsString('Alice Example', (string) $this->client->getResponse()->getContent(), 'template fields are secret fields');
+
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame('text', $crawler->filter('#secrets-cardholder')->attr('type'), 'shown unmasked once revealed');
+        self::assertSame('Alice Example', $crawler->filter('#secrets-cardholder')->attr('value'));
+        self::assertSame('password', $crawler->filter('#secrets-number')->attr('type'));
+        self::assertSame('Branch', $crawler->filter('label[for="secrets-custom-1"]')->text());
+        self::assertSame('password', $crawler->filter('#secrets-custom-1')->attr('type'), 'custom fields are masked by default');
+        self::assertSame('9876', $crawler->filter('#secrets-custom-2')->attr('value'));
+
+        // Custom fields: label required, removal by emptying the row.
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $this->client->submit($crawler->selectButton('Save')->form(), ['custom[0][label]' => '']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('#custom_0-error');
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $this->client->submit($crawler->selectButton('Save')->form(), ['custom[0][label]' => '', 'custom[0][value]' => '']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(['cardholder', 'custom_1', 'custom_fields', 'cvc', 'number'], $this->fieldNames('Company card'));
+    }
+
+    public function testTotpSeedsAreCheckedAndTheCodeIsShownAfterTheReveal(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $crawler = $this->client->request('GET', $this->personalFolderUrl().'/items/new/login');
+        $form = $crawler->selectButton('Save')->form(['title' => 'Two-factor site', 'password' => self::SECRET]);
+        foreach (['not a seed', 'otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP&counter=1', 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP&digits=4'] as $bad) {
+            $this->client->submit($form, ['totp' => $bad]);
+            self::assertResponseStatusCodeSame(422, $bad);
+            self::assertSelectorExists('#totp-error');
+        }
+        $seed = 'otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example';
+        $this->client->submit($form, ['totp' => '  '.$seed.' ']);
+        self::assertResponseStatusCodeSame(303);
+        $crawler = $this->client->followRedirect();
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        $totp = $crawler->filter('turbo-frame#secrets [data-controller~="totp"]');
+        self::assertCount(1, $totp);
+        self::assertSame($seed, $totp->attr('data-totp-seed-value'), 'stored trimmed, handed to the browser after the reveal');
+        self::assertSame('', $crawler->filter('#secrets-totp')->attr('value'), 'the code is computed in the browser');
     }
 
     public function testSearchFindsItemsByMetadataOnly(): void
@@ -444,6 +517,19 @@ final class VaultUiTest extends WebTestCase
         self::assertSame('true', $crawler->filter('[data-controller="generator clipboard"]')->attr('data-generator-auto-value'));
         self::assertNull($crawler->filter('#generated')->attr('value'), 'the server never sends a generated password');
         self::assertStringContainsString('%bits%', (string) $crawler->filter('[data-generator-target="strength"]')->attr('data-bits-label'));
+    }
+
+    /**
+     * @return list<string> the secret field names of the current version of the item with this title
+     */
+    private function fieldNames(string $title): array
+    {
+        $names = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            'SELECT f.name FROM item_fields f JOIN item_versions v ON v.id = f.version_id JOIN items i ON i.id = v.item_id AND v.version = i.current_version WHERE i.tenant_id = ? AND i.title = ? ORDER BY f.name',
+            [$this->tenant->id()->value, $title],
+        );
+
+        return array_values(array_filter($names, \is_string(...)));
     }
 
     /**

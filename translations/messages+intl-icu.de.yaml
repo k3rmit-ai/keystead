@@ -263,6 +263,15 @@ vault:
   type:
     login: Login
     note: Notiz
+    card: Zahlungskarte
+    bank: Bankkonto
+    ssh_key: SSH-Schlüssel
+    api_key: API-Schlüssel
+    server: Server
+    database: Datenbank
+    wifi: WLAN
+    license: Softwarelizenz
+    identity: Identität
   folder:
     personal: Meine Einträge
     personal_of: "Persönliche Einträge von {name}"
@@ -281,12 +290,16 @@ vault:
     title: Titel
     username: Benutzername
     url: URL
+    address: Adresse (URL, zum Beispiel ssh://host)
+    key_id: Schlüssel-ID oder Client-ID
     tags: Schlagwörter
     tags_hint: Schlagwörter durch Kommas trennen.
     notes_hint: Wird verschlüsselt gespeichert, wie das Passwort.
     updated: Zuletzt geändert
     new_login: Neuer Login
     new_note: Neue Notiz
+    new_other: Weitere Typen
+    new_typed: "Neuer Eintrag: {type}"
     edit: Bearbeiten
     edit_title: "{title} bearbeiten"
     save: Speichern
@@ -306,10 +319,51 @@ vault:
       tags: Bis zu 20 Schlagwörter mit je bis zu 50 Zeichen.
       secret: Dieses Feld fasst höchstens 64 KiB Text.
       changed: Jemand hat diesen Eintrag inzwischen geändert. Laden Sie ihn neu und nehmen Sie Ihre Änderung erneut vor.
+      totp: "Geben Sie das bei der Einrichtung angezeigte Geheimnis (Base32) oder einen otpauth://totp/-Link ein. Zählerbasierte Codes (HOTP) werden nicht unterstützt."
+      custom: "Jedes eigene Feld braucht eine Bezeichnung mit bis zu 64 Zeichen; sein Wert fasst höchstens 64 KiB Text."
+      custom_count: "Höchstens 20 eigene Felder und zusammen mit den übrigen höchstens 50 Felder pro Eintrag."
   field:
     password: Passwort
     notes: Notizen
     content: Inhalt
+    totp: Einmalcode (TOTP)
+    cardholder: Karteninhaber
+    number: Kartennummer
+    expiry: Gültig bis
+    cvc: Prüfnummer
+    pin: PIN
+    account_holder: Kontoinhaber
+    iban: IBAN
+    bic: BIC
+    private_key: Privater Schlüssel
+    public_key: Öffentlicher Schlüssel
+    passphrase: Passphrase
+    api_key: API-Schlüssel
+    host: Host
+    port: Port
+    database: Datenbank
+    ssid: Netzwerkname (SSID)
+    security: Sicherheit
+    licensee: Lizenziert für
+    email: E-Mail
+    license_key: Lizenzschlüssel
+    full_name: Name
+    phone: Telefon
+    address: Adresse
+    birth_date: Geburtsdatum
+    id_number: Ausweisnummer
+  custom:
+    title: Eigene Felder
+    hint: "Bis zu {max} Felder mit eigener Bezeichnung. Bezeichnungen und Werte werden verschlüsselt gespeichert."
+    field: "Eigenes Feld {number}"
+    label: Bezeichnung
+    value: Wert
+    masked: Wert verbergen, bis er angezeigt wird
+  totp:
+    hint: Das Geheimnis aus der Zwei-Faktor-Einrichtung der Website (Base32) oder der otpauth://-Link aus deren QR-Code.
+    expires: "Noch %s Sekunden gültig."
+    needs_script: Der aktuelle Code braucht JavaScript.
+    seed: Geheimnis anzeigen
   secret:
     title: Geheime Felder
     hidden: Verborgen. Das Anzeigen wird im Audit-Protokoll festgehalten.

@@ -42,7 +42,7 @@ final class ItemController extends VaultHttp
         parent::__construct($entityManager, $browser);
     }
 
-    #[Route('/vault/folders/{id}/items/new/{type}', name: 'vault_item_new', requirements: ['type' => 'login|note'], methods: ['GET', 'POST'])]
+    #[Route('/vault/folders/{id}/items/new/{type}', name: 'vault_item_new', requirements: ['type' => 'login|note|card|bank|ssh_key|api_key|server|database|wifi|license|identity'], methods: ['GET', 'POST'])]
     public function create(Request $request, string $id, string $type): Response
     {
         $user = $this->currentUser();
@@ -109,7 +109,7 @@ final class ItemController extends VaultHttp
             $refused = ['vault.error.throttled', Response::HTTP_TOO_MANY_REQUESTS];
         }
         if (null !== $refused) {
-            return $this->page('vault/reveal.html.twig', ['item' => $item, 'version' => $version, 'frame_id' => $frameId, 'secrets' => [], 'field_order' => [], 'error' => $refused[0]], $refused[1]);
+            return $this->page('vault/reveal.html.twig', ['item' => $item, 'version' => $version, 'frame_id' => $frameId, 'fields' => [], 'error' => $refused[0]], $refused[1]);
         }
         try {
             $secrets = $this->vault->reveal($item, $user, $version);
@@ -122,9 +122,8 @@ final class ItemController extends VaultHttp
         return $this->page('vault/reveal.html.twig', [
             'item' => $item,
             'version' => $version,
-            'secrets' => $secrets->all(),
+            'fields' => RevealedFields::of($secrets, $item->type()->template()),
             'frame_id' => $frameId,
-            'field_order' => ItemForm::SECRET_FIELDS[$item->type()->value],
             'error' => null,
         ]);
     }
@@ -257,7 +256,6 @@ final class ItemController extends VaultHttp
         return [
             'item' => $item,
             'ancestors' => [...$this->browser->ancestors($item->folder()), $item->folder()],
-            'field_order' => ItemForm::SECRET_FIELDS[$item->type()->value],
             'link' => 1 === preg_match('~^https?://~i', $url) ? $url : null,
             'may_write' => $permission->atLeast(Permission::Write),
             'may_manage' => $permission->atLeast(Permission::Manage),

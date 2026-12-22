@@ -13,17 +13,16 @@
             <div class="revealed" data-controller="secret" data-secret-hide-after-value="60"
                  data-secret-masked-url-value="{{ frame_id == 'secrets' ? path('vault_item', {id: item.id}) : path('vault_item_history', {id: item.id}) }}">
                 <p class="muted">{{ 'vault.secret.version'|trans({version: version}) }} · {{ 'vault.secret.auto_hide'|trans({seconds: 60}) }}</p>
-                {% for name in field_order %}
-                    {% if secrets[name] is defined %}
-                        {{ ui.secret_value(frame_id ~ '-' ~ name, ('vault.field.' ~ name)|trans, secrets[name], name == 'notes') }}
+                {% for field in fields %}
+                    {% set label = field.translate ? field.label|trans : field.label %}
+                    {% set id = frame_id ~ '-' ~ field.name %}
+                    {% if field.display == 'totp' %}
+                        {{ ui.totp_value(id, label, field.value) }}
+                    {% else %}
+                        {{ ui.secret_value(id, label, field.value, field.display in ['multiline', 'masked_multiline'], field.display in ['masked', 'masked_multiline']) }}
                     {% endif %}
                 {% endfor %}
-                {% for name, value in secrets %}
-                    {% if name not in field_order %}
-                        {{ ui.secret_value(frame_id ~ '-' ~ name, name, value) }}
-                    {% endif %}
-                {% endfor %}
-                {% if secrets is empty %}<p class="muted">{{ 'vault.secret.none'|trans }}</p>{% endif %}
+                {% if fields is empty %}<p class="muted">{{ 'vault.secret.none'|trans }}</p>{% endif %}
                 <p><button type="button" class="secondary" data-action="secret#hide">{{ 'vault.secret.hide_all'|trans }}</button></p>
             </div>
         {% endif %}

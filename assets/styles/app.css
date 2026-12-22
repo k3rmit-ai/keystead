@@ -179,3 +179,21 @@ th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 .subnav { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
 .subnav a[aria-current="page"] { font-weight: 600; text-decoration: none; }
 .settings .item-form + .item-form { margin-top: 0.75rem; }
+
+/* Item templates, custom fields, TOTP (ADR 0031). */
+details.menu { position: relative; display: inline-block; }
+details.menu > summary { list-style: none; cursor: pointer; }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu ul { position: absolute; z-index: 10; right: 0; margin: 0.25rem 0 0; padding: 0.25rem 0; list-style: none; min-width: 14rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+details.menu li a { display: block; padding: 0.4rem 0.75rem; }
+.custom-fields { display: grid; gap: 0.75rem; margin: 1rem 0; }
+.custom-fields legend { font-weight: 600; }
+.custom-field { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(14rem, 2fr); gap: 0 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+.custom-field .checkbox, .custom-field .field-error { grid-column: 1 / -1; }
+.custom-fields label { display: block; margin-right: 0; font-weight: 600; }
+.custom-fields .checkbox { display: flex; gap: 0.4rem; align-items: center; }
+.custom-fields .checkbox label { font-weight: 400; }
+.totp-code { font-family: ui-monospace, monospace; font-size: 1.4rem; letter-spacing: 0.15em; max-width: 12rem; }
+.secret-seed { word-break: break-all; }
+.masked-multiline summary { cursor: pointer; color: var(--accent); }
+@media (max-width: 40rem) { .custom-field { grid-template-columns: 1fr; } }

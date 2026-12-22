@@ -24,22 +24,56 @@
 
 {% macro csrf(id) %}<input type="hidden" name="_csrf_token" value="{{ csrf_token(id) }}">{% endmacro %}
 
-{# A read-only secret value with show/hide and copy buttons. #}
-{% macro secret_value(id, label, value, multiline = false) %}
+{# A read-only secret value with copy button; masked values have show/hide
+   (multi-line masked values open in a disclosure). #}
+{% macro secret_value(id, label, value, multiline = false, masked = true) %}
     <div class="secret" data-controller="visibility clipboard"
          data-visibility-show-label-value="{{ 'vault.secret.show'|trans }}" data-visibility-hide-label-value="{{ 'vault.secret.hide'|trans }}">
         <label for="{{ id }}">{{ label }}</label>
+        {% if multiline and masked %}
+            <details class="masked-multiline">
+                <summary>{{ 'vault.secret.show'|trans }}</summary>
+                <div class="secret-row">
+                    <textarea id="{{ id }}" readonly rows="6" spellcheck="false" data-clipboard-target="source">{{ value }}</textarea>
+                    <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+                    <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
+                </div>
+            </details>
+        {% else %}
+            <div class="secret-row">
+                {% if multiline %}
+                    <textarea id="{{ id }}" readonly rows="4" spellcheck="false" data-clipboard-target="source">{{ value }}</textarea>
+                {% elseif masked %}
+                    <input id="{{ id }}" type="password" readonly value="{{ value }}" spellcheck="false" autocomplete="off"
+                           data-visibility-target="input" data-clipboard-target="source">
+                    <button type="button" class="secondary" data-action="visibility#toggle" data-visibility-target="button"
+                            aria-controls="{{ id }}" aria-pressed="false">{{ 'vault.secret.show'|trans }}</button>
+                {% else %}
+                    <input id="{{ id }}" type="text" readonly value="{{ value }}" spellcheck="false" autocomplete="off" data-clipboard-target="source">
+                {% endif %}
+                <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+                <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# The current code of a TOTP seed, computed in the browser and refreshed;
+   the seed itself stays masked. #}
+{% macro totp_value(id, label, seed) %}
+    <div class="secret totp" data-controller="totp clipboard" data-totp-seed-value="{{ seed }}"
+         data-totp-expires-label-value="{{ 'vault.totp.expires'|trans }}">
+        <label for="{{ id }}">{{ label }}</label>
         <div class="secret-row">
-            {% if multiline %}
-                <textarea id="{{ id }}" readonly rows="4" spellcheck="false" data-clipboard-target="source">{{ value }}</textarea>
-            {% else %}
-                <input id="{{ id }}" type="password" readonly value="{{ value }}" spellcheck="false" autocomplete="off"
-                       data-visibility-target="input" data-clipboard-target="source">
-                <button type="button" class="secondary" data-action="visibility#toggle" data-visibility-target="button"
-                        aria-controls="{{ id }}" aria-pressed="false">{{ 'vault.secret.show'|trans }}</button>
-            {% endif %}
+            <input id="{{ id }}" type="text" readonly value="" class="totp-code" inputmode="numeric" autocomplete="off"
+                   data-totp-target="code" data-clipboard-target="source" aria-describedby="{{ id }}-remaining">
             <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
             <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
         </div>
+        <p class="hint" id="{{ id }}-remaining" data-totp-target="remaining">{{ 'vault.totp.needs_script'|trans }}</p>
+        <details>
+            <summary>{{ 'vault.totp.seed'|trans }}</summary>
+            <code class="secret-seed">{{ seed }}</code>
+        </details>
     </div>
 {% endmacro %}

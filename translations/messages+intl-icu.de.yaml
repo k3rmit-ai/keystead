@@ -256,6 +256,7 @@ vault:
   cancel: Abbrechen
   nav:
     label: Ordner
+    folders: Ordner
     shared: Geteilte Ordner
     no_shared: Noch keine geteilten Ordner.
     others: Persönliche Ordner der Benutzer
@@ -359,6 +360,12 @@ vault:
     label: Bezeichnung
     value: Wert
     masked: Wert verbergen, bis er angezeigt wird
+  favorite:
+    title: Favoriten
+    add: Zu Favoriten hinzufügen
+    remove: Aus Favoriten entfernen
+  recent:
+    title: Zuletzt verwendet
   totp:
     hint: Das Geheimnis aus der Zwei-Faktor-Einrichtung der Website (Base32) oder der otpauth://-Link aus deren QR-Code.
     expires: "Noch %s Sekunden gültig."
@@ -377,6 +384,9 @@ vault:
     copied: Kopiert. Die Zwischenablage wird nach 30 Sekunden geleert.
     none: Diese Version hat keine geheimen Felder.
   history:
+    restore: "Version {version} wiederherstellen"
+    restore_confirm: "Version {version} wieder zur aktuellen Version machen? Die aktuelle Version bleibt in der Historie."
+    restored: Die frühere Version ist wieder die aktuelle Version.
     title: Verlauf
     heading: "Verlauf von {title}"
     intro: Jede gespeicherte Änderung bleibt als Version erhalten. Das Wiederherstellen einer Version folgt in einer späteren Version.

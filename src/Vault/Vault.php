@@ -80,6 +80,7 @@ final readonly class Vault
         private AuditTrail $trail,
         private ActorProvider $actors,
         private ClockInterface $clock,
+        private ItemMarks $marks,
     ) {
     }
 
@@ -435,6 +436,30 @@ final readonly class Vault
     }
 
     /**
+     * Makes the secrets of an earlier version the new current version
+     * (nothing is overwritten; the history keeps every version). Needs
+     * write access and a share that opens the old version's data key;
+     * refused (RuleViolation::CHANGED) when the item is no longer at
+     * $expectedVersion, checked under the item lock.
+     *
+     * @throws NoAccess
+     * @throws RuleViolation for an unknown or the current version, or when someone saved in the meantime
+     */
+    public function restoreVersion(Item $item, int $version, TenantUser $author, int $expectedVersion): ItemVersion
+    {
+        $this->requirePermission($item, $author, Permission::Write, 'restore');
+        if ($version === $item->currentVersion()) {
+            throw new RuleViolation(RuleViolation::NO_VERSION, 'This is the current version.');
+        }
+        $old = $this->version($item, $version);
+        $dataKey = $this->tryDataKey($item, $old->dataKeyVersion(), $author) ?? $this->denied($item, $author, 'restore');
+        $restored = $this->writeSecrets($item, new SecretFields($this->decryptFields($item, $old, $dataKey)), $author, null, $expectedVersion, $version);
+        \assert(null !== $restored);
+
+        return $restored;
+    }
+
+    /**
      * @throws NoAccess
      */
     public function describe(Item $item, ItemMetadata $metadata, TenantUser $author): void
@@ -635,6 +660,7 @@ final readonly class Vault
             foreach ($this->paths->itemEntries($item) as $entry) {
                 $this->entityManager->remove($entry);
             }
+            $this->marks->forgetItem($item);
             $this->entityManager->remove($item);
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('item.deleted', $this->actor($actor), [], 'item', $id);
@@ -837,10 +863,10 @@ final readonly class Vault
      * @throws NoAccess
      * @throws RuleViolation
      */
-    private function writeSecrets(Item $item, SecretFields $secrets, TenantUser $author, ?array $managed, ?int $expectedVersion): ?ItemVersion
+    private function writeSecrets(Item $item, SecretFields $secrets, TenantUser $author, ?array $managed, ?int $expectedVersion, ?int $restoredFrom = null): ?ItemVersion
     {
-        $this->requirePermission($item, $author, Permission::Write, 'save');
-        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $managed, $expectedVersion): ItemVersion|string {
+        $this->requirePermission($item, $author, Permission::Write, null === $restoredFrom ? 'save' : 'restore');
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $managed, $expectedVersion, $restoredFrom): ItemVersion|string {
             // Checked again under the item lock: access taken away while the
             // request was on its way no longer allows the save (ASVS 15.4.2).
             if (!$this->stillAllowed($item, $author, Permission::Write)) {
@@ -870,7 +896,13 @@ final readonly class Vault
             $version = $this->writeVersion($item, $dataKey, $secrets, $author);
             $item->recommendRotation(false);
             $this->entityManager->flush();
-            $this->trail->recordTenantEvent('item.secrets_saved', $this->actor($author), ['version' => $version->version(), 'fields' => implode(',', $secrets->names())], 'item', $item->id());
+            $this->trail->recordTenantEvent(
+                null === $restoredFrom ? 'item.secrets_saved' : 'item.version_restored',
+                $this->actor($author),
+                ['version' => $version->version(), 'fields' => implode(',', $secrets->names())] + (null === $restoredFrom ? [] : ['restored_from' => $restoredFrom]),
+                'item',
+                $item->id(),
+            );
 
             return $version;
         });

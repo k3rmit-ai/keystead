@@ -52,6 +52,7 @@ final class FolderController extends VaultHttp
 
         return $this->page('vault/folder.html.twig', [
             'roots' => $this->browser->roots($user, $map),
+            'marked' => $this->browser->marked($user, $map),
             'folder' => $folder,
             'ancestors' => $this->browser->ancestors($folder),
             'subfolders' => $this->browser->subfolders($folder, $user, $map),

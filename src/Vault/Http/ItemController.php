@@ -11,6 +11,7 @@ use Keystead\Vault\Browse\VaultBrowser;
 use Keystead\Vault\Domain\Item;
 use Keystead\Vault\Domain\ItemType;
 use Keystead\Vault\Domain\ItemVersion;
+use Keystead\Vault\ItemMarks;
 use Keystead\Vault\NoAccess;
 use Keystead\Vault\RuleViolation;
 use Keystead\Vault\Vault;
@@ -38,6 +39,7 @@ final class ItemController extends VaultHttp
         private readonly Vault $vault,
         #[Autowire(service: 'limiter.keystead_reveal')]
         private readonly RateLimiterFactoryInterface $revealLimiter,
+        private readonly ItemMarks $marks,
     ) {
         parent::__construct($entityManager, $browser);
     }
@@ -89,7 +91,7 @@ final class ItemController extends VaultHttp
         $user = $this->currentUser();
         [$item, $permission] = $this->readable($id, $user);
 
-        return $this->page('vault/item.html.twig', $this->itemParameters($item, $permission));
+        return $this->page('vault/item.html.twig', $this->itemParameters($item, $permission) + ['favorite' => $this->marks->isFavorite($user, $item)]);
     }
 
     #[Route('/vault/items/{id}/reveal', name: 'vault_item_reveal', methods: ['POST'])]
@@ -117,6 +119,9 @@ final class ItemController extends VaultHttp
             throw $this->createAccessDeniedException();
         } catch (RuleViolation) {
             throw $this->createNotFoundException();
+        }
+        if ($version === $item->currentVersion()) {
+            $this->marks->touch($user, $item);
         }
 
         return $this->page('vault/reveal.html.twig', [
@@ -208,7 +213,7 @@ final class ItemController extends VaultHttp
     public function history(string $id): Response
     {
         $user = $this->currentUser();
-        [$item] = $this->readable($id, $user);
+        [$item, $permission] = $this->readable($id, $user);
         try {
             $versions = $this->vault->history($item, $user);
         } catch (NoAccess) {
@@ -224,7 +229,56 @@ final class ItemController extends VaultHttp
             'versions' => $versions,
             'authors' => $authors,
             'ancestors' => [...$this->browser->ancestors($item->folder()), $item->folder()],
+            'may_write' => $permission->atLeast(Permission::Write),
         ]);
+    }
+
+    #[Route('/vault/items/{id}/history/{version}/restore', name: 'vault_item_restore', requirements: ['version' => '[0-9]{1,9}'], methods: ['POST'])]
+    public function restore(Request $request, string $id, int $version): Response
+    {
+        $user = $this->currentUser();
+        [$item, $permission] = $this->readable($id, $user);
+        if (!$permission->atLeast(Permission::Write)) {
+            throw $this->createAccessDeniedException();
+        }
+        if (!$this->validCsrf($request, 'vault_item')) {
+            $this->addFlash('error', 'vault.error.expired');
+
+            return $this->redirectToRoute('vault_item_history', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+        }
+        $expected = self::field($request, 'current', 9);
+        try {
+            if (!ctype_digit($expected)) {
+                throw new RuleViolation(RuleViolation::CHANGED, 'No expected version.');
+            }
+            $this->vault->restoreVersion($item, $version, $user, (int) $expected);
+        } catch (NoAccess) {
+            throw $this->createAccessDeniedException();
+        } catch (RuleViolation $e) {
+            if (RuleViolation::CHANGED !== $e->reason) {
+                throw $this->createNotFoundException();
+            }
+            $this->addFlash('error', 'vault.item.error.changed');
+
+            return $this->redirectToRoute('vault_item_history', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+        }
+        $this->addFlash('success', 'vault.history.restored');
+
+        return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/vault/items/{id}/favorite', name: 'vault_item_favorite', methods: ['POST'])]
+    public function favorite(Request $request, string $id): Response
+    {
+        $user = $this->currentUser();
+        [$item] = $this->readable($id, $user);
+        if ($this->validCsrf($request, 'vault_item')) {
+            $this->marks->setFavorite($user, $item, '1' === $request->request->get('favorite'));
+        } else {
+            $this->addFlash('error', 'vault.error.expired');
+        }
+
+        return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
     }
 
     private function mayReveal(TenantUser $user): bool

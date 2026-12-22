@@ -26,6 +26,7 @@ use Keystead\Vault\Domain\ItemType;
 use Keystead\Vault\Domain\ItemVersion;
 use Keystead\Vault\Domain\SecretFields;
 use Keystead\Vault\NoAccess;
+use Keystead\Vault\RuleViolation;
 use Keystead\Vault\Vault;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -306,6 +307,72 @@ final class VaultTest extends KernelTestCase
             }
         });
         self::assertSame(1, $this->in(fn (): int => $this->item($item)->currentVersion()));
+    }
+
+    public function testAnEarlierVersionIsRestoredAsANewVersion(): void
+    {
+        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob')];
+        $item = $this->in(function () use ($alice, $bob): Item {
+            $item = $this->sharedItem($this->user($alice));
+            $this->vault()->saveSecrets($item, new SecretFields(['password' => 'second']), $this->user($alice));
+            $this->vault()->setAccess($item->folder(), $this->user($bob), Permission::Read, $this->user($alice));
+
+            return $item;
+        });
+
+        $restored = $this->in(fn (): int => $this->vault()->restoreVersion($this->item($item), 1, $this->user($alice), 2)->version());
+        self::assertSame(3, $restored);
+        self::assertSame(self::PASSWORD, $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice))->get('password')));
+        self::assertSame('second', $this->in(fn () => $this->vault()->reveal($this->item($item), $this->user($alice), 2)->get('password')), 'nothing is overwritten');
+        self::assertContains('item.version_restored', $this->auditActions());
+
+        foreach ([
+            'current version' => [fn () => $this->vault()->restoreVersion($this->item($item), 3, $this->user($alice), 3), RuleViolation::NO_VERSION],
+            'unknown version' => [fn () => $this->vault()->restoreVersion($this->item($item), 9, $this->user($alice), 3), RuleViolation::NO_VERSION],
+            'stale form' => [fn () => $this->vault()->restoreVersion($this->item($item), 1, $this->user($alice), 2), RuleViolation::CHANGED],
+        ] as $case => [$attempt, $reason]) {
+            try {
+                $this->in($attempt);
+                self::fail($case);
+            } catch (RuleViolation $e) {
+                self::assertSame($reason, $e->reason, $case);
+            }
+        }
+        try {
+            $this->in(fn () => $this->vault()->restoreVersion($this->item($item), 1, $this->user($bob), 3));
+            self::fail('read access does not restore');
+        } catch (NoAccess) {
+            $this->addToAssertionCount(1);
+        }
+        self::assertSame(3, $this->in(fn (): int => $this->item($item)->currentVersion()));
+    }
+
+    public function testFavouritesAndRecentItemsFollowAccess(): void
+    {
+        [$alice, $bob] = [$this->fixtures->user($this->tenant, 'alice', TenantRole::Manager), $this->fixtures->user($this->tenant, 'bob')];
+        $item = $this->in(function () use ($alice, $bob): Item {
+            $item = $this->sharedItem($this->user($alice));
+            $this->vault()->setAccess($item->folder(), $this->user($bob), Permission::Read, $this->user($alice));
+            $marks = self::getContainer()->get(\Keystead\Vault\ItemMarks::class);
+            $marks->setFavorite($this->user($bob), $item, true);
+            $marks->setFavorite($this->user($bob), $item, true);
+            $marks->touch($this->user($bob), $item);
+
+            return $item;
+        });
+        $browser = self::getContainer()->get(\Keystead\Vault\Browse\VaultBrowser::class);
+        $marked = $this->in(fn (): array => $browser->marked($this->user($bob)));
+        self::assertSame([$item->id()], array_map(static fn (Item $i): string => $i->id(), $marked['favorites']));
+        self::assertSame([$item->id()], array_map(static fn (Item $i): string => $i->id(), $marked['recent']));
+        self::assertEquals(1, $this->connection->fetchOne('SELECT COUNT(*) FROM item_marks WHERE item_id = ?', [$item->id()]), 'one row per user and item');
+
+        // Access taken away: the marks stay, but list nothing.
+        $this->in(fn () => $this->vault()->setAccess($this->item($item)->folder(), $this->user($bob), null, $this->user($alice)));
+        self::assertSame(['favorites' => [], 'recent' => []], $this->in(fn (): array => $browser->marked($this->user($bob))));
+
+        // Deleting the item deletes its marks.
+        $this->in(fn () => $this->vault()->delete($this->item($item), $this->user($alice)));
+        self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM item_marks WHERE item_id = ?', [$item->id()]));
     }
 
     public function testVersionsKeepEarlierSecrets(): void

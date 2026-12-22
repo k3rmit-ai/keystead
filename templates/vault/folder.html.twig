@@ -7,6 +7,23 @@
 <div class="vault-layout">
     <aside class="vault-nav">
         <nav aria-label="{{ 'vault.nav.label'|trans }}">
+            {% if marked.favorites is not empty %}
+                <h2>{{ 'vault.favorite.title'|trans }}</h2>
+                <ul class="item-list">
+                    {% for marked_item in marked.favorites %}
+                        <li><a href="{{ path('vault_item', {id: marked_item.id}) }}">{{ marked_item.metadata.title }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if marked.recent is not empty %}
+                <h2>{{ 'vault.recent.title'|trans }}</h2>
+                <ul class="item-list">
+                    {% for marked_item in marked.recent %}
+                        <li><a href="{{ path('vault_item', {id: marked_item.id}) }}">{{ marked_item.metadata.title }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <h2>{{ 'vault.nav.folders'|trans }}</h2>
             <ul class="folder-list">
                 <li><a href="{{ path('vault_folder', {id: roots.personal.id}) }}"{% if roots.personal.id == folder.id %} aria-current="page"{% endif %}>{{ ui.folder_name(roots.personal) }}</a></li>
             </ul>

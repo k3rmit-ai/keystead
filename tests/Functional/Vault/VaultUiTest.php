@@ -153,6 +153,35 @@ final class VaultUiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testRestoreFavouritesAndRecentlyUsed(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'alice'));
+        $itemUrl = $this->createLogin('Router');
+        $crawler = $this->client->request('GET', $itemUrl.'/edit');
+        $this->client->submit($crawler->selectButton('Save')->form(), ['password' => 'second password']);
+
+        $crawler = $this->client->request('GET', $itemUrl.'/history');
+        self::assertCount(1, $crawler->filter('form[action$="/restore"]'), 'only earlier versions can be restored');
+        $this->client->submit($crawler->selectButton('Restore version 1')->form());
+        self::assertResponseRedirects($itemUrl);
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'current version again');
+        self::assertSame(3, $this->currentVersion('Router'));
+        $crawler = $this->client->submit($crawler->selectButton('Show secrets')->form());
+        self::assertSame(self::SECRET, $crawler->filter('#secrets-password')->attr('value'));
+
+        // Revealed: listed as recently used; starred: listed as favourite.
+        $crawler = $this->client->request('GET', $itemUrl);
+        $this->client->submit($crawler->selectButton('Add to favourites')->form());
+        self::assertResponseRedirects($itemUrl);
+        $crawler = $this->client->followRedirect();
+        self::assertSame('true', $crawler->selectButton('Remove from favourites')->attr('aria-pressed'));
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        self::assertSame(['Router'], $crawler->filter('.vault-nav .item-list')->first()->filter('a')->each(static fn (Crawler $a): string => $a->text()));
+        self::assertSelectorTextContains('.vault-nav', 'Recently used');
+        self::assertContains('item.version_restored', $this->auditActions());
+    }
+
     public function testInvalidInputIsRefusedWithTheValuesKept(): void
     {
         $this->signIn($this->fixtures->user($this->tenant, 'alice'));

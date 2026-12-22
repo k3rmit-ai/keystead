@@ -132,8 +132,8 @@ fieldset label { display: inline-flex; gap: 0.3rem; align-items: center; margin-
 .vault-layout { display: grid; grid-template-columns: 16rem 1fr; gap: 2rem; }
 @media (max-width: 48rem) { .vault-layout { grid-template-columns: 1fr; } }
 .vault-nav h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-.folder-list { list-style: none; margin: 0; padding: 0; }
-.folder-list a {
+.folder-list, .item-list { list-style: none; margin: 0; padding: 0; }
+.folder-list a, .item-list a {
     display: block; padding: 0.3rem 0.5rem; border-radius: var(--radius);
     text-decoration: none; overflow-wrap: anywhere;
 }

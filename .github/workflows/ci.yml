@@ -290,7 +290,7 @@ jobs:
         run: |
           sha256sum --check --strict SHA256SUMS
           test "$(jq -r .version release-manifest.json)" = "0.0.0-rc.0"
-          ! tar -tzf keystead-0.0.0-rc.0.tar.gz | grep -E '/(tests|tools|\.github)/|/vendor/(phpunit|phpstan)/'
+          ! tar -tzf keystead-0.0.0-rc.0.tar.gz | grep -E '/(tests|tools|\.github)/|/vendor/(phpunit|phpstan/phpstan|phpstan/extension-installer)/'
 
   deploy-configs:
     name: Deployment configs

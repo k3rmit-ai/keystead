@@ -18,6 +18,7 @@ use Keystead\Identity\Directory\DirectoryIdentity;
 use Keystead\Identity\Directory\DirectoryUnavailable;
 use Keystead\Identity\Directory\ExternalSignIn;
 use Keystead\Identity\Directory\ExternalSignInFailed;
+use Keystead\Identity\Passkey\Passkeys;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Totp\TotpVerifier;
 use Keystead\Tenancy\Context\TenantContext;
@@ -41,6 +42,8 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
  */
 final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
 {
+    private const string PASSKEY_OPTIONS = '_keystead_passkey_login';
+
     private ?string $prefix = null;
     private ?SignInPolicy $policy = null;
     private ?Tenant $tenant = null;
@@ -66,6 +69,7 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         private readonly DirectoryAuthenticator $directory,
         private readonly DirectoryAccounts $directoryAccounts,
         private readonly ExternalSignIn $external,
+        private readonly Passkeys $passkeys,
         #[Autowire(service: 'limiter.keystead_directory_sign_in')]
         private readonly RateLimiterFactoryInterface $directoryLimiter,
     ) {
@@ -234,6 +238,47 @@ final class TenantLoginAuthenticator extends TwoStepLoginAuthenticator
         }
 
         return null;
+    }
+
+    /**
+     * Request options for the passkeys of the account waiting for its
+     * second step, as JSON for the page; the challenge stays in the
+     * session. Null when there is no such account or it has no passkeys.
+     */
+    public function passkeyOptions(Request $request): ?string
+    {
+        $session = $request->getSession();
+        $pending = $session->get($this->pendingKey());
+        $data = [];
+        foreach (\is_array($pending) ? $pending : [] as $key => $value) {
+            $data[(string) $key] = $value;
+        }
+        $account = [] === $data ? null : $this->loadPendingAccount($data);
+        if (!$account instanceof TenantUser) {
+            return null;
+        }
+        $options = $this->passkeys->requestOptions($account, $request);
+        if (null === $options) {
+            $session->remove(self::PASSKEY_OPTIONS);
+
+            return null;
+        }
+        $session->set(self::PASSKEY_OPTIONS, ['account' => $account->id(), 'options' => $options]);
+
+        return $options;
+    }
+
+    protected function checkPasskey(Account $account, string $answer, Request $request): bool
+    {
+        $session = $request->getSession();
+        $stored = $session->get(self::PASSKEY_OPTIONS);
+        // One answer per challenge.
+        $session->remove(self::PASSKEY_OPTIONS);
+        if (!$account instanceof TenantUser || !\is_array($stored) || ($stored['account'] ?? null) !== $account->id() || !\is_string($stored['options'] ?? null)) {
+            return false;
+        }
+
+        return null !== $this->passkeys->verify($account, $stored['options'], $answer, $request);
     }
 
     protected function hasKeysteadPassword(Account $account): bool

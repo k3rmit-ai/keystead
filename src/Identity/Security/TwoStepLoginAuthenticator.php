@@ -48,6 +48,8 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     public const int SECOND_STEP_SECONDS = 300;
     public const int SECOND_STEP_ATTEMPTS = 5;
     private const int MAX_INPUT_BYTES = 1024;
+    /** A WebAuthn assertion as JSON (signature, authenticator data, client data). */
+    private const int MAX_PASSKEY_BYTES = 16384;
 
     private ?Account $authenticated = null;
     private string $method = 'password';
@@ -119,6 +121,15 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     protected function passwordSignInRefusal(Account $account): ?string
     {
         return null;
+    }
+
+    /**
+     * Checks a passkey answer (JSON from navigator.credentials.get()) for
+     * the second step; the default knows no passkeys.
+     */
+    protected function checkPasskey(Account $account, string $answer, Request $request): bool
+    {
+        return false;
     }
 
     /**
@@ -335,12 +346,17 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
             $this->reject($account, $refusal);
         }
         $code = self::input($request, '_code');
+        $passkey = $request->request->get('_passkey', '');
+        $passkey = \is_string($passkey) ? substr($passkey, 0, self::MAX_PASSKEY_BYTES) : '';
         $method = 'totp';
         $ok = false;
         if ($account->isActive()) {
             // Claimed atomically in the database: a code works only once,
             // even for concurrent requests.
-            if (RecoveryCodes::looksLikeRecoveryCode($code)) {
+            if ('' !== $passkey) {
+                $method = 'passkey';
+                $ok = $this->checkPasskey($account, $passkey, $request);
+            } elseif (RecoveryCodes::looksLikeRecoveryCode($code)) {
                 $method = 'recovery_code';
                 $ok = $this->claims->claimRecoveryCode($account, RecoveryCodes::hash($account->id(), $code));
             } else {

@@ -44,6 +44,7 @@
         "symfony/uid": "7.4.*",
         "symfony/ux-turbo": "^3.9",
         "symfony/yaml": "7.4.*",
+        "web-auth/webauthn-lib": "^5.3",
         "web-token/jwt-library": "^4.0"
     },
     "require-dev": {

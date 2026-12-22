@@ -76,7 +76,11 @@ final class LoginController extends AbstractController
             return $this->redirectToRoute('platform' === $area ? 'platform_login' : 'login');
         }
 
-        return $this->noStore($this->render('security/second_factor.html.twig', ['area' => $area, 'error' => self::error($request)]));
+        return $this->noStore($this->render('security/second_factor.html.twig', [
+            'area' => $area,
+            'error' => self::error($request),
+            'passkey_options' => $authenticator instanceof TenantLoginAuthenticator ? $authenticator->passkeyOptions($request) : null,
+        ]));
     }
 
     private static function error(Request $request): ?string

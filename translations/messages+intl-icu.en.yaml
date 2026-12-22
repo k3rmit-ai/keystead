@@ -20,6 +20,37 @@ activate:
     failed: Activation failed. Check the sign-in name and the code; codes are valid for 24 hours.
     repeat: The two passwords do not match.
     policy: The password does not meet the requirements (length, not only one repeated character, not containing your user name, not a commonly used password).
+passkeys:
+  title: Passkeys
+  intro: "Sign in with a passkey instead of typing a code: your device or security key confirms it is you, for example with a fingerprint. Passkeys work only on this Keystead and cannot be phished. The code from your authenticator app keeps working, also for administration."
+  none: No passkeys yet.
+  name: Name
+  name_example: for example "Laptop" or "Security key"
+  added_at: Added
+  last_used: Last used
+  actions: Actions
+  code: Code from your authenticator app
+  code_short: Code
+  add_title: Add a passkey
+  add: Add passkey
+  added: The passkey was added.
+  remove: Remove
+  removed: The passkey was removed.
+  limit: "You have the most passkeys allowed ({max})."
+  totp_first: Passkeys are an additional second factor. Set up the authenticator app first.
+  use: Use passkey
+  or_code: Or enter a code from your authenticator app or a recovery code.
+  failed: The passkey was not used. Please try again.
+  unsupported: This browser does not support passkeys.
+  error:
+    expired: The form has expired. Please try again.
+    code: That code is not valid. Enter the current code from your authenticator app.
+    throttled: Too many attempts. Wait a minute and try again.
+    failed: The passkey could not be added. Please try again.
+    too_many: You have the most passkeys allowed.
+    exists: This passkey is already added.
+    totp_first: Set up the authenticator app first.
+    gone: That passkey no longer exists.
 sessions:
   title: Sessions
   intro: "Where you are signed in. Sessions end after 30 minutes without activity or 12 hours in total; end the ones you do not recognise and change your password."

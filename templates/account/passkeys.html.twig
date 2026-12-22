@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'passkeys.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {% include 'account/_nav.html.twig' %}
+    <h1>{{ 'passkeys.title'|trans }}</h1>
+    {% if error %}<p role="alert" class="flash flash-error">{{ error|trans }}</p>{% endif %}
+    <p class="hint">{{ 'passkeys.intro'|trans }}</p>
+
+    {% if passkeys is empty %}
+        <p class="muted">{{ 'passkeys.none'|trans }}</p>
+    {% else %}
+        <table class="passkeys">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'passkeys.name'|trans }}</th>
+                    <th scope="col">{{ 'passkeys.added_at'|trans }}</th>
+                    <th scope="col">{{ 'passkeys.last_used'|trans }}</th>
+                    <th scope="col"><span class="visually-hidden">{{ 'passkeys.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for passkey in passkeys %}
+                    <tr>
+                        <td>{{ passkey.name }}</td>
+                        <td>{{ passkey.createdAt|date('Y-m-d H:i') }}</td>
+                        <td>{{ passkey.lastUsedAt ? passkey.lastUsedAt|date('Y-m-d H:i') : '–' }}</td>
+                        <td>
+                            <form method="post" action="{{ path('account_passkeys_remove') }}" class="inline-form">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_passkeys') }}">
+                                <input type="hidden" name="passkey" value="{{ passkey.id }}">
+                                <label for="remove-code-{{ loop.index }}" class="visually-hidden">{{ 'passkeys.code'|trans }}</label>
+                                <input id="remove-code-{{ loop.index }}" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" placeholder="{{ 'passkeys.code_short'|trans }}">
+                                <button type="submit" class="danger">{{ 'passkeys.remove'|trans }}<span class="visually-hidden"> {{ passkey.name }}</span></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if not has_totp %}
+        <p>{{ 'passkeys.totp_first'|trans }} <a href="{{ path('account_second_factor') }}">{{ 'second_factor.title'|trans }}</a></p>
+    {% elseif options %}
+        <h2>{{ 'passkeys.add_title'|trans }}</h2>
+        <form method="post" action="{{ path('account_passkeys_add') }}" class="item-form" data-turbo="false"
+              data-controller="passkey" data-passkey-options-value="{{ options }}" data-action="submit->passkey#register"
+              data-passkey-failed-label-value="{{ 'passkeys.failed'|trans }}" data-passkey-unsupported-label-value="{{ 'passkeys.unsupported'|trans }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_passkeys') }}">
+            <input type="hidden" name="credential" value="" data-passkey-target="answer">
+            <p>
+                <label for="passkey-name">{{ 'passkeys.name'|trans }}</label>
+                <input id="passkey-name" name="name" maxlength="64" autocomplete="off" placeholder="{{ 'passkeys.name_example'|trans }}">
+            </p>
+            <p>
+                <label for="passkey-code">{{ 'passkeys.code'|trans }}</label>
+                <input id="passkey-code" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*">
+            </p>
+            <p class="hint" data-passkey-target="status" role="status" aria-live="polite"></p>
+            <button type="submit">{{ 'passkeys.add'|trans }}</button>
+        </form>
+    {% else %}
+        <p class="muted">{{ 'passkeys.limit'|trans({max: max}) }}</p>
+    {% endif %}
+{% endblock %}

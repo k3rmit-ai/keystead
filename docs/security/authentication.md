@@ -25,7 +25,7 @@ stores those passwords.
 | Single repeated character | refused | as above |
 | User name | refused if the password contains the account's user name (case-insensitive; user names of three or more characters) | as above |
 | Common passwords | the 10 000 most common passwords of at least 12 characters (SecLists, MIT licence) are refused, compared case-insensitively | `src/Identity/Password/CommonPasswords.php::contains`, `src/Identity/Password/common-passwords.LICENSE` |
-| Breached passwords | not checked; planned for phase 2 ([remediation plan](asvs/remediation.md)) | — |
+| Breached passwords | checked where switched on (`KEYSTEAD_BREACHED_PASSWORDS`, online with k-anonymity or a local list; ADR 0036) | `src/Identity/Password/BreachedPasswords.php` |
 | Storage | Argon2id, see [cryptography.md](cryptography.md) | `src/Identity/Password/PasswordHasher.php` |
 
 The rules apply wherever a password is set: account creation
@@ -37,21 +37,18 @@ The rules apply wherever a password is set: account creation
 
 ### Context-specific words (V6.1.2, V6.2.11)
 
-**Decision for 0.5:** the documented list of context-specific words that
-new passwords must not contain is
+**Since 0.7** (ADR 0036) the documented list of context-specific words
+that new passwords must not contain is:
 
-1. the account's own user name.
+1. the account's own user name;
+2. the tenant prefix;
+3. the tenant's display name;
+4. "keystead".
 
-No other context words are checked: not the tenant prefix, the tenant's
-display name, the product name "Keystead", the installation's host name,
-nor department or role names. Reasons: Keystead does not know a tenant's
-organisation-specific words beyond its prefix and display name, and the
-12-character minimum and the common-password list already exclude the
-short and the most frequent variants. A password such as "Keystead2026"
-is refused only if it happens to be on the common-password list.
-Extending the list to the tenant prefix, the tenant display name and
-"keystead" is a known gap that is not scheduled yet; until then the list
-above is the complete documented list.
+Words shorter than four characters are ignored; the comparison ignores
+case (`src/Identity/Password/PasswordPolicy.php::problem`). Not checked:
+the installation's host name and organisation-specific words such as
+department names, which Keystead does not know.
 
 ## Second factor (TOTP)
 

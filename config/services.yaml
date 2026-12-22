@@ -28,6 +28,8 @@ parameters:
     keystead.password.memory_kib: 19456
     keystead.password.iterations: 3
     # Attachments (ADR 0032): bytes per file and per tenant.
+    # Breached-password check (ADR 0036): off, online or the path of a sorted SHA-1 list.
+    env(KEYSTEAD_BREACHED_PASSWORDS): 'off'
     # Passkeys (ADR 0035): hosts where WebAuthn may run without HTTPS (tests on localhost only).
     env(KEYSTEAD_WEBAUTHN_INSECURE_HOSTS): ''
     env(KEYSTEAD_ATTACHMENT_MAX_BYTES): '10485760'
@@ -98,6 +100,13 @@ services:
             $deployment: '%env(KEYSTEAD_DEPLOYMENT)%'
 
     # Microsoft Entra ID (ADR 0026): TLS verified, no redirects, timeouts.
+    # Have I Been Pwned range API (BreachedPasswords); replaced in tests.
+    keystead.pwned_http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+        arguments:
+            - { timeout: 3, max_duration: 5, max_redirects: 0 }
+
     keystead.entra_http_client:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
         factory: ['Symfony\Component\HttpClient\HttpClient', 'create']

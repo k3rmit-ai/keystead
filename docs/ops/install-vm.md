@@ -229,6 +229,7 @@ Settings go into `/srv/keystead/shared/config/.env.local` (owned by
 | `KEYSTEAD_ATTACHMENT_QUOTA_BYTES` | `1073741824` | attachment storage per tenant in bytes |
 | `MAILER_DSN` | `null://null` | SMTP server for security notifications, see [mail.md](mail.md) |
 | `KEYSTEAD_MAIL_FROM` | `keystead@localhost` | sender of notifications |
+| `KEYSTEAD_BREACHED_PASSWORDS` | `off` | check new passwords against known breaches: `online` (Have I Been Pwned with k-anonymity, needs outbound HTTPS to `api.pwnedpasswords.com`) or the path of a sorted SHA-1 list (ADR 0036) |
 | `KEYSTEAD_UPDATE_REPOSITORY` | `k3rmit-ai/keystead` | for forks |
 | `KEYSTEAD_UPDATE_TOKEN` | empty | GitHub token for private forks or higher API limits |
 

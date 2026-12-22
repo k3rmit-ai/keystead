@@ -99,6 +99,26 @@ final class PlatformLoginTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testPlatformAdministratorsChangeTheirPassword(): void
+    {
+        $admin = $this->fixtures->admin();
+        $this->fixtures->enableTotp($admin);
+        $this->client->loginUser(\Keystead\Identity\Security\AuthenticatedAccount::forPlatformAdmin(self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->find(PlatformAdmin::class, $admin->id()) ?? self::fail()), 'platform');
+        $crawler = $this->client->request('GET', '/platform/account/password');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('nav.subnav a[href="/platform/account/second-factor"]');
+
+        $this->client->submit($crawler->selectButton('Change password')->form(['current_password' => 'wrong', 'new_password' => 'violet harbour lantern seven', 'new_password_repeat' => 'violet harbour lantern seven']));
+        self::assertResponseStatusCodeSame(422);
+        $this->client->submit($crawler->selectButton('Change password')->form(['current_password' => AccountFixtures::PASSWORD, 'new_password' => 'violet harbour lantern seven', 'new_password_repeat' => 'violet harbour lantern seven']));
+        self::assertResponseRedirects('/platform/login');
+        self::assertContains('platform_admin.password.changed', $this->actions($admin));
+        self::assertContains('platform_admin.password.change_failed', $this->actions($admin));
+
+        $this->client->request('GET', '/platform/tenants');
+        self::assertResponseRedirects('/platform/login', message: 'signed out by the new security stamp');
+    }
+
     private function login(string $username): void
     {
         $crawler = $this->client->request('GET', '/platform/login');

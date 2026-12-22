@@ -47,7 +47,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 
 | Item | ASVS | Schedule |
 |---|---|---|
-| Context words beyond the user name (tenant prefix and name, product name) | V6.1.2, V6.2.11 | phase 2 |
+| Context words beyond the user name (tenant prefix and name, product name): done in 0.7 (ADR 0036) | V6.1.2, V6.2.11 | 0.7 |
 | TOTP accepts one step of drift each way | V6.5.5 | accepted (documented) |
 | Entra certificates from RSA 2048 | V11.2.3 | when Entra leaves beta |
 | Memory encryption | V11.7.1 | operator option (documented) |
@@ -64,9 +64,9 @@ Still partly met or open in the ASVS matrix, with their schedule:
 | 2 | E-mail notifications: done in 0.7 (ADR 0033); unusual location or client still open | V6.3.5, V6.3.7 |
 | 2 | Users see and end their sessions; administrators end a user's sessions: done in 0.7 (ADR 0034) | V7.4.5, V7.5.2 |
 | 2 | WebAuthn / passkeys: as second factor in 0.7 (ADR 0035); passwordless per tenant and a policy requiring a hardware factor still open | V6.3.3 |
-| 2 | Breached-password check (offline list or k-anonymity) | V6.2.12 |
+| 2 | Breached-password check: done in 0.7 (ADR 0036) | V6.2.12 |
 | 2 | Separate database accounts for the web server (DML) and the updater (DDL) | V13.2.2, Review B M5 |
-| 2 | Platform administrators change their password | V6.2.2 |
+| 2 | Platform administrators change their password: done in 0.7 (ADR 0036) | V6.2.2 |
 | 2 | Signing key on hardware or KMS; automated commit gate in the signing job; Composer without plugins and a read-only token in the release build | Review B H3, H4 |
 | 2 | Audit of denied access in the administration, rate-limit and CSRF failures; request id in logs | V16.3.2, V16.3.3, V16.2.1 |
 | 2 | Isolated import parsing; browser modules in the SBOM | V15.2.5, V15.1.2 |

@@ -19,7 +19,8 @@ activate:
     expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
     failed: Die Aktivierung ist fehlgeschlagen. Prüfen Sie Anmeldenamen und Code; Codes gelten 24 Stunden.
     repeat: Die beiden Passwörter stimmen nicht überein.
-    policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen, kein häufig verwendetes Passwort).
+    policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält weder Ihren Benutzernamen noch den Mandanten oder Keystead, kein häufig verwendetes Passwort).
+    breached: Dieses Passwort taucht in bekannten Datenlecks auf. Bitte wählen Sie ein anderes.
 passkeys:
   title: Passkeys
   intro: "Melden Sie sich mit einem Passkey an, statt einen Code einzugeben: Ihr Gerät oder Sicherheitsschlüssel bestätigt, dass Sie es sind, etwa per Fingerabdruck. Passkeys funktionieren nur bei diesem Keystead und lassen sich nicht abfischen. Der Code aus Ihrer Authenticator-App funktioniert weiterhin, auch für die Administration."
@@ -81,7 +82,8 @@ password:
     current: Das aktuelle Passwort ist nicht richtig.
     repeat: Die beiden neuen Passwörter stimmen nicht überein.
     same: Das neue Passwort muss sich vom aktuellen unterscheiden.
-    policy: "Das neue Passwort erfüllt die Anforderungen nicht: mindestens {min} Zeichen, nicht nur ein wiederholtes Zeichen, enthält nicht Ihren Benutzernamen, kein häufig verwendetes Passwort."
+    policy: "Das neue Passwort erfüllt die Anforderungen nicht: mindestens {min} Zeichen, nicht nur ein wiederholtes Zeichen, enthält weder Ihren Benutzernamen noch den Mandanten oder Keystead, kein häufig verwendetes Passwort."
+    breached: Dieses Passwort taucht in bekannten Datenlecks auf. Bitte wählen Sie ein anderes.
 login:
   title: Anmelden
   platform_title: Plattform-Administration

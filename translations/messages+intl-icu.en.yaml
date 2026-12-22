@@ -19,7 +19,8 @@ activate:
     expired: The form has expired. Please try again.
     failed: Activation failed. Check the sign-in name and the code; codes are valid for 24 hours.
     repeat: The two passwords do not match.
-    policy: The password does not meet the requirements (length, not only one repeated character, not containing your user name, not a commonly used password).
+    policy: The password does not meet the requirements (length, not only one repeated character, not containing your user name, the tenant or Keystead, not a commonly used password).
+    breached: This password appears in known data breaches. Please choose another one.
 passkeys:
   title: Passkeys
   intro: "Sign in with a passkey instead of typing a code: your device or security key confirms it is you, for example with a fingerprint. Passkeys work only on this Keystead and cannot be phished. The code from your authenticator app keeps working, also for administration."
@@ -81,7 +82,8 @@ password:
     current: The current password is not correct.
     repeat: The two new passwords do not match.
     same: The new password must differ from the current one.
-    policy: "The new password does not meet the requirements: at least {min} characters, not only one repeated character, not containing your user name, not a commonly used password."
+    policy: "The new password does not meet the requirements: at least {min} characters, not only one repeated character, not containing your user name, the tenant or Keystead, not a commonly used password."
+    breached: This password appears in known data breaches. Please choose another one.
 login:
   title: Sign in
   platform_title: Platform administration

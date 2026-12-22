@@ -46,6 +46,9 @@ class Tenant
     #[ORM\Column(type: Types::SMALLINT, options: ['default' => 12])]
     private int $minPasswordLength = SignInPolicy::MIN_PASSWORD_LENGTH;
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $passkeySignIn = false;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -104,7 +107,7 @@ class Tenant
 
     public function signInPolicy(): SignInPolicy
     {
-        return new SignInPolicy($this->authSource, $this->extraLocalAccounts, $this->requireSecondFactor, $this->minPasswordLength);
+        return new SignInPolicy($this->authSource, $this->extraLocalAccounts, $this->requireSecondFactor, $this->minPasswordLength, $this->passkeySignIn);
     }
 
     public function changeSignInPolicy(SignInPolicy $policy): void
@@ -113,6 +116,7 @@ class Tenant
         $this->extraLocalAccounts = $policy->extraLocalAccounts;
         $this->requireSecondFactor = $policy->requireSecondFactor;
         $this->minPasswordLength = $policy->minPasswordLength;
+        $this->passkeySignIn = $policy->passkeySignIn;
     }
 
     public function createdAt(): \DateTimeImmutable

@@ -20,6 +20,11 @@
         </p>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
         <button type="submit">{{ 'login.submit'|trans }}</button>
+        {% if area != 'platform' %}
+            {# Without the password; only where the tenant allows it (ADR 0037). #}
+            <button type="submit" name="_passkey_sign_in" value="1" formnovalidate class="secondary" aria-describedby="passkey-sign-in-hint">{{ 'passkeys.sign_in'|trans }}</button>
+            <span class="hint" id="passkey-sign-in-hint">{{ 'passkeys.sign_in_hint'|trans }}</span>
+        {% endif %}
     </form>
     {% if area != 'platform' %}
         <p><a href="{{ path('activate') }}">{{ 'activate.link'|trans }}</a></p>

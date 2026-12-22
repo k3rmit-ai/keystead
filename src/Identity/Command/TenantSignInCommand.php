@@ -36,6 +36,7 @@ final class TenantSignInCommand extends Command
             ->addOption('source', null, InputOption::VALUE_REQUIRED, 'local, active_directory, ldap or entra')
             ->addOption('extra-local-accounts', null, InputOption::VALUE_REQUIRED, 'on or off: with a directory, local accounts other than the emergency administrators may sign in')
             ->addOption('require-second-factor', null, InputOption::VALUE_REQUIRED, 'on or off: every user must set up a second factor')
+            ->addOption('passkey-sign-in', null, InputOption::VALUE_REQUIRED, 'on or off: accounts with a passkey may sign in with it alone (user verification required)')
             ->addOption('min-password-length', null, InputOption::VALUE_REQUIRED, \sprintf('Minimum length of new local passwords (%d to %d)', SignInPolicy::MIN_PASSWORD_LENGTH, SignInPolicy::MAX_PASSWORD_LENGTH))
             ->setHelp(<<<'HELP'
                 Without options the current settings are shown. Tenant administrators can
@@ -74,6 +75,7 @@ final class TenantSignInCommand extends Command
             $source = null === $source ? null : (AuthSource::tryFrom($source) ?? throw new \InvalidArgumentException('--source must be local, active_directory, ldap or entra.'));
             $extra = self::onOff($input, 'extra-local-accounts');
             $secondFactor = self::onOff($input, 'require-second-factor');
+            $passkeys = self::onOff($input, 'passkey-sign-in');
             $length = null === $length ? null : (int) $length;
             // Validates the length before anything is locked.
             $tenant->signInPolicy()->with(minPasswordLength: $length);
@@ -83,11 +85,11 @@ final class TenantSignInCommand extends Command
             return Command::INVALID;
         }
 
-        if (null !== $source || null !== $extra || null !== $secondFactor || null !== $length) {
+        if (null !== $source || null !== $extra || null !== $secondFactor || null !== $length || null !== $passkeys) {
             try {
                 $changed = $this->settings->change(
                     $tenant,
-                    static fn (SignInPolicy $current): SignInPolicy => $current->with($source, $extra, $secondFactor, $length),
+                    static fn (SignInPolicy $current): SignInPolicy => $current->with($source, $extra, $secondFactor, $length, $passkeys),
                     Actor::cli(),
                 );
             } catch (SignInPolicyRefused $e) {
@@ -104,6 +106,7 @@ final class TenantSignInCommand extends Command
         $output->writeln(\sprintf('Extra local accounts:   %s', $policy->extraLocalAccounts ? 'on' : 'off'));
         $output->writeln(\sprintf('Second factor for all:  %s', $policy->requireSecondFactor ? 'on' : 'off'));
         $output->writeln(\sprintf('Minimum password length: %d', $policy->minPasswordLength));
+        $output->writeln(\sprintf('Passkey sign-in:        %s', $policy->passkeySignIn ? 'on' : 'off'));
 
         return Command::SUCCESS;
     }

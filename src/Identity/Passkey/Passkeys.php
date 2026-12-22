@@ -31,6 +31,7 @@ use Webauthn\PublicKeyCredentialParameters;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use Webauthn\PublicKeyCredentialRpEntity;
 use Webauthn\PublicKeyCredentialUserEntity;
+use Webauthn\SimpleFakeCredentialGenerator;
 use Webauthn\TrustPath\EmptyTrustPath;
 
 /**
@@ -57,6 +58,8 @@ final readonly class Passkeys
         private ClockInterface $clock,
         #[Autowire('%env(DEFAULT_URI)%')]
         private string $baseUri,
+        #[Autowire('%kernel.secret%')]
+        private string $secret,
         #[Autowire('%env(KEYSTEAD_WEBAUTHN_INSECURE_HOSTS)%')]
         private string $insecureHosts = '',
     ) {
@@ -147,7 +150,7 @@ final readonly class Passkeys
      * Options for navigator.credentials.get() with the user's passkeys, as
      * JSON; null when the user has none.
      */
-    public function requestOptions(TenantUser $user, Request $request): ?string
+    public function requestOptions(TenantUser $user, Request $request, bool $requireUserVerification = false): ?string
     {
         $passkeys = $this->of($user);
         if ([] === $passkeys) {
@@ -158,7 +161,25 @@ final readonly class Passkeys
             random_bytes(32),
             $this->relyingPartyId($request),
             array_map(self::descriptor(...), $passkeys),
-            AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_PREFERRED,
+            $requireUserVerification ? AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED : AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_PREFERRED,
+            self::TIMEOUT_MS,
+        ));
+    }
+
+    /**
+     * Request options for a name without passkey sign-in (unknown, no
+     * passkeys, not allowed): stable decoy credentials derived from the name
+     * and APP_SECRET, shaped like real ones (ADR 0037).
+     */
+    public function decoyOptions(string $login, Request $request): string
+    {
+        $generator = new SimpleFakeCredentialGenerator(null, hash_hmac('sha256', 'keystead-passkey-decoys', $this->secret));
+
+        return $this->serialize(PublicKeyCredentialRequestOptions::create(
+            random_bytes(32),
+            $this->relyingPartyId($request),
+            $generator->generate($request, mb_strtolower(trim($login))),
+            AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED,
             self::TIMEOUT_MS,
         ));
     }

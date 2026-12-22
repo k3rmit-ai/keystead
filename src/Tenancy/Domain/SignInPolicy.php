@@ -25,6 +25,8 @@ final readonly class SignInPolicy
         public bool $extraLocalAccounts = false,
         public bool $requireSecondFactor = false,
         public int $minPasswordLength = self::MIN_PASSWORD_LENGTH,
+        /** Accounts with a passkey may sign in with it alone, user verification required (ADR 0037). */
+        public bool $passkeySignIn = false,
     ) {
         if ($minPasswordLength < self::MIN_PASSWORD_LENGTH || $minPasswordLength > self::MAX_PASSWORD_LENGTH) {
             throw new \InvalidArgumentException(\sprintf('The minimum password length is between %d and %d.', self::MIN_PASSWORD_LENGTH, self::MAX_PASSWORD_LENGTH));
@@ -36,12 +38,14 @@ final readonly class SignInPolicy
         ?bool $extraLocalAccounts = null,
         ?bool $requireSecondFactor = null,
         ?int $minPasswordLength = null,
+        ?bool $passkeySignIn = null,
     ): self {
         return new self(
             $source ?? $this->source,
             $extraLocalAccounts ?? $this->extraLocalAccounts,
             $requireSecondFactor ?? $this->requireSecondFactor,
             $minPasswordLength ?? $this->minPasswordLength,
+            $passkeySignIn ?? $this->passkeySignIn,
         );
     }
 
@@ -50,11 +54,12 @@ final readonly class SignInPolicy
         return $this->source === $other->source
             && $this->extraLocalAccounts === $other->extraLocalAccounts
             && $this->requireSecondFactor === $other->requireSecondFactor
-            && $this->minPasswordLength === $other->minPasswordLength;
+            && $this->minPasswordLength === $other->minPasswordLength
+            && $this->passkeySignIn === $other->passkeySignIn;
     }
 
     /**
-     * @return array{source: string, extra_local_accounts: bool, require_second_factor: bool, min_password_length: int}
+     * @return array{source: string, extra_local_accounts: bool, require_second_factor: bool, min_password_length: int, passkey_sign_in: bool}
      */
     public function toArray(): array
     {
@@ -63,6 +68,7 @@ final readonly class SignInPolicy
             'extra_local_accounts' => $this->extraLocalAccounts,
             'require_second_factor' => $this->requireSecondFactor,
             'min_password_length' => $this->minPasswordLength,
+            'passkey_sign_in' => $this->passkeySignIn,
         ];
     }
 }

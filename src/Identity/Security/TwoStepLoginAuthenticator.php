@@ -47,6 +47,8 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
 {
     public const int SECOND_STEP_SECONDS = 300;
     public const int SECOND_STEP_ATTEMPTS = 5;
+    /** The first step of a sign-in with a passkey alone (ADR 0037). */
+    public const string PASSKEY_ONLY = 'passkey_only';
     private const int MAX_INPUT_BYTES = 1024;
     /** A WebAuthn assertion as JSON (signature, authenticator data, client data). */
     private const int MAX_PASSKEY_BYTES = 16384;
@@ -130,6 +132,35 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     protected function checkPasskey(Account $account, string $answer, Request $request): bool
     {
         return false;
+    }
+
+    /**
+     * The account that may sign in with a passkey alone (ADR 0037), or null:
+     * unknown, without passkeys, or its tenant does not allow it. The
+     * default allows none.
+     */
+    protected function passkeySignInAccount(string $login): ?Account
+    {
+        return null;
+    }
+
+    /**
+     * Why a pending passkey sign-in may not finish (the tenant switched it
+     * off meanwhile), or null.
+     */
+    protected function passkeySignInRefusal(Account $account): ?string
+    {
+        return 'passkey_sign_in_disabled';
+    }
+
+    /**
+     * The method the pending second step was started with, if any.
+     */
+    public function pendingMethod(SessionInterface $session): ?string
+    {
+        $pending = $session->get($this->pendingKey());
+
+        return \is_array($pending) && \is_string($pending['method'] ?? null) ? $pending['method'] : null;
     }
 
     /**
@@ -234,6 +265,10 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         $request->getSession()->remove($this->pendingKey());
         $this->throttle($request, Account::canonical(trim($login)));
 
+        if ('1' === self::input($request, '_passkey_sign_in')) {
+            $this->passkeyStep($request, $login);
+        }
+
         $account = '' === $login ? null : $this->findAccount($login);
         if (null === $account) {
             $account = '' === $password ? null : $this->provisionAccount($login, $password);
@@ -302,6 +337,26 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     }
 
     /**
+     * Sign-in with a passkey alone (ADR 0037). Every name gets the same
+     * answer: the passkey page, for unknown names and accounts that may not
+     * sign in this way with decoy credentials, so nothing tells them apart.
+     *
+     * @return never
+     */
+    private function passkeyStep(Request $request, string $login): void
+    {
+        $account = '' === trim($login) ? null : $this->passkeySignInAccount($login);
+        if (null !== $account && $account->isActive() && !$account->isLocked($this->clock->now())) {
+            $this->requireSecondStep($request, $account, self::PASSKEY_ONLY);
+        }
+        $session = $request->getSession();
+        $session->migrate(true);
+        $session->set($this->pendingKey(), ['issued' => $this->clock->now()->getTimestamp(), 'attempts' => 0, 'method' => self::PASSKEY_ONLY, 'decoy' => mb_substr(trim($login), 0, 300)]);
+
+        throw new SecondFactorRequired();
+    }
+
+    /**
      * @return never
      */
     private function requireSecondStep(Request $request, Account $account, string $method): void
@@ -329,6 +384,17 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
             $session->remove($this->pendingKey());
             throw new LoginFailed('login.error.expired');
         }
+        if (\is_string($pending['decoy'] ?? null)) {
+            // No account behind it: fails like a wrong passkey.
+            $this->throttle($request, 'decoy:'.Account::canonical($pending['decoy']));
+            $pending['attempts'] = $attempts + 1;
+            if ($attempts + 1 >= self::SECOND_STEP_ATTEMPTS) {
+                $session->remove($this->pendingKey());
+            } else {
+                $session->set($this->pendingKey(), $pending);
+            }
+            throw new LoginFailed();
+        }
         $account = $this->loadPendingAccount($pending);
         if (null === $account) {
             $session->remove($this->pendingKey());
@@ -340,7 +406,11 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         if ($account->isLocked($now)) {
             $this->reject($account, 'locked');
         }
-        $refusal = 'password' === $firstMethod ? $this->passwordSignInRefusal($account) : $this->externalSignInRefusal($account);
+        $refusal = match ($firstMethod) {
+            'password' => $this->passwordSignInRefusal($account),
+            self::PASSKEY_ONLY => $this->passkeySignInRefusal($account),
+            default => $this->externalSignInRefusal($account),
+        };
         if (null !== $refusal) {
             $session->remove($this->pendingKey());
             $this->reject($account, $refusal);
@@ -353,7 +423,11 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         if ($account->isActive()) {
             // Claimed atomically in the database: a code works only once,
             // even for concurrent requests.
-            if ('' !== $passkey) {
+            if (self::PASSKEY_ONLY === $firstMethod) {
+                // Only the passkey (with user verification) counts here.
+                $method = 'passkey';
+                $ok = '' !== $passkey && $this->checkPasskey($account, $passkey, $request);
+            } elseif ('' !== $passkey) {
                 $method = 'passkey';
                 $ok = $this->checkPasskey($account, $passkey, $request);
             } elseif (RecoveryCodes::looksLikeRecoveryCode($code)) {
@@ -380,7 +454,7 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
             $this->audit('recovery_code.used', $account, ['remaining' => $account->remainingRecoveryCodes()]);
         }
 
-        return $this->passport($request, $account, $firstMethod.'+'.$method, 'login_second_factor');
+        return $this->passport($request, $account, self::PASSKEY_ONLY === $firstMethod ? $method : $firstMethod.'+'.$method, 'login_second_factor');
     }
 
     /**

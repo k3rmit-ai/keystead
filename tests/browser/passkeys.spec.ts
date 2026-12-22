@@ -2,7 +2,7 @@
 // authenticator. WebAuthn needs a host name, so this test uses
 // http://localhost instead of 127.0.0.1 (a new origin: it signs in itself).
 import { expect, test } from '@playwright/test';
-import { accounts, checkAccessibility, freshCode, signIn } from './support';
+import { accounts, checkAccessibility, confirmIfAsked, freshCode, signIn } from './support';
 
 const LOCAL = (process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8190').replace('127.0.0.1', 'localhost');
 
@@ -41,5 +41,21 @@ test('add a passkey and sign in with it', async ({ browser }, testInfo) => {
   await expect(page).toHaveURL(/\/vault/);
   await page.goto('/account/passkeys');
   await expect(page.locator('table.passkeys tbody tr td').nth(2)).not.toHaveText('–');
+
+  // The tenant allows signing in with a passkey alone (ADR 0037).
+  await page.goto('/settings/sign-in');
+  await page.locator('input[name="passkey_sign_in"]').check();
+  await confirmIfAsked(page, 'admin');
+  await page.locator('main form button[type="submit"]').last().click();
+  await expect(page.locator('.flash-success')).toBeVisible();
+  await page.locator('form.logout button').click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('#username')).toBeVisible();
+  await page.locator('#username').fill(admin.username);
+  await page.locator('button[name="_passkey_sign_in"]').click();
+  await expect(page.locator('input[name="_code"]')).toHaveCount(0);
+  await checkAccessibility(page, testInfo, 'passkey sign-in');
+  await page.locator('button[data-action="passkey#authenticate"]').click();
+  await expect(page).toHaveURL(/\/vault/);
   await context.close();
 });

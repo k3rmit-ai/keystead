@@ -93,6 +93,10 @@ department names, which Keystead does not know.
   (WebAuthn) and use one at the second step instead of a code; adding or
   removing one needs a fresh TOTP code; step-up stays TOTP
   (`src/Identity/Passkey/Passkeys.php`, ADR 0035).
+- **Passkey alone (since 0.7, per tenant):** where the tenant allows it,
+  accounts with a passkey sign in with the name and the passkey, user
+  verification required; other names get the same page with decoy
+  credentials (ADR 0037).
 - **Recovery:** ten recovery codes of 140 bits, each usable once;
   `keystead:account:recover`; or a reset by a tenant administrator (ADR
   0023, audited).

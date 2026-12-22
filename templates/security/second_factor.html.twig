@@ -14,8 +14,12 @@
             <input type="hidden" name="_passkey" value="" data-passkey-target="answer">
             <p><button type="button" data-action="passkey#authenticate">{{ 'passkeys.use'|trans }}</button></p>
             <p class="hint" data-passkey-target="status" role="status" aria-live="polite"></p>
-            <p class="muted">{{ 'passkeys.or_code'|trans }}</p>
+            {% if not passkey_only %}<p class="muted">{{ 'passkeys.or_code'|trans }}</p>{% endif %}
         {% endif %}
+        {% if passkey_only %}
+            <p class="help">{{ 'passkeys.sign_in_help'|trans }}</p>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('login_second_factor') }}">
+        {% else %}
         <p>
             <label for="code">{{ 'login.code_label'|trans }}</label>
             <input id="code" name="_code" required autofocus autocomplete="one-time-code" inputmode="text" maxlength="40" spellcheck="false">
@@ -23,6 +27,7 @@
         <p class="help">{{ 'login.code_help'|trans }}</p>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('login_second_factor') }}">
         <button type="submit">{{ 'login.code_submit'|trans }}</button>
+        {% endif %}
     </form>
     {% if area == 'platform' %}
         <p><a href="/platform/login">{{ 'login.back'|trans }}</a></p>

@@ -83,6 +83,7 @@ final readonly class SignInSettings
                 'extra_local_accounts' => $policy->extraLocalAccounts,
                 'require_second_factor' => $policy->requireSecondFactor,
                 'minimum_length' => $policy->minPasswordLength,
+                'passkey_sign_in' => $policy->passkeySignIn,
             ];
             $this->trail->recordTenantEvent('tenant.sign_in_policy_changed', $actor, $context, 'tenant', $tenant->id()->value);
             $this->trail->recordPlatformEvent('tenant.sign_in_policy_changed', $actor, $context, 'tenant', $tenant->id()->value);

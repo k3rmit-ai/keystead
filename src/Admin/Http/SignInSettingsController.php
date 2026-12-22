@@ -74,6 +74,7 @@ final class SignInSettingsController extends AbstractController
             } else {
                 $extra = '1' === $request->request->get('extra_local_accounts');
                 $secondFactor = '1' === $request->request->get('require_second_factor');
+                $passkeys = '1' === $request->request->get('passkey_sign_in');
                 $actor = Actor::of(ActorType::User, $account->accountId, $account->label);
                 $code = $request->request->get('code');
                 $user = $this->entityManager->find(TenantUser::class, $account->accountId);
@@ -86,7 +87,7 @@ final class SignInSettingsController extends AbstractController
                     try {
                         $changed = $this->settings->change(
                             $tenant,
-                            static fn (SignInPolicy $current): SignInPolicy => $current->with(extraLocalAccounts: $extra, requireSecondFactor: $secondFactor, minPasswordLength: (int) $length),
+                            static fn (SignInPolicy $current): SignInPolicy => $current->with(extraLocalAccounts: $extra, requireSecondFactor: $secondFactor, minPasswordLength: (int) $length, passkeySignIn: $passkeys),
                             $actor,
                         );
                         $this->addFlash('success', $changed ? 'settings.sign_in.saved' : 'settings.sign_in.unchanged');

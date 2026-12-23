@@ -71,6 +71,16 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '15 minutes'
+        # Secure Send (ADR 0038): creating per sender, and opening per
+        # address (a wrong password or a link without its key counts too).
+        keystead_send_create:
+            policy: sliding_window
+            limit: 30
+            interval: '1 hour'
+        keystead_send_open:
+            policy: sliding_window
+            limit: 20
+            interval: '15 minutes'
 
 when@test:
     framework:

@@ -38,6 +38,61 @@ onboarding:
     first_item: '„Neuer Login“ oben, oder „Importieren“ für einen Export aus KeePass oder Bitwarden.'
     users: Unter Administration → Benutzer, oder verbinden Sie Ihr Verzeichnis.
     shared_folder: In gemeinsamen Ordnern legen Teams gemeinsame Passwörter ab; Sie bestimmen, wer sie lesen darf.
+send:
+  title: Secure Send
+  intro: Schicken Sie einen Text an Personen ohne Keystead-Konto. Er wird in Ihrem Browser verschlüsselt; der Link enthält den Schlüssel, Keystead speichert nur den verschlüsselten Text und löscht ihn nach dem letzten Abruf oder bei Ablauf.
+  disabled: Ihre Organisation hat Secure Send nicht eingeschaltet.
+  new: Neuer Versand
+  new_intro: Wer den vollständigen Link hat, kann den Text lesen, bis er abläuft oder die Abrufe aufgebraucht sind. Schicken Sie den Link und ein gesetztes Passwort auf verschiedenen Wegen.
+  text: Text
+  text_hint: Höchstens 64 KiB.
+  label: Beschreibung für Sie
+  label_hint: Nur Sie sehen sie in Ihrer Liste; sie wird nicht verschlüsselt und dem Empfänger nicht gezeigt.
+  expires: Läuft ab nach
+  expiry:
+    1: 1 Stunde
+    24: 1 Tag
+    72: 3 Tagen
+    168: 7 Tagen
+  max_views: Anzahl der Abrufe
+  password: Passwort (optional)
+  password_hint: Der Empfänger braucht es zusätzlich zum Link. Keystead sieht es nie.
+  create: Verschlüsseln und Link erzeugen
+  working: Bitte warten…
+  created_title: Link erzeugt
+  link: Link
+  copy: Kopieren
+  copied: Kopiert
+  created_hint: Der Link wird nur jetzt angezeigt. Keystead kann ihn nicht erneut anzeigen.
+  back: Zurück zu Secure Send
+  open_sends: Offene Versände
+  created: Erstellt
+  views_left: Verbleibende Abrufe
+  actions: Aktionen
+  with_password: mit Passwort
+  revoke: Zurückziehen
+  revoke_named: '{name} zurückziehen'
+  revoked: Der Versand wurde zurückgezogen; der Link funktioniert nicht mehr.
+  none: Sie haben keine offenen Versände.
+  from_item: Sicher versenden
+  public_title: Ein Text für Sie
+  public_intro: Jemand hat Ihnen über Keystead einen Text geschickt. Er wird in Ihrem Browser entschlüsselt.
+  views_hint: '{count, plural, one {Dieser Text kann noch einmal angezeigt werden; danach funktioniert der Link nicht mehr.} other {Dieser Text kann noch #-mal angezeigt werden.}}'
+  show: Text anzeigen
+  opened_hint: Kopieren Sie den Text jetzt, falls Sie ihn brauchen.
+  unavailable: Dieser Link ist abgelaufen, aufgebraucht oder existiert nicht.
+  error:
+    expired: Das Formular ist abgelaufen. Laden Sie die Seite neu und versuchen Sie es erneut.
+    rate_limited: Zu viele Versände. Versuchen Sie es später erneut.
+    disabled: Ihre Organisation hat Secure Send nicht eingeschaltet.
+    invalid: Der Versand konnte nicht erstellt werden.
+    expiry: Diese Gültigkeit ist nicht erlaubt.
+    too_many: Sie haben zu viele offene Versände. Ziehen Sie zuerst einige zurück.
+    too_long: Der Text ist länger als 64 KiB.
+    failed: Der Versand konnte nicht erstellt werden. Versuchen Sie es erneut.
+    unsupported: Dieser Browser kann hier nicht verschlüsseln (eine sichere Verbindung ist nötig).
+    open_failed: Der Text konnte nicht angezeigt werden. Prüfen Sie das Passwort, oder der Link ist abgelaufen.
+    no_key: Der Link ist unvollständig; der Teil nach „#“ fehlt. Bitten Sie den Absender um den vollständigen Link.
 passkeys:
   title: Passkeys
   intro: "Melden Sie sich mit einem Passkey an, statt einen Code einzugeben: Ihr Gerät oder Sicherheitsschlüssel bestätigt, dass Sie es sind, etwa per Fingerabdruck. Passkeys funktionieren nur bei diesem Keystead und lassen sich nicht abfischen. Der Code aus Ihrer Authenticator-App funktioniert weiterhin, auch für die Administration."
@@ -320,6 +375,7 @@ nav:
   generator: Passwortgenerator
   account: Mein Konto
   settings: Verwaltung
+  send: Secure Send
 vault:
   breadcrumbs: Ordnerpfad
   cancel: Abbrechen
@@ -545,6 +601,16 @@ vault:
     no_version: Diese Version gibt es nicht.
     throttled: Zu viele geheime Felder in kurzer Zeit angezeigt. Warten Sie einige Minuten und versuchen Sie es erneut.
 settings:
+  secure_send:
+    title: Secure Send
+    intro: Benutzer schicken einen Text (zum Beispiel ein Passwort) über einen Link an Personen ohne Keystead-Konto. Der Text wird im Browser des Absenders verschlüsselt; der Server kann ihn nicht lesen. Jeder Link gilt nur begrenzt lange und für begrenzt viele Abrufe.
+    enabled: Secure Send erlauben
+    enabled_hint: Standardmäßig aus. Beim Ausschalten funktionieren auch bereits verschickte Links nicht mehr.
+    max_days: Längste Gültigkeit (Tage, 1 bis 7)
+    'on': 'An, Links gelten höchstens {days, plural, one {# Tag} other {# Tage}}'
+    'off': 'Aus'
+    error:
+      days: Wählen Sie 1 bis 7 Tage.
   home:
     nav: Übersicht
     title: Verwaltung

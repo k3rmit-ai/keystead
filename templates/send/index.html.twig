@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'send.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <h1>{{ 'send.title'|trans }}</h1>
+        {% if enabled %}<div class="actions"><a class="button" href="{{ path('send_new') }}">{{ 'send.new'|trans }}</a></div>{% endif %}
+    </div>
+    <p class="hint">{{ 'send.intro'|trans }}</p>
+    {% if not enabled %}
+        <p class="muted">{{ 'send.disabled'|trans }}</p>
+    {% endif %}
+    {% if sends is not empty %}
+        <table class="sends">
+            <caption class="visually-hidden">{{ 'send.open_sends'|trans }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'send.label'|trans }}</th>
+                    <th scope="col">{{ 'send.created'|trans }}</th>
+                    <th scope="col">{{ 'send.expires'|trans }}</th>
+                    <th scope="col">{{ 'send.views_left'|trans }}</th>
+                    <th scope="col"><span class="visually-hidden">{{ 'send.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for send in sends %}
+                    <tr>
+                        <td>{{ send.label ?: '–' }}{% if send.passwordProtected %} <span class="badge">{{ 'send.with_password'|trans }}</span>{% endif %}</td>
+                        <td>{{ send.createdAt|date('Y-m-d H:i') }}</td>
+                        <td>{{ send.expiresAt|date('Y-m-d H:i') }}</td>
+                        <td>{{ send.viewsLeft }} / {{ send.maxViews }}</td>
+                        <td>
+                            <form method="post" action="{{ path('send_revoke', {id: send.id}) }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('send_revoke') }}">
+                                <button type="submit" class="secondary" aria-label="{{ 'send.revoke_named'|trans({name: send.label ?: send.createdAt|date('Y-m-d H:i')}) }}">{{ 'send.revoke'|trans }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% elseif enabled %}
+        <p class="muted">{{ 'send.none'|trans }}</p>
+    {% endif %}
+{% endblock %}

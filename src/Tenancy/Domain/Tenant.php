@@ -49,6 +49,13 @@ class Tenant
     #[ORM\Column(options: ['default' => false])]
     private bool $passkeySignIn = false;
 
+    /** Secure Send (ADR 0038): off until a tenant administrator allows it. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $secureSendEnabled = false;
+
+    #[ORM\Column(type: Types::SMALLINT, options: ['default' => 7])]
+    private int $secureSendMaxDays = 7;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -117,6 +124,26 @@ class Tenant
         $this->requireSecondFactor = $policy->requireSecondFactor;
         $this->minPasswordLength = $policy->minPasswordLength;
         $this->passkeySignIn = $policy->passkeySignIn;
+    }
+
+    public function secureSendEnabled(): bool
+    {
+        return $this->secureSendEnabled;
+    }
+
+    /** Longest expiry a sender may choose, in days (1 to 7). */
+    public function secureSendMaxDays(): int
+    {
+        return $this->secureSendMaxDays;
+    }
+
+    public function changeSecureSend(bool $enabled, int $maxDays): void
+    {
+        if ($maxDays < 1 || $maxDays > 7) {
+            throw new \InvalidArgumentException('The longest expiry is between 1 and 7 days.');
+        }
+        $this->secureSendEnabled = $enabled;
+        $this->secureSendMaxDays = $maxDays;
     }
 
     public function createdAt(): \DateTimeImmutable

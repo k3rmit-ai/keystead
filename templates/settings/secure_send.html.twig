@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.secure_send.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ 'settings.secure_send.title'|trans }}</h1>
+    <p class="hint">{{ 'settings.secure_send.intro'|trans }}</p>
+    {% if error %}<p role="alert" class="error">{{ error|trans }}</p>{% endif %}
+    <form method="post" class="item-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_secure_send') }}">
+        <p>
+            <label><input type="checkbox" name="enabled" value="1"{% if tenant.secureSendEnabled %} checked{% endif %} aria-describedby="send-enabled-hint"> {{ 'settings.secure_send.enabled'|trans }}</label>
+            <span class="hint" id="send-enabled-hint">{{ 'settings.secure_send.enabled_hint'|trans }}</span>
+        </p>
+        <p>
+            <label for="max_days">{{ 'settings.secure_send.max_days'|trans }}</label>
+            <input id="max_days" name="max_days" type="number" min="1" max="7" required value="{{ tenant.secureSendMaxDays }}">
+        </p>
+        {% include 'settings/_step_up.html.twig' %}
+        <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
+    </form>
+{% endblock %}

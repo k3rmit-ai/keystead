@@ -75,7 +75,7 @@ The compose file runs these services:
 3. **`app`** serves Keystead on `127.0.0.1:8080`.
 4. **`worker`** runs background jobs and schedules (`messenger:consume
    async scheduler_directory`), among them the directory synchronisation
-   every 15 minutes. It stops itself while maintenance mode is on and
+   every 15 minutes and the hourly removal of expired Secure Sends. It stops itself while maintenance mode is on and
    restarts every hour to free memory.
 
 `migrate` and `app` run from the same image with `read_only`,

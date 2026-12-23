@@ -13,7 +13,6 @@ use Keystead\Directory\DirectoryConnections;
 use Keystead\Directory\DirectoryMappings;
 use Keystead\Directory\Domain\DirectoryConnection;
 use Keystead\Directory\LdapDirectory;
-use Keystead\Directory\Sync\DirectorySchedule;
 use Keystead\Directory\Sync\DirectorySync;
 use Keystead\Directory\Sync\SynchroniseDirectories;
 use Keystead\Directory\Sync\SynchroniseDirectoriesHandler;
@@ -27,6 +26,7 @@ use Keystead\Identity\Directory\DirectoryAccounts;
 use Keystead\Identity\Directory\DirectoryIdentity;
 use Keystead\Identity\Group\AdministratorGroup;
 use Keystead\Identity\Group\Groups;
+use Keystead\Maintenance\WorkerSchedule;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\Messenger\TenantStamp;
@@ -53,7 +53,7 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 #[CoversClass(DirectorySyncCommand::class)]
 #[CoversClass(SynchroniseDirectoriesHandler::class)]
 #[CoversClass(SynchroniseDirectoryHandler::class)]
-#[CoversClass(DirectorySchedule::class)]
+#[CoversClass(WorkerSchedule::class)]
 #[CoversClass(SyncReport::class)]
 #[Group('database')]
 #[Group('directory')]
@@ -288,7 +288,7 @@ final class DirectorySyncTest extends WebTestCase
     {
         $tenant = $this->ldapTenant();
         $local = $this->fixtures->tenant('LOCAL');
-        self::assertNotEmpty(self::getContainer()->get(DirectorySchedule::class)->getSchedule()->getRecurringMessages());
+        self::assertNotEmpty(self::getContainer()->get(WorkerSchedule::class)->getSchedule()->getRecurringMessages());
 
         $transport = self::getContainer()->get('messenger.transport.async');
         self::assertInstanceOf(InMemoryTransport::class, $transport);

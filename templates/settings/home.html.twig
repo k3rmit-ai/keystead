@@ -23,6 +23,10 @@
             <p>{{ ('settings.sign_in.source_' ~ tenant.signInPolicy.source.value)|trans }}</p>
             {% if beta %}<p class="hint">{{ 'settings.home.beta'|trans }}</p>{% endif %}
         </section>
+        <section class="tile" aria-labelledby="tile-secure-send">
+            <h2 id="tile-secure-send"><a href="{{ path('settings_secure_send') }}">{{ 'settings.secure_send.title'|trans }}</a></h2>
+            <p>{{ (tenant.secureSendEnabled ? 'settings.secure_send.on' : 'settings.secure_send.off')|trans({days: tenant.secureSendMaxDays}) }}</p>
+        </section>
         <section class="tile" aria-labelledby="tile-directory">
             <h2 id="tile-directory"><a href="{{ path('settings_directory') }}">{{ 'settings.directory.title'|trans }}</a></h2>
             {% if directory is null %}

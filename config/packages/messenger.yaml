@@ -24,7 +24,7 @@ framework:
             # Background jobs (directory sync, notifications, ...). Consumed by
             # `messenger:consume async scheduler_directory` (systemd
             # keystead-worker / compose worker); scheduler_directory is the
-            # DirectorySchedule.
+            # Maintenance\WorkerSchedule (directory sync, Secure Send cleanup).
             async:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:
@@ -43,7 +43,7 @@ framework:
             # Runs after the tenant change that asked for it has committed
             # (the async transport stores messages in the same database).
             'Keystead\Vault\Message\ResealVault': async
-            # One message per tenant (DirectorySchedule, every 15 minutes).
+            # One message per tenant (WorkerSchedule, every 15 minutes).
             'Keystead\Directory\Sync\SynchroniseDirectory': async
             # Security notifications (ADR 0033): queued in the transaction
             # of the audited change, sent by the worker.

@@ -23,7 +23,12 @@
                     {% endif %}
                 {% endfor %}
                 {% if fields is empty %}<p class="muted">{{ 'vault.secret.none'|trans }}</p>{% endif %}
-                <p><button type="button" class="secondary" data-action="secret#hide">{{ 'vault.secret.hide_all'|trans }}</button></p>
+                <p>
+                    <button type="button" class="secondary" data-action="secret#hide">{{ 'vault.secret.hide_all'|trans }}</button>
+                    {% if fields is not empty and secure_send_enabled() %}
+                        <button type="button" class="secondary" data-controller="send-prefill" data-send-prefill-url-value="{{ path('send_new') }}" data-action="send-prefill#send">{{ 'send.from_item'|trans }}</button>
+                    {% endif %}
+                </p>
             </div>
         {% endif %}
     </turbo-frame>

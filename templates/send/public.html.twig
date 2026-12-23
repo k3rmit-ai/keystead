@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'send.public_title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block head %}<meta name="turbo-cache-control" content="no-cache"><meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+    <h1>{{ 'send.public_title'|trans }}</h1>
+    {% if send %}
+        <p>{{ 'send.public_intro'|trans }}</p>
+        <div data-controller="send-open"
+                  data-send-open-salt-value="{{ send.salt }}"
+                  data-send-open-failed-label-value="{{ 'send.error.open_failed'|trans }}"
+                  data-send-open-no-key-label-value="{{ 'send.error.no_key'|trans }}"
+                  data-send-open-unsupported-label-value="{{ 'send.error.unsupported'|trans }}"
+                  data-send-open-working-label-value="{{ 'send.working'|trans }}">
+    <form method="post" action="{{ path('send_public_open', {prefix: app.request.attributes.get('prefix'), id: send.id}) }}" autocomplete="off" data-send-open-target="form" data-action="submit->send-open#open">
+            {% if send.passwordProtected %}
+                <p>
+                    <label for="send-password">{{ 'send.password'|trans }}</label>
+                    <input id="send-password" type="password" data-send-open-target="password" required autocomplete="off" maxlength="256">
+                </p>
+            {% endif %}
+            <p class="hint">{{ 'send.views_hint'|trans({count: send.viewsLeft}) }}</p>
+            <p><button type="submit" data-send-open-target="submit">{{ 'send.show'|trans }}</button></p>
+            <p role="status" data-send-open-target="status"></p>
+        </form>
+        <section data-send-open-target="result" hidden aria-labelledby="send-text-title">
+            <h2 id="send-text-title" tabindex="-1">{{ 'send.text'|trans }}</h2>
+            <div data-controller="clipboard">
+                <textarea id="send-text" readonly rows="6" spellcheck="false" aria-labelledby="send-text-title" data-send-open-target="text" data-clipboard-target="source"></textarea>
+                <p><button type="button" class="secondary" data-action="clipboard#copy">{{ 'send.copy'|trans }}</button> <span data-clipboard-target="status" role="status" hidden>{{ 'send.copied'|trans }}</span></p>
+            </div>
+            <p class="hint">{{ 'send.opened_hint'|trans }}</p>
+        </section>
+    </div>
+    {% else %}
+        <p>{{ 'send.unavailable'|trans }}</p>
+    {% endif %}
+{% endblock %}

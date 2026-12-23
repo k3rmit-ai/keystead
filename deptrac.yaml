@@ -21,7 +21,7 @@ deptrac:
     - { name: Maintenance, collectors: [{ type: classLike, value: '^Keystead\\Maintenance\\.*' }] }
     - { name: Admin,     collectors: [{ type: classLike, value: '^Keystead\\Admin\\.*' }] }
   ruleset:
-    Kernel:    []
+    Kernel:    [Shared]
     Shared:    []
     Crypto:    [Shared]
     Tenancy:   [Shared, Crypto]

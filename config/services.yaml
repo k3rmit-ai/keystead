@@ -49,6 +49,7 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
+            - '../src/Shared/RateLimit/'
             - '../src/Tenancy/Domain/'
             - '../src/Tenancy/Key/TenantKey.php'
             - '../src/Tenancy/Key/RotationResult.php'

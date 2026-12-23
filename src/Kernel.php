@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Keystead;
 
+use Keystead\Shared\RateLimit\LoggingLimiterPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
 final class Kernel extends BaseKernel
@@ -20,5 +22,10 @@ final class Kernel extends BaseKernel
     public function getShareDir(): string
     {
         return $this->getProjectDir().'/var/share';
+    }
+
+    protected function build(ContainerBuilder $container): void
+    {
+        $container->addCompilerPass(new LoggingLimiterPass());
     }
 }

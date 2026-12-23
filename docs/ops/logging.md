@@ -1,6 +1,6 @@
 # Logging: inventory, access, retention and tamper evidence
 
-State: 0.5. Every place where Keystead or the software around it records
+State: 0.9. Every place where Keystead or the software around it records
 events, what ends up there, and what the operator has to configure. The
 audit log itself is described in [audit.md](audit.md) and ADR 0015.
 
@@ -21,6 +21,7 @@ Two kinds of records exist:
 | **Web server error log** | nginx/Apache errors, and **PHP warnings and fatal errors** passed on by PHP-FPM ("FastCGI sent in stderr: PHP message: …") | text | `/var/log/nginx/error.log`, Apache `error_log` | `error_log /dev/stderr warn` → container log | as above | as above |
 | **PHP-FPM log** | FPM master: pool start/stop, worker crashes, slow requests if configured | text | distribution default (for example `/var/log/php8.4-fpm.log`) | `error_log = /proc/self/fd/2` → container log | root | distribution logrotate |
 | **Application log** (Symfony/Monolog, `config/packages/monolog.yaml`) | errors and their context: failed audit exports and imports (exception class and tenant id only), health check failures, rows that cannot be decrypted during key rotation (row id), uncaught exceptions (Symfony's request channel), deprecations | **JSON lines** to `php://stderr` | web requests: the PHP-FPM log (see below); worker, updater and console: journald | container log (`catch_workers_output = yes` in `deploy/docker/php-fpm.conf`) | see the rows for journald and the container log | see there |
+| **Security log** (Monolog channel `keystead_security`, since 0.9) | security events that are not audit events, each with request id, route and client address: rejected CSRF tokens (`csrf.rejected`, token id only), reached rate limits (`rate_limit.reached`, limiter name, never its key such as a sign-in name), refused pages (`access.denied`, account and tenant id) | **JSON lines** to `php://stderr`, level `info` and up, **always written** (not buffered like the application log) | PHP-FPM log (web requests) | container log of `app` | as the application log | as the application log |
 | **Worker** (`keystead-worker`, compose `worker`) | Monolog as above plus the console handler: messages handled or failed, directory synchronisation results (`warning` when it changed nothing), re-seal results, stops on maintenance or release change | JSON lines (stderr) and console text (stdout) | journald: `journalctl -u keystead-worker` | `docker compose logs worker` | root, `systemd-journal` and `adm` groups (journald default) | journald limits (`SystemMaxUse=`, `MaxRetentionSec=` in `journald.conf`) |
 | **Updater** (`keystead-update`, `keystead-update-requests`, manual `keystead:update`) | each step: check, download, verification, preflight, maintenance mode, backup, switch, health, rollback; failures with the reason | console text; errors also as JSON lines | journald: `journalctl -u keystead-update`, `journalctl -u keystead-update-requests`; manual runs on the terminal | not used (images are replaced, [docker.md](docker.md)); `migrate` service: `docker compose logs migrate` | as journald | as journald. Progress of browser-requested updates is also kept in the `update_requests` row and shown on the platform's *Updates* page; outcomes go to the platform audit chain |
 | **Console commands** (`keystead:tenant:*`, `keystead:key:*`, …) | their output; `notice` entries for tenant created/disabled/enabled/deleted and key rotation | console text, JSON lines on error | the operator's terminal (and its history) | `docker compose run` output | the operator | not kept by Keystead. The tenant actions are also in the platform audit chain |
@@ -41,6 +42,12 @@ Production (`when@prod` in `config/packages/monolog.yaml`):
   `error` or higher occurs; then the buffered context is written too.
   Without an error nothing is written. HTTP 404 and 405 do not trigger it.
   The `deprecation` channel is excluded from it.
+- Every record of a web request carries `extra.request_id` and, for a
+  signed-in account, `extra.account_id` and `extra.tenant_id` (ids, never
+  names): `src/Shared/Http/RequestIdProcessor.php`,
+  `src/Identity/Security/AccountLogProcessor.php`.
+- `keystead_security` (see the inventory) bypasses the buffer and writes
+  every record of level `info` and up.
 - `nested` writes the triggered records as JSON lines (Monolog JSON
   formatter, timestamps with time-zone offset) to `php://stderr`.
 - `deprecation` writes deprecation notices as JSON lines to `php://stderr`.
@@ -61,6 +68,30 @@ decorate_workers_output = no
 ```
 
 In Docker this is already set.
+
+### Request id
+
+Every web response carries an `X-Request-Id` header (32 hex characters,
+`src/Shared/Http/RequestId.php`). The same id is in the application and
+security log records of that request and on the error page, so a user can
+quote it and the operator can find the matching lines. A reverse proxy
+listed in `TRUSTED_PROXIES` may send its own `X-Request-Id`
+(8–128 characters of `A-Z a-z 0-9 . _ : -`); Keystead then uses it, so the
+proxy's log matches too. From any other client the header is ignored.
+
+To have the id in the web server's access log as well:
+
+```nginx
+# http {} block; use it with: access_log /var/log/nginx/access.log keystead;
+log_format keystead '$remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" "$http_user_agent" '
+                    'rid=$upstream_http_x_request_id';
+```
+
+```apache
+LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\" rid=%{X-Request-Id}o" keystead
+CustomLog ${APACHE_LOG_DIR}/access.log keystead
+```
 
 ### Destinations
 
@@ -105,6 +136,8 @@ What **is** in logs and needs protecting:
 - the audit log contains user names, display labels, client addresses,
   object ids and changed values such as roles — personal data in the GDPR
   sense ([data classification](../security/data-classification.md));
+- the security log contains client addresses, account and tenant ids,
+  route names and CSRF token ids (not tokens, not limiter keys);
 - the updater's log contains release versions and failure reasons, never
   the update token.
 

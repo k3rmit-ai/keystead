@@ -1,0 +1,9 @@
+{% extends 'vault/_layout.html.twig' %}
+
+{% block title %}{{ 'health.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'health.title'|trans }}</h1>
+    <p class="hint">{{ 'health.intro'|trans }}</p>
+    {% include 'vault/_health_report.html.twig' with {report: report, list_items: true} %}
+{% endblock %}

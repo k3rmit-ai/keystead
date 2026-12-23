@@ -1,0 +1,26 @@
+{# report: HealthReport result; list_items: whether item lists are shown. #}
+{% if report.pending > 0 %}<p class="hint" role="status">{{ 'health.pending'|trans({count: report.pending}) }}</p>{% endif %}
+{% if report.truncated %}<p class="hint">{{ 'health.truncated'|trans }}</p>{% endif %}
+<ul class="tiles health-tiles">
+    {% for category, count in report.counts %}
+        <li class="tile{% if count > 0 %} attention{% endif %}">
+            <h2 id="health-{{ category }}">{% if count > 0 and list_items %}<a href="#list-{{ category }}">{{ ('health.category.' ~ category)|trans }}</a>{% else %}{{ ('health.category.' ~ category)|trans }}{% endif %}</h2>
+            <p><strong>{{ count }}</strong> <span class="hint">{{ ('health.hint.' ~ category)|trans }}</span></p>
+        </li>
+    {% endfor %}
+</ul>
+{% if list_items %}
+    {% for category, items in report.items %}
+        {% if items is not empty %}
+            <section aria-labelledby="list-{{ category }}">
+                <h2 id="list-{{ category }}">{{ ('health.category.' ~ category)|trans }}</h2>
+                <ul class="item-list">
+                    {% for item in items %}
+                        <li><a href="{{ path('vault_item', {id: item.id}) }}">{{ item.metadata.title }}</a>{% if item.metadata.username %} <span class="muted">{{ item.metadata.username }}</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+                {% if report.counts[category] > items|length %}<p class="hint">{{ 'health.more'|trans({count: report.counts[category] - items|length}) }}</p>{% endif %}
+            </section>
+        {% endif %}
+    {% endfor %}
+{% endif %}

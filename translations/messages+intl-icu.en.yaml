@@ -93,6 +93,32 @@ send:
     unsupported: This browser cannot encrypt here (a secure connection is required).
     open_failed: The text could not be shown. Check the password, or the link has expired.
     no_key: The link is incomplete; the part after "#" is missing. Ask the sender for the complete link.
+health:
+  title: Password health
+  intro: Passwords among the items you can open that should be changed. Keystead looks at them in the background and keeps only a score, a fingerprint to spot reuse and the date of the last change, never the password itself.
+  admin_intro: Passwords of the whole organisation that should be changed. Keystead looks at them in the background and keeps only a score, a fingerprint to spot reuse and the date of the last change, never the password itself.
+  counts_only: Administrator visibility is "deny" for your organisation, so only numbers are shown here.
+  pending: '{count, plural, one {One item has not been looked at yet; the overview is complete within the hour.} other {# items have not been looked at yet; the overview is complete within the hour.}}'
+  truncated: Only the first 10 000 items are counted.
+  more: '{count, plural, one {and one more} other {and # more}}'
+  category:
+    weak: Weak
+    reused: Reused
+    old: Old
+    breached: Known from data breaches
+    rotation: Change recommended
+  hint:
+    weak: short or easy to guess
+    reused: the same password in several items
+    old: older than the password policy allows
+    breached: found in published lists of stolen passwords
+    rotation: someone who could read it lost access
+  breach:
+    title: Checks against data breaches
+    online: Check vault passwords online
+    online_hint: Off by default. Only the first 5 characters of a SHA-1 hash of each password leave the server (Have I Been Pwned, k-anonymity).
+    offline: Vault passwords are checked against the local list of breached passwords set up on this server.
+    'off': Checks against data breaches are not set up on this server (KEYSTEAD_BREACHED_PASSWORDS).
 passkeys:
   title: Passkeys
   intro: "Sign in with a passkey instead of typing a code: your device or security key confirms it is you, for example with a fingerprint. Passkeys work only on this Keystead and cannot be phished. The code from your authenticator app keeps working, also for administration."
@@ -375,6 +401,7 @@ nav:
   generator: Password generator
   account: My account
   settings: Administration
+  health: Password health
   send: Secure Send
 vault:
   policy:

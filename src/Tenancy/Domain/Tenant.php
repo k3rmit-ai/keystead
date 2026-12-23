@@ -56,6 +56,10 @@ class Tenant
     #[ORM\Column(type: Types::SMALLINT, options: ['default' => 7])]
     private int $secureSendMaxDays = 7;
 
+    /** Vault passwords checked online against breaches (ADR 0040), if the installation allows it. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $vaultBreachCheck = false;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -144,6 +148,16 @@ class Tenant
         }
         $this->secureSendEnabled = $enabled;
         $this->secureSendMaxDays = $maxDays;
+    }
+
+    public function vaultBreachCheck(): bool
+    {
+        return $this->vaultBreachCheck;
+    }
+
+    public function changeVaultBreachCheck(bool $enabled): void
+    {
+        $this->vaultBreachCheck = $enabled;
     }
 
     public function createdAt(): \DateTimeImmutable

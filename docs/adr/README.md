@@ -45,3 +45,4 @@ that supersedes the old one.
 | [0037](0037-passkey-sign-in-without-password.md) | Sign-in with a passkey alone, per tenant | Accepted |
 | [0038](0038-secure-send.md) | Secure Send | Accepted |
 | [0039](0039-password-policies.md) | Password policies for vault items | Accepted |
+| [0040](0040-password-health.md) | Password health | Accepted |

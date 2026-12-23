@@ -184,20 +184,32 @@ final readonly class ItemShares
     }
 
     /**
-     * Opens the current data key with the first share whose principal still
-     * exists. Callers have already decided that the change is allowed.
+     * The data key of $dataKeyVersion opened with any principal's share,
+     * for background jobs that act for no user (re-sealing, the password
+     * health analysis, ADR 0040). Null when no share opens.
+     */
+    public function systemDataKey(Item $item, int $dataKeyVersion): ?SymmetricKey
+    {
+        return $this->openWithAnyShare($item, $this->entityManager->getRepository(ItemKeyShare::class)->findBy(['item' => $item, 'dataKeyVersion' => $dataKeyVersion]), $dataKeyVersion);
+    }
+
+    /**
+     * Opens a data key (by default the current one) with the first share
+     * whose principal still exists. Callers have already decided that the
+     * change is allowed.
      *
      * @param list<ItemKeyShare> $shares
      */
-    private function openWithAnyShare(Item $item, array $shares): ?SymmetricKey
+    private function openWithAnyShare(Item $item, array $shares, ?int $dataKeyVersion = null): ?SymmetricKey
     {
+        $dataKeyVersion ??= $item->dataKeyVersion();
         foreach ($shares as $share) {
             $principal = PrincipalType::Group === $share->principalType()
                 ? $this->entityManager->find(Group::class, $share->principalId())
                 : $this->entityManager->find(TenantUser::class, $share->principalId());
             if (null !== $principal) {
                 try {
-                    return ItemCrypto::open($this->principalKeys->keyPairOf($principal), $share->sealedKey(), $item, $item->dataKeyVersion(), $share->principalType(), $share->principalId());
+                    return ItemCrypto::open($this->principalKeys->keyPairOf($principal), $share->sealedKey(), $item, $dataKeyVersion, $share->principalType(), $share->principalId());
                 } catch (DecryptionFailed) {
                     continue; // a damaged share; try the next one
                 }

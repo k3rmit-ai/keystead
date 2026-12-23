@@ -108,6 +108,10 @@ jobs:
       - name: Start the test directories
         run: tools/directory/start.sh
 
+      # MariaDB that accepts TLS connections only, with its own test CA.
+      - name: Start the TLS test database
+        run: tools/database/start-tls.sh
+
       # The runner's preinstalled Oracle MySQL client (mysqldump) talks to
       # MariaDB here, which also covers that tool combination.
       - name: Run PHPUnit
@@ -115,7 +119,19 @@ jobs:
           KEYSTEAD_TEST_DIRECTORIES: ${{ github.workspace }}/var/directory-tls
           KEYSTEAD_TEST_OPENLDAP_HOST: 127.0.0.1
           KEYSTEAD_TEST_SAMBA_HOST: 127.0.0.2
+          KEYSTEAD_TEST_TLS_DATABASE_URL: mysql://keystead:keystead@127.0.0.1:3307/keystead_tls?charset=utf8mb4
+          KEYSTEAD_TEST_TLS_CA: ${{ github.workspace }}/var/database-tls/ca-db.crt
+          KEYSTEAD_TEST_TLS_OTHER_CA: ${{ github.workspace }}/var/database-tls/ca-other.crt
+          KEYSTEAD_TEST_TLS_WRONG_HOST: 127.0.0.3
         run: vendor/bin/phpunit --coverage-clover var/coverage.xml --log-junit var/junit.xml
+
+      - name: Database TLS tests must not be skipped
+        env:
+          KEYSTEAD_TEST_TLS_DATABASE_URL: mysql://keystead:keystead@127.0.0.1:3307/keystead_tls?charset=utf8mb4
+          KEYSTEAD_TEST_TLS_CA: ${{ github.workspace }}/var/database-tls/ca-db.crt
+          KEYSTEAD_TEST_TLS_OTHER_CA: ${{ github.workspace }}/var/database-tls/ca-other.crt
+          KEYSTEAD_TEST_TLS_WRONG_HOST: 127.0.0.3
+        run: vendor/bin/phpunit --group database-tls --fail-on-skipped --no-coverage
 
       - name: Directory tests must not be skipped
         env:
@@ -303,7 +319,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint shell scripts
-        run: shellcheck deploy/bin/*.sh deploy/docker/*.sh tools/release/*.sh tools/ci/*.sh
+        run: shellcheck deploy/bin/*.sh deploy/docker/*.sh tools/release/*.sh tools/ci/*.sh tools/database/*.sh
 
       - name: Create a throwaway TLS certificate
         run: |

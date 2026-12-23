@@ -29,7 +29,7 @@ systemd timers or by hand.
 | 5b | Browser → Entra sign-in page | HTTPS 443 to the cloud's login host | browser | user's Microsoft account | allowed in the sign-in page's CSP `form-action` |
 | 6 | Updater (timer, CLI), web (platform administration: "check release" and the update overview) → GitHub | HTTPS 443: `api.github.com` (release metadata), `github.com` (asset downloads), then a redirect (at most 5) to GitHub's storage host | verified | none for the public repository; optional `KEYSTEAD_UPDATE_TOKEN` (sent to the API only, dropped on the redirect to the storage host) | `KEYSTEAD_UPDATE_REPOSITORY`, `KEYSTEAD_UPDATE_TOKEN` ([install-vm.md](install-vm.md#6-configuration)) |
 | 7 | Updater → own `/health` | whatever `KEYSTEAD_HEALTH_URL` says (use `https://`) | verified when https | maintenance bypass token (opens only the health check) | `KEYSTEAD_HEALTH_URL` |
-| 8 | Updater, Docker `migrate` → database client tools (`mariadb-dump`/`mysqldump`, `mariadb`/`mysql`, `pg_dump`, `pg_restore`, `psql`) → database | as #3 | MariaDB tools: TLS if the server offers it, certificate **not** verified (`--skip-ssl-verify-server-cert`); PostgreSQL tools: `sslmode` from `DATABASE_URL` | password via a temporary 0600 file | `src/Update/Backup/DumpDatabaseBackup.php` |
+| 8 | Updater, Docker `migrate` → database client tools (`mariadb-dump`/`mysqldump`, `mariadb`/`mysql`, `pg_dump`, `pg_restore`, `psql`) → database | as #3 | MariaDB/MySQL tools: with `KEYSTEAD_DATABASE_TLS_CA` TLS required and certificate and host verified, otherwise TLS if the server offers it, certificate **not** verified (`--skip-ssl-verify-server-cert`); PostgreSQL tools: `sslmode` from `DATABASE_URL` | password via a temporary 0600 file | `src/Update/Backup/DumpDatabaseBackup.php` |
 | 9 | Docker health check → `http://127.0.0.1:8080/health` | HTTP inside the container | not needed (loopback) | none | `deploy/docker/Dockerfile` |
 | 10 | Operator → server | SSH, console, `docker compose` | operator's responsibility | operator's | outside Keystead |
 
@@ -152,15 +152,33 @@ where PHP-FPM may read it (`open_basedir` allows `/etc/keystead/`). To
 refuse unencrypted connections on the server side as well, use
 `hostssl` instead of `host` for the Keystead user in `pg_hba.conf`.
 
-**MariaDB / MySQL** — **not supported in 0.5.** `DATABASE_URL` cannot
-carry TLS options for the `pdo_mysql` driver, and the shipped
-`config/packages/doctrine.yaml` sets none, so the application's connection
-does not use TLS with certificate verification. The backup tools use TLS
-only opportunistically and without verifying the certificate. Requiring
-TLS for the Keystead user on the server (`REQUIRE SSL`) would make the
-application fail to connect. Until this is supported, keep MariaDB/MySQL
-local or on a protected segment, or tunnel the connection (WireGuard,
-stunnel, SSH tunnel) and point `DATABASE_URL` at the local tunnel end.
+**MariaDB / MySQL** — supported since 0.9. Set `KEYSTEAD_DATABASE_TLS_CA`
+to the CA certificate (PEM, may hold several) that signed the database
+server's certificate, in `.env.local` (VM) or `.env` (Docker, mounted into
+the containers):
+
+```sh
+KEYSTEAD_DATABASE_TLS_CA=/etc/keystead/db-ca.pem
+```
+
+Then the application (`src/Shared/Database/MysqlTlsMiddleware.php`) and
+the backup tools connect with TLS only and verify the certificate and that
+it names the host in `DATABASE_URL` (`mariadb`/`mariadb-dump` with
+`--ssl --ssl-ca --ssl-verify-server-cert`, Oracle's tools with
+`--ssl-mode=VERIFY_IDENTITY`); a server without TLS, a certificate of
+another CA or a certificate for another name is refused. Use the host
+name the certificate names (or an IP address in its `subjectAltName`), not
+`localhost`, which means the local socket for MySQL. Put the CA file where
+PHP-FPM may read it (`open_basedir` allows `/etc/keystead/`). On the server,
+`REQUIRE SSL` for the Keystead accounts (or `require_secure_transport=ON`)
+refuses unencrypted connections as well. It applies to both accounts
+([separate accounts](database.md#separate-accounts)).
+
+Without `KEYSTEAD_DATABASE_TLS_CA` the behaviour is as before 0.9: the
+application's connection does not use TLS, the backup tools use TLS only
+when the server offers it and without verifying the certificate. Then keep
+MariaDB/MySQL local or on a protected segment, or tunnel the connection
+(WireGuard, stunnel, SSH tunnel).
 
 **Docker with the bundled MariaDB** — the database container is reached
 over the Compose network without TLS. That network exists only on the

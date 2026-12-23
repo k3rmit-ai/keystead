@@ -112,6 +112,7 @@ untrusted clients are ignored.
 | `APP_SECRET` | yes | ≥ 32 random characters; never change it on a running installation |
 | `KEYSTEAD_DB_PASSWORD` | with the bundled MariaDB | password of its `keystead` user |
 | `DATABASE_URL` | with your own database | connection URL of `app` and `worker`, see [database.md](database.md) |
+| `KEYSTEAD_DATABASE_TLS_CA` | optional | MySQL/MariaDB over TLS with certificate verification: path of the CA certificate inside the container; mount it read-only ([network.md](network.md#database-tls)) |
 | `KEYSTEAD_MIGRATION_DATABASE_URL` | recommended with your own database | account for migrations and the pre-migration backup, `migrate` service only |
 | `TRUSTED_PROXIES` | recommended | reverse proxy address or network |
 

@@ -7,6 +7,7 @@ namespace Keystead\Update\Backup;
 use Doctrine\DBAL\Connection;
 use Keystead\Shared\Database\DatabaseFamily;
 use Keystead\Shared\Database\DatabaseParameters;
+use Keystead\Shared\Database\DatabaseTls;
 
 /**
  * Pre-migration backup with the database's own dump tools (ADR 0006).
@@ -39,6 +40,7 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
         private ToolRunner $tools,
         private int $keep = 5,
         private int $timeoutSeconds = 3600,
+        private ?DatabaseTls $tls = null,
     ) {
     }
 
@@ -307,11 +309,13 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
     /**
      * Options that depend on whose tool is installed.
      *
-     * MariaDB clients since 11.4 verify the server certificate by default
-     * and refuse the self-signed certificates MySQL generates. The
-     * application's PDO connection does not verify certificates either
-     * (DATABASE_URL cannot configure a CA for MySQL), so the tools are made
-     * to behave the same: TLS when the server offers it, no verification.
+     * With KEYSTEAD_DATABASE_TLS_CA (DatabaseTls) the tools require TLS and
+     * verify the certificate and host name like the application does.
+     * Without it: MariaDB clients since 11.4 verify the server certificate
+     * by default and refuse the self-signed certificates MySQL generates.
+     * The application's connection does not verify certificates then
+     * either, so the tools behave the same: TLS when the server offers it,
+     * no verification.
      *
      * Oracle's mysqldump needs the other two options to produce a dump that
      * restores without SUPER privileges and that works against MariaDB.
@@ -320,11 +324,13 @@ final readonly class DumpDatabaseBackup implements DatabaseBackup
      */
     private function mysqlToolOptions(string $binary, bool $isDump): array
     {
-        if (str_contains($this->tools->run([$binary, '--version'], [], null, 30), 'MariaDB')) {
-            return ['--skip-ssl-verify-server-cert'];
+        $mariadb = str_contains($this->tools->run([$binary, '--version'], [], null, 30), 'MariaDB');
+        $tls = null !== $this->tls && $this->tls->enabled() ? $this->tls->mysqlToolOptions($mariadb) : null;
+        if ($mariadb) {
+            return $tls ?? ['--skip-ssl-verify-server-cert'];
         }
 
-        return $isDump ? ['--set-gtid-purged=OFF', '--column-statistics=0'] : [];
+        return [...($tls ?? []), ...($isDump ? ['--set-gtid-purged=OFF', '--column-statistics=0'] : [])];
     }
 
     private function currentSchema(): string

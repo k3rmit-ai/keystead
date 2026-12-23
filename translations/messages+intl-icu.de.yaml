@@ -1082,3 +1082,18 @@ mail:
     address: "Von Adresse: {ip}"
     advice: Wenn Sie das nicht waren oder es nicht erwartet haben, wenden Sie sich sofort an Ihre Keystead-Administration.
     footer: Dies ist eine automatische Nachricht von Keystead. Bitte nicht antworten.
+error:
+  title:
+    '400': Die Anfrage konnte nicht verarbeitet werden
+    '403': Zugriff verweigert
+    '404': Seite nicht gefunden
+    '429': Zu viele Anfragen
+    '500': Ein Fehler ist aufgetreten
+  text:
+    '400': Die Anfrage war unvollständig oder ungültig. Gehen Sie zurück und versuchen Sie es erneut.
+    '403': Sie haben keinen Zugriff auf diese Seite. Der Versuch wurde protokolliert.
+    '404': Diese Seite gibt es nicht, oder Sie können sie nicht sehen.
+    '429': Zu viele Versuche in kurzer Zeit. Warten Sie einen Moment und versuchen Sie es erneut.
+    '500': Ein unerwarteter Fehler ist aufgetreten. Versuchen Sie es später erneut; bleibt der Fehler, nennen Sie Ihrer Administration die Anfrage-ID unten.
+  request_id: 'Anfrage-ID:'
+  home: Startseite

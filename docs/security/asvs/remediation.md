@@ -68,7 +68,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 | 2 | Separate database accounts for the web server (DML) and the updater (DDL) | V13.2.2, Review B M5 |
 | 2 | Platform administrators change their password: done in 0.7 (ADR 0036) | V6.2.2 |
 | 2 | Signing key on hardware or KMS; automated commit gate in the signing job; Composer without plugins and a read-only token in the release build | Review B H3, H4 |
-| 2 | Audit of denied access in the administration, rate-limit and CSRF failures; request id in logs | V16.3.2, V16.3.3, V16.2.1 |
+| 2 | Audit of denied access in the administration, rate-limit and CSRF failures; request id in logs: done in 0.9 (security log, `access.denied`) | V16.3.2, V16.3.3, V16.2.1 |
 | 2 | Isolated import parsing; browser modules in the SBOM | V15.2.5, V15.1.2 |
 | 2 | Malware scanning of attachments through a scanner interface (for example ClamAV) | V5.4.3 |
 | 3 | Forwarding of logs and audit events to a SIEM; external chain anchors | V16.4.3, ADR 0015 |

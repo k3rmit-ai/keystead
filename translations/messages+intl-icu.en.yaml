@@ -1082,3 +1082,18 @@ mail:
     address: "From address: {ip}"
     advice: If this was not you or you did not expect it, contact your Keystead administrator right away.
     footer: This is an automatic message from Keystead. Please do not reply.
+error:
+  title:
+    '400': The request could not be processed
+    '403': Access denied
+    '404': Page not found
+    '429': Too many requests
+    '500': Something went wrong
+  text:
+    '400': The request was incomplete or invalid. Go back and try again.
+    '403': You do not have access to this page. The attempt was recorded.
+    '404': This page does not exist or you cannot see it.
+    '429': Too many attempts in a short time. Wait a moment and try again.
+    '500': An unexpected error occurred. Try again later; if it persists, give your administrator the request id below.
+  request_id: 'Request id:'
+  home: Start page

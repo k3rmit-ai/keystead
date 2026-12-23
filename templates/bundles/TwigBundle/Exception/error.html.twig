@@ -1,0 +1,27 @@
+{# Production error page (all status codes). Standalone on purpose: it must
+   render when the database or the session is unavailable, so it uses no
+   header, no user and no database. The request id helps the operator find
+   the matching log lines (docs/ops/logging.md). #}
+{% set kind = status_code in [403, 404, 429] ? status_code : (status_code >= 500 ? 500 : 400) %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
+        <meta name="robots" content="noindex">
+        <title>{{ ('error.title.' ~ kind)|trans }} – {{ 'app.name'|trans }}</title>
+        <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+    </head>
+    <body>
+        <main>
+            <h1>{{ ('error.title.' ~ kind)|trans }}</h1>
+            <p>{{ ('error.text.' ~ kind)|trans }}</p>
+            {% set request_id = request_id() %}
+            {% if request_id %}
+                <p class="hint">{{ 'error.request_id'|trans }} <code>{{ request_id }}</code></p>
+            {% endif %}
+            <p><a href="{{ path('home') }}">{{ 'error.home'|trans }}</a></p>
+        </main>
+    </body>
+</html>

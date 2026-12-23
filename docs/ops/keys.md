@@ -63,8 +63,9 @@ application keeps running throughout.
    `bin/console keystead:key:status`
 4. Remove the old line, and update the offline copy.
 
-Old database backups still need the old root key. Keep it offline for as
-long as you keep those backups, or destroy it to make them unreadable.
+Old database backups and tenant backups ([backups.md](backups.md)) still
+need the old root key. Keep it offline for as long as you keep those
+backups, or destroy it to make them unreadable.
 
 ## Rotating tenant keys
 

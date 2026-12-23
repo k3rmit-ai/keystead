@@ -20,6 +20,9 @@ final class KeyDerivation
     /** Keys the reuse fingerprints of vault passwords (ADR 0040); derived from the root key. */
     public const array REUSE_FINGERPRINTS = [3, 'KSReuse_'];
 
+    /** Wraps the file keys of tenant backups (ADR 0042); derived from the root key. */
+    public const array TENANT_BACKUPS = [4, 'KSBackup'];
+
     /**
      * @param array{int, string} $purpose one of the constants above
      */

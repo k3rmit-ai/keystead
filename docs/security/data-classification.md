@@ -54,6 +54,7 @@ anyone holding it) carry the class of what they contain.
 | Audit log | `audit_events`, `platform_audit_events`, `audit_chain_heads` | plaintext rows, SHA-256 hash chain (ADR 0015) | contains user names, client addresses, object ids, changed values (roles, settings), field names of revealed secrets; never secret values or item titles |
 | Directory and Entra configuration (servers, DNs, filters, tenant and client ids, CA certificates) | `directory_connections`, `entra_connections` | plaintext (credentials encrypted, see above) | |
 | Database backups before updates | `shared/update/backups` (VM, directory 0700, files 0600, deploy user) or `/data/backups` (Docker) | contain the whole database: all classes above in their stored form; not the root key | [database](../ops/database.md#backups-before-updates) |
+| Tenant backups (0.9) | `KEYSTEAD_BACKUP_DIR` (default `var/share/tenant-backups`, files 0640, group `keystead`); copies wherever the operator puts them | all rows of one tenant in their stored form (secrets still encrypted with the tenant keys), the whole file encrypted with a file key wrapped by a root key subkey; readable only with the root key file | [backups](../ops/backups.md), ADR 0042 |
 | Operational logs | web server, PHP-FPM, journald, container log | plaintext | access log query strings contain search terms ([logging](../ops/logging.md#what-is-never-logged)) |
 | Background messages | `messenger_messages` | plaintext | tenant ids and job parameters, no secrets |
 

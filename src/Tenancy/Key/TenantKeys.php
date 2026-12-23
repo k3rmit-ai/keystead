@@ -166,6 +166,21 @@ final class TenantKeys implements ResetInterface
         $this->unwrap($key);
     }
 
+    /**
+     * Checks that a wrapped tenant key that is not in the database (a row
+     * of a tenant backup) opens with the root key file; the key is not kept.
+     *
+     * @throws RootKeyUnavailable
+     * @throws DecryptionFailed
+     */
+    public function verifyWrapped(TenantId $tenant, int $version, string $wrappedKey, string $rootKeyId): void
+    {
+        $root = $this->rootKeys->ring()->find($rootKeyId)
+            ?? throw new RootKeyUnavailable(\sprintf('Tenant key version %d is wrapped with root key %s, which is not in %s.', $version, $rootKeyId, $this->rootKeys->path()));
+        $bytes = Aead::decrypt(KeyDerivation::derive($root->key, KeyDerivation::TENANT_KEY_WRAPPING), $wrappedKey, self::wrapContext($tenant, $version));
+        sodium_memzero($bytes);
+    }
+
     public function forget(TenantKey $key): void
     {
         $cacheKey = self::cacheKey($key->tenantId(), $key->version());

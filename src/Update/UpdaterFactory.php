@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Keystead\Update;
 
 use Doctrine\DBAL\Connection;
+use Keystead\Shared\Database\DatabaseTls;
 use Keystead\Update\Archive\ArchiveInspector;
 use Keystead\Update\Archive\ArchiveLimits;
 use Keystead\Update\Archive\TarGzReader;
@@ -46,6 +47,7 @@ final readonly class UpdaterFactory
         private Connection $connection,
         #[\SensitiveParameter]
         private string $databaseUrl,
+        private ?DatabaseTls $tls = null,
     ) {
     }
 
@@ -55,7 +57,7 @@ final readonly class UpdaterFactory
      */
     public function backup(): DatabaseBackup
     {
-        return '' === trim($this->databaseUrl) ? new NoDatabaseBackup() : new DumpDatabaseBackup($this->connection, new ProcessToolRunner());
+        return '' === trim($this->databaseUrl) ? new NoDatabaseBackup() : new DumpDatabaseBackup($this->connection, new ProcessToolRunner(), tls: $this->tls);
     }
 
     public function layout(): ?InstallLayout

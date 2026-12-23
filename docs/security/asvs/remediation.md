@@ -52,7 +52,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 | Entra certificates from RSA 2048 | V11.2.3 | when Entra leaves beta |
 | Memory encryption | V11.7.1 | operator option (documented) |
 | Outbound filtering enforced by the product | V13.2.5 | operator task (documented) |
-| TLS to MySQL/MariaDB | V12.3.1 | phase 2 |
+| TLS to MySQL/MariaDB: done in 0.9 (`KEYSTEAD_DATABASE_TLS_CA`) | V12.3.1 | 0.9 |
 | Retention: pruning item versions, account deletion, personal export | V14.2.4 | phase 2 |
 | Tamper-proof logs, forwarding | V16.4.2, V16.4.3 | phase 3 |
 | Further items of the table below | | as listed |

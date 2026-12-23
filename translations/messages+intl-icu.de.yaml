@@ -93,6 +93,32 @@ send:
     unsupported: Dieser Browser kann hier nicht verschlüsseln (eine sichere Verbindung ist nötig).
     open_failed: Der Text konnte nicht angezeigt werden. Prüfen Sie das Passwort, oder der Link ist abgelaufen.
     no_key: Der Link ist unvollständig; der Teil nach „#“ fehlt. Bitten Sie den Absender um den vollständigen Link.
+health:
+  title: Passwort-Gesundheit
+  intro: Passwörter unter den Einträgen, die Sie öffnen dürfen, die geändert werden sollten. Keystead prüft sie im Hintergrund und speichert nur eine Bewertung, einen Fingerabdruck zum Erkennen von Mehrfachverwendung und das Datum der letzten Änderung, nie das Passwort selbst.
+  admin_intro: Passwörter der ganzen Organisation, die geändert werden sollten. Keystead prüft sie im Hintergrund und speichert nur eine Bewertung, einen Fingerabdruck zum Erkennen von Mehrfachverwendung und das Datum der letzten Änderung, nie das Passwort selbst.
+  counts_only: Die Admin-Sichtbarkeit Ihrer Organisation ist „deny“, deshalb werden hier nur Zahlen gezeigt.
+  pending: '{count, plural, one {Ein Eintrag wurde noch nicht geprüft; die Übersicht ist innerhalb einer Stunde vollständig.} other {# Einträge wurden noch nicht geprüft; die Übersicht ist innerhalb einer Stunde vollständig.}}'
+  truncated: Es werden nur die ersten 10 000 Einträge gezählt.
+  more: '{count, plural, one {und einer mehr} other {und # weitere}}'
+  category:
+    weak: Schwach
+    reused: Mehrfach verwendet
+    old: Alt
+    breached: Aus Datenlecks bekannt
+    rotation: Änderung empfohlen
+  hint:
+    weak: kurz oder leicht zu erraten
+    reused: dasselbe Passwort in mehreren Einträgen
+    old: älter, als die Passwortrichtlinie erlaubt
+    breached: in veröffentlichten Listen gestohlener Passwörter gefunden
+    rotation: jemand, der es lesen konnte, hat den Zugriff verloren
+  breach:
+    title: Prüfung gegen Datenlecks
+    online: Tresor-Passwörter online prüfen
+    online_hint: Standardmäßig aus. Nur die ersten 5 Zeichen eines SHA-1-Hashs jedes Passworts verlassen den Server (Have I Been Pwned, k-Anonymität).
+    offline: Tresor-Passwörter werden gegen die auf diesem Server eingerichtete lokale Liste geleakter Passwörter geprüft.
+    'off': Die Prüfung gegen Datenlecks ist auf diesem Server nicht eingerichtet (KEYSTEAD_BREACHED_PASSWORDS).
 passkeys:
   title: Passkeys
   intro: "Melden Sie sich mit einem Passkey an, statt einen Code einzugeben: Ihr Gerät oder Sicherheitsschlüssel bestätigt, dass Sie es sind, etwa per Fingerabdruck. Passkeys funktionieren nur bei diesem Keystead und lassen sich nicht abfischen. Der Code aus Ihrer Authenticator-App funktioniert weiterhin, auch für die Administration."
@@ -375,6 +401,7 @@ nav:
   generator: Passwortgenerator
   account: Mein Konto
   settings: Verwaltung
+  health: Passwort-Gesundheit
   send: Secure Send
 vault:
   policy:

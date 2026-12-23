@@ -453,6 +453,34 @@ final readonly class Vault
     }
 
     /**
+     * The password of the newest versions of $item, newest first, for the
+     * password health analysis (ADR 0040): opened with any principal's
+     * share, by the background worker, for no user. Not audited, because
+     * nobody sees the values; the analysis keeps only derived values.
+     * Versions whose key no share opens are left out.
+     *
+     * @return list<array{version: int, at: \DateTimeImmutable, password: string}>
+     */
+    public function passwordsForAnalysis(Item $item, int $maxVersions): array
+    {
+        $this->assertSameTenant($item);
+        $versions = $this->entityManager->getRepository(ItemVersion::class)->findBy(['item' => $item], ['version' => 'DESC'], $maxVersions);
+        $keys = [];
+        $passwords = [];
+        foreach ($versions as $version) {
+            $keyVersion = $version->dataKeyVersion();
+            $keys[$keyVersion] ??= $this->shares->systemDataKey($item, $keyVersion) ?? false;
+            if (false === $keys[$keyVersion]) {
+                continue;
+            }
+            $fields = $this->decryptFields($item, $version, $keys[$keyVersion]);
+            $passwords[] = ['version' => $version->version(), 'at' => $version->createdAt(), 'password' => $fields[self::POLICY_FIELD] ?? ''];
+        }
+
+        return $passwords;
+    }
+
+    /**
      * Makes the secrets of an earlier version the new current version
      * (nothing is overwritten; the history keeps every version). Needs
      * write access and a share that opens the old version's data key;

@@ -64,7 +64,7 @@ only, and drop everything else:
 | database server (or none, if local socket/loopback) | 3306 or 5432 | web, worker, updater | always |
 | each tenant's directory servers | 636 or 389 (as configured) | web, worker | tenants with AD/LDAP sign-in |
 | `login.microsoftonline.com`, `graph.microsoft.com` (or the cloud's hosts listed in #5) | 443 | web, worker | tenants with Entra ID sign-in |
-| `api.pwnedpasswords.com` | 443 | web, console | `KEYSTEAD_BREACHED_PASSWORDS=online` (ADR 0036) |
+| `api.pwnedpasswords.com` | 443 | web, console, worker | `KEYSTEAD_BREACHED_PASSWORDS=online` (ADR 0036); the worker for vault passwords of tenants that opted in (ADR 0040) |
 | your SMTP server | 587 or 465 | web, worker | `MAILER_DSN` set ([mail.md](mail.md)) |
 | `api.github.com`, `github.com`, GitHub's release storage host | 443 | updater, web (release check) | VM installations that update online |
 | the host in `KEYSTEAD_HEALTH_URL` (normally this server itself) | 443 | updater | when set |

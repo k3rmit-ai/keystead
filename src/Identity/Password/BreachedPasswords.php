@@ -37,6 +37,12 @@ final readonly class BreachedPasswords
     ) {
     }
 
+    /** Whether checks ask the online service (rather than a local list). */
+    public function isOnline(): bool
+    {
+        return 'online' === $this->mode;
+    }
+
     public function enabled(): bool
     {
         return 'off' !== $this->mode && '' !== trim($this->mode);

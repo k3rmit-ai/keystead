@@ -211,3 +211,6 @@ details.menu li a { display: block; padding: 0.4rem 0.75rem; }
 .onboarding-steps li { margin: 0.35rem 0; }
 .onboarding-steps li.done { color: var(--muted); text-decoration: line-through; }
 .onboarding-steps .hint { display: block; text-decoration: none; }
+
+/* Password health (ADR 0040). */
+.health-tiles .tile.attention strong { color: var(--danger, #b42318); }

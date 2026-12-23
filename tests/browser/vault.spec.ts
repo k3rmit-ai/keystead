@@ -36,6 +36,15 @@ test.describe('as tenant administrator', () => {
     await checkAccessibility(page, testInfo, 'search');
   });
 
+  test('password health overview', async ({ page }, testInfo) => {
+    await page.goto('/vault/health');
+    await expect(page.locator('.health-tiles .tile')).toHaveCount(5);
+    await checkAccessibility(page, testInfo, 'password health');
+    await page.goto('/settings/health');
+    await expect(page.locator('.health-tiles .tile')).toHaveCount(5);
+    await checkAccessibility(page, testInfo, 'password health administration');
+  });
+
   test('a card with a custom field, and a login with a TOTP code', async ({ page }, testInfo) => {
     await page.goto('/vault');
     await page.locator('details.menu summary').first().click();

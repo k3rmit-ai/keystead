@@ -17,6 +17,9 @@ final class KeyDerivation
     /** Encrypts platform-level secrets; derived from the root key. */
     public const array PLATFORM_SECRETS = [2, 'KSPlatfm'];
 
+    /** Keys the reuse fingerprints of vault passwords (ADR 0040); derived from the root key. */
+    public const array REUSE_FINGERPRINTS = [3, 'KSReuse_'];
+
     /**
      * @param array{int, string} $purpose one of the constants above
      */

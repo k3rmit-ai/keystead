@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'health.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {% include 'settings/_nav.html.twig' %}
+    <h1>{{ 'health.title'|trans }}</h1>
+    <p class="hint">{{ 'health.admin_intro'|trans }}</p>
+    {% if not list_items %}<p class="hint">{{ 'health.counts_only'|trans }}</p>{% endif %}
+    {% include 'vault/_health_report.html.twig' with {report: report, list_items: list_items} %}
+
+    <section aria-labelledby="breach-title">
+        <h2 id="breach-title">{{ 'health.breach.title'|trans }}</h2>
+        {% if online %}
+            {% if error %}<p role="alert" class="error">{{ error|trans }}</p>{% endif %}
+            <form method="post" class="item-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_health') }}">
+                <p>
+                    <label><input type="checkbox" name="online" value="1"{% if checked_online %} checked{% endif %} aria-describedby="online-hint"> {{ 'health.breach.online'|trans }}</label>
+                    <span class="hint" id="online-hint">{{ 'health.breach.online_hint'|trans }}</span>
+                </p>
+                {% include 'settings/_step_up.html.twig' %}
+                <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
+            </form>
+        {% elseif offline %}
+            <p>{{ 'health.breach.offline'|trans }}</p>
+        {% else %}
+            <p>{{ 'health.breach.off'|trans }}</p>
+        {% endif %}
+    </section>
+{% endblock %}

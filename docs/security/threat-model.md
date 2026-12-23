@@ -83,6 +83,7 @@ runs as a separate operating-system user (ADR 0006).
 | Secrets at rest outside the vault (logs, sessions, caches, temp files) | secrets never logged or audited; secret pages `no-store` and not cached by Turbo; import staging as ciphertext with a key only in the browser | ADR 0020, 0027, `tests/Integration/Security/NoSecretsAtRestTest.php` |
 | Browser-side leaks | strict CSP with nonces, `frame-ancestors 'none'`, no inline script, auto-hide of revealed secrets | `src/Shared/Http/SecurityHeadersSubscriber.php`, `tests/browser/public.spec.ts` |
 | Database or backup theft | everything secret encrypted; the root key is never in the database or backup | ADR 0014 |
+| Health overview reveals passwords or their reuse | only derived values stored (score, keyed fingerprint, dates); users see reuse only among items they may read; administrators see titles only under visibility "allow" | ADR 0040, `tests/Functional/Vault/PasswordHealthTest.php` |
 | Secure Send texts read on the server or by a link preview | encrypted in the sender's browser; the key stays in the URL fragment; the ciphertext only for the access value derived from key and password, by POST; deleted after the last view or on expiry; off per tenant by default | ADR 0038, `tests/Functional/Send/SecureSendTest.php`, `tests/browser/send.spec.ts` |
 
 ### Denial of service

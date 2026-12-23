@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.7.0-alpha.1...v0.8.0-alpha.1) (2026-12-23)
+
+
+### Features
+
+* **send:** Secure Send, texts for recipients without an account ([#68](https://github.com/k3rmit-ai/keystead/issues/68)) ([8f6c158](https://github.com/k3rmit-ai/keystead/commit/8f6c158a4499cb79d845ab2d102c5dd2de4d2f6a))
+* **ui:** command palette (Ctrl+K) for items, folders and commands ([#72](https://github.com/k3rmit-ai/keystead/issues/72)) ([c38bcda](https://github.com/k3rmit-ai/keystead/commit/c38bcda24e21008027fc4d0bb67c35dc8151592a))
+* **vault:** password health overview for users and administrators ([#71](https://github.com/k3rmit-ai/keystead/issues/71)) ([ccd17b5](https://github.com/k3rmit-ai/keystead/commit/ccd17b53ec1dc99f3a0584e4e3e6883eb0376fc0))
+* **vault:** password policies per tenant and shared folder ([#70](https://github.com/k3rmit-ai/keystead/issues/70)) ([43b8141](https://github.com/k3rmit-ai/keystead/commit/43b81417dc1b92f87eef196093180f45a96f14ff))
+* **vault:** sharing overview, name suggestions and "Shared with me" ([#73](https://github.com/k3rmit-ai/keystead/issues/73)) ([5071760](https://github.com/k3rmit-ai/keystead/commit/5071760db6478fa689508d4d96f29d4389b52787))
+
+
+### Tests
+
+* **e2e:** upgrade from 0.7, upgrade note for 0.8 ([#74](https://github.com/k3rmit-ai/keystead/issues/74)) ([ea3d34d](https://github.com/k3rmit-ai/keystead/commit/ea3d34d08372f59ed4ba1e5627fc84a7e4a91555))
+
 ## [0.7.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.6.0-alpha.1...v0.7.0-alpha.1) (2026-12-23)
 
 

@@ -36,7 +36,7 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 
 ## Documentation
 
-- [Installing on a Linux VM](docs/ops/install-vm.md), [upgrading from 0.1 to 0.2](docs/ops/upgrade-0.2.md), [from 0.4 to 0.5](docs/ops/upgrade-0.5.md), [from 0.5 to 0.6](docs/ops/upgrade-0.6.md) and [from 0.6 to 0.7](docs/ops/upgrade-0.7.md)
+- [Installing on a Linux VM](docs/ops/install-vm.md), [upgrading from 0.1 to 0.2](docs/ops/upgrade-0.2.md), [from 0.4 to 0.5](docs/ops/upgrade-0.5.md), [from 0.5 to 0.6](docs/ops/upgrade-0.6.md), [from 0.6 to 0.7](docs/ops/upgrade-0.7.md) and [from 0.7 to 0.8](docs/ops/upgrade-0.8.md)
 - [Running with Docker](docs/ops/docker.md)
 - [Database](docs/ops/database.md), [tenants](docs/ops/tenants.md), [keys](docs/ops/keys.md), [accounts](docs/ops/accounts.md) and [audit log](docs/ops/audit.md)
 - [Importing from KeePass and Bitwarden](docs/ops/import.md)

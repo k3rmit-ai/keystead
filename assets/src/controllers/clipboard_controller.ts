@@ -14,7 +14,7 @@ export default class extends Controller {
   static override targets = ['source', 'status'];
   static override values = { clearAfter: { type: Number, default: 30 } };
 
-  declare readonly sourceTarget: HTMLInputElement;
+  declare readonly sourceTarget: HTMLInputElement | HTMLTextAreaElement;
   declare readonly statusTarget: HTMLElement;
   declare readonly hasStatusTarget: boolean;
   declare readonly clearAfterValue: number;

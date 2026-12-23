@@ -38,6 +38,61 @@ onboarding:
     first_item: '"New login" above, or "Import" for a KeePass or Bitwarden export.'
     users: Under Administration → Users, or connect your directory.
     shared_folder: Shared folders are where teams keep common passwords; you decide who may read them.
+send:
+  title: Secure Send
+  intro: Send a text to someone without a Keystead account. It is encrypted in your browser; the link contains the key, Keystead only stores the encrypted text and deletes it after the last view or on expiry.
+  disabled: Your organisation has not switched on Secure Send.
+  new: New send
+  new_intro: Anyone with the complete link can read the text until it expires or the views are used up. Send the link and a password, if you set one, through different channels.
+  text: Text
+  text_hint: At most 64 KiB.
+  label: Description for you
+  label_hint: Only you see it in your list; it is not encrypted and not shown to the recipient.
+  expires: Expires after
+  expiry:
+    1: 1 hour
+    24: 1 day
+    72: 3 days
+    168: 7 days
+  max_views: Number of views
+  password: Password (optional)
+  password_hint: The recipient needs it in addition to the link. Keystead never sees it.
+  create: Encrypt and create link
+  working: Please wait…
+  created_title: Link created
+  link: Link
+  copy: Copy
+  copied: Copied
+  created_hint: The link is shown only now. Keystead cannot show it again.
+  back: Back to Secure Send
+  open_sends: Open sends
+  created: Created
+  views_left: Views left
+  actions: Actions
+  with_password: with password
+  revoke: Revoke
+  revoke_named: 'Revoke {name}'
+  revoked: The send was revoked; the link no longer works.
+  none: You have no open sends.
+  from_item: Send securely
+  public_title: A text for you
+  public_intro: Someone sent you a text through Keystead. It is decrypted in your browser.
+  views_hint: '{count, plural, one {This text can be shown once more; after that the link stops working.} other {This text can be shown # more times.}}'
+  show: Show text
+  opened_hint: Copy the text now if you need it.
+  unavailable: This link has expired, has been used up or does not exist.
+  error:
+    expired: The form has expired. Reload the page and try again.
+    rate_limited: Too many sends. Try again later.
+    disabled: Your organisation has not switched on Secure Send.
+    invalid: The send could not be created.
+    expiry: This expiry is not allowed.
+    too_many: You have too many open sends. Revoke some first.
+    too_long: The text is longer than 64 KiB.
+    failed: The send could not be created. Try again.
+    unsupported: This browser cannot encrypt here (a secure connection is required).
+    open_failed: The text could not be shown. Check the password, or the link has expired.
+    no_key: The link is incomplete; the part after "#" is missing. Ask the sender for the complete link.
 passkeys:
   title: Passkeys
   intro: "Sign in with a passkey instead of typing a code: your device or security key confirms it is you, for example with a fingerprint. Passkeys work only on this Keystead and cannot be phished. The code from your authenticator app keeps working, also for administration."
@@ -320,6 +375,7 @@ nav:
   generator: Password generator
   account: My account
   settings: Administration
+  send: Secure Send
 vault:
   breadcrumbs: Folder path
   cancel: Cancel
@@ -545,6 +601,16 @@ vault:
     no_version: This version does not exist.
     throttled: Too many secrets shown in a short time. Wait a few minutes and try again.
 settings:
+  secure_send:
+    title: Secure Send
+    intro: Users send a text (for example a password) to someone without a Keystead account through a link. The text is encrypted in the sender's browser; the server cannot read it. Each link works for a limited time and number of views.
+    enabled: Allow Secure Send
+    enabled_hint: Off by default. Switching it off also stops links that were already sent.
+    max_days: Longest expiry (days, 1 to 7)
+    'on': 'On, links work at most {days, plural, one {# day} other {# days}}'
+    'off': 'Off'
+    error:
+      days: Choose between 1 and 7 days.
   home:
     nav: Overview
     title: Administration

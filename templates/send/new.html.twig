@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'send.new'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{# The finished link carries the key: never in Turbo's page cache. #}
+{% block head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+
+{% block body %}
+    <h1>{{ 'send.new'|trans }}</h1>
+    <p class="hint">{{ 'send.new_intro'|trans }}</p>
+    <div data-controller="send-create"
+         data-send-create-failed-label-value="{{ 'send.error.failed'|trans }}"
+         data-send-create-too-long-label-value="{{ 'send.error.too_long'|trans }}"
+         data-send-create-unsupported-label-value="{{ 'send.error.unsupported'|trans }}"
+         data-send-create-working-label-value="{{ 'send.working'|trans }}">
+    <form method="post" action="{{ path('send_create') }}" class="item-form" autocomplete="off" data-send-create-target="form" data-action="submit->send-create#create">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('send_create') }}">
+        <p>
+            <label for="send-text">{{ 'send.text'|trans }}</label>
+            <textarea id="send-text" data-send-create-target="text" required rows="6" spellcheck="false" aria-describedby="send-text-hint"></textarea>
+            <span class="hint" id="send-text-hint">{{ 'send.text_hint'|trans }}</span>
+        </p>
+        <p>
+            <label for="send-label">{{ 'send.label'|trans }}</label>
+            <input id="send-label" name="label" maxlength="100" aria-describedby="send-label-hint">
+            <span class="hint" id="send-label-hint">{{ 'send.label_hint'|trans }}</span>
+        </p>
+        <p>
+            <label for="send-hours">{{ 'send.expires'|trans }}</label>
+            <select id="send-hours" name="hours">
+                {% for hours in expiry_hours %}
+                    <option value="{{ hours }}"{% if hours == 24 or (loop.last and 24 not in expiry_hours) %} selected{% endif %}>{{ ('send.expiry.' ~ hours)|trans }}</option>
+                {% endfor %}
+            </select>
+        </p>
+        <p>
+            <label for="send-views">{{ 'send.max_views'|trans }}</label>
+            <input id="send-views" name="max_views" type="number" min="1" max="{{ max_views }}" value="1" required>
+        </p>
+        <p>
+            <label for="send-password">{{ 'send.password'|trans }}</label>
+            <input id="send-password" type="password" data-send-create-target="password" autocomplete="new-password" maxlength="256" aria-describedby="send-password-hint">
+            <span class="hint" id="send-password-hint">{{ 'send.password_hint'|trans }}</span>
+        </p>
+        <p><button type="submit" data-send-create-target="submit">{{ 'send.create'|trans }}</button></p>
+        <p role="status" data-send-create-target="status"></p>
+    </form>
+    <section class="send-result" data-send-create-target="result" hidden aria-labelledby="send-result-title">
+        <h2 id="send-result-title" tabindex="-1">{{ 'send.created_title'|trans }}</h2>
+        <div data-controller="clipboard" data-clipboard-clear-after-value="0">
+            <p>
+                <label for="send-link">{{ 'send.link'|trans }}</label>
+                <input id="send-link" readonly data-send-create-target="link" data-clipboard-target="source" spellcheck="false">
+            </p>
+            <p><button type="button" class="secondary" data-action="clipboard#copy">{{ 'send.copy'|trans }}</button> <span data-clipboard-target="status" role="status" hidden>{{ 'send.copied'|trans }}</span></p>
+        </div>
+        <p class="hint">{{ 'send.created_hint'|trans }}</p>
+        <p><a href="{{ path('send_index') }}">{{ 'send.back'|trans }}</a></p>
+    </section>
+    </div>
+{% endblock %}

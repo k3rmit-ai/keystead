@@ -2,6 +2,7 @@
     <a class="brand" href="{{ path('vault') }}">{{ 'app.name'|trans }}</a>
     <nav aria-label="{{ 'nav.label'|trans }}">
         <a href="{{ path('vault') }}"{% if app.request.attributes.get('_route') starts with 'vault' and app.request.attributes.get('_route') != 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.vault'|trans }}</a>
+        {% if secure_send_enabled() %}<a href="{{ path('send_index') }}"{% if app.request.attributes.get('_route') starts with 'send_' %} aria-current="page"{% endif %}>{{ 'nav.send'|trans }}</a>{% endif %}
         <a href="{{ path('vault_generator') }}"{% if app.request.attributes.get('_route') == 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.generator'|trans }}</a>
         {% if is_granted('ROLE_TENANT_ADMIN') %}<a href="{{ path('settings') }}"{% if app.request.attributes.get('_route') starts with 'settings' %} aria-current="page"{% endif %}>{{ 'nav.settings'|trans }}</a>{% endif %}
         <a href="{{ path('account_second_factor') }}"{% if app.request.attributes.get('_route') starts with 'account' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>

@@ -151,7 +151,7 @@ carries out updates requested in the platform administration) and the
 `keystead-worker` service.
 
 `keystead-worker` runs background jobs as `keystead-web` from the queue in
-the database, and the directory synchronisation every 15 minutes. It stops itself while an update runs and whenever `current`
+the database, the directory synchronisation every 15 minutes and the hourly removal of expired Secure Sends. It stops itself while an update runs and whenever `current`
 points to a new release; systemd starts it again from the new release, so
 the deploy user needs no right to restart services. Logs:
 `journalctl -u keystead-worker`.

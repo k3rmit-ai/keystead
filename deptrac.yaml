@@ -17,6 +17,8 @@ deptrac:
     - { name: Vault,     collectors: [{ type: classLike, value: '^Keystead\\Vault\\.*' }] }
     - { name: Import,    collectors: [{ type: classLike, value: '^Keystead\\Import\\.*' }] }
     - { name: Update,    collectors: [{ type: classLike, value: '^Keystead\\Update\\.*' }] }
+    - { name: Send,      collectors: [{ type: classLike, value: '^Keystead\\Send\\.*' }] }
+    - { name: Maintenance, collectors: [{ type: classLike, value: '^Keystead\\Maintenance\\.*' }] }
     - { name: Admin,     collectors: [{ type: classLike, value: '^Keystead\\Admin\\.*' }] }
   ruleset:
     Kernel:    []
@@ -30,4 +32,6 @@ deptrac:
     Vault:     [Shared, Tenancy, Identity, Access, Crypto, Audit]
     Import:    [Shared, Tenancy, Identity, Access, Vault, Crypto, Audit]
     Update:    [Shared, Identity, Audit]
-    Admin:     [Shared, Tenancy, Identity, Access, Directory, Vault, Crypto, Audit, Import, Update]
+    Send:      [Shared, Tenancy, Identity, Audit]
+    Maintenance: [Shared, Directory, Send]
+    Admin:     [Shared, Tenancy, Identity, Access, Directory, Vault, Crypto, Audit, Import, Update, Send]

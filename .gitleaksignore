@@ -4,3 +4,5 @@ cd5a0ab02899528144154c3e243d7e0e32d4c39d:tests/Integration/Vault/VaultTest.php:g
 # 8450d83: docs/security/cryptography.md named the cipher XChaCha20-Poly1305 / XSalsa20-Poly1305 after the word "key" (not a secret); reworded in a later commit.
 8450d83aed5790cbdf7c901ceded309c99a48194:docs/security/cryptography.md:generic-api-key:50
 8450d83aed5790cbdf7c901ceded309c99a48194:docs/security/cryptography.md:generic-api-key:51
+# 66268e1: docs/adr/0038-secure-send.md named the password stretching (PBKDF2-SHA-256) after the word "key" (not a secret); reworded in a later commit.
+66268e16a0639949350c4c8f4537463418e4b512:docs/adr/0038-secure-send.md:generic-api-key:20

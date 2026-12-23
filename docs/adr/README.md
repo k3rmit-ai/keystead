@@ -43,3 +43,4 @@ that supersedes the old one.
 | [0035](0035-passkeys.md) | Passkeys as second factor | Accepted |
 | [0036](0036-breached-passwords-and-context-words.md) | Breached passwords and context words | Accepted |
 | [0037](0037-passkey-sign-in-without-password.md) | Sign-in with a passkey alone, per tenant | Accepted |
+| [0038](0038-secure-send.md) | Secure Send | Accepted |

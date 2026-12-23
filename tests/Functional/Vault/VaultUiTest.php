@@ -96,6 +96,31 @@ final class VaultUiTest extends WebTestCase
         self::assertSelectorTextContains('.site-header', 'Passwortgenerator');
     }
 
+    public function testFirstStepsUntilDoneOrDismissed(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'newbie'));
+        $folderUrl = $this->personalFolderUrl();
+        $crawler = $this->client->request('GET', $folderUrl);
+        self::assertSelectorTextContains('.onboarding h2', 'First steps');
+        self::assertSame(['open', 'open', 'open'], $crawler->filter('.onboarding-steps li')->each(static fn (Crawler $li): string => (string) $li->attr('class')));
+
+        $this->createLogin('My first entry');
+        $crawler = $this->client->request('GET', $folderUrl);
+        self::assertSame('done', $crawler->filter('.onboarding-steps li')->eq(2)->attr('class'));
+
+        $this->client->submit($crawler->selectButton('Hide this list')->form());
+        self::assertResponseRedirects('/vault');
+        $this->client->request('GET', $folderUrl);
+        self::assertSelectorNotExists('.onboarding');
+
+        // Administrators (who must have a second factor) see their own steps too.
+        $chief = $this->fixtures->user($this->tenant, 'chief', TenantRole::TenantAdmin);
+        $this->fixtures->enableTotp($chief, $this->tenant);
+        $this->signIn($chief);
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        self::assertSame(['done', 'open', 'open', 'done', 'open'], $crawler->filter('.onboarding-steps li')->each(static fn (Crawler $li): string => (string) $li->attr('class')), 'second factor set, other users exist');
+    }
+
     public function testCreateRevealEditAndDeleteALogin(): void
     {
         $this->signIn($this->fixtures->user($this->tenant, 'alice'));

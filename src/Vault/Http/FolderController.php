@@ -7,6 +7,7 @@ namespace Keystead\Vault\Http;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Access\AccessControlService;
 use Keystead\Access\Permission;
+use Keystead\Vault\Browse\Onboarding;
 use Keystead\Vault\Browse\VaultBrowser;
 use Keystead\Vault\NoAccess;
 use Keystead\Vault\RuleViolation;
@@ -27,6 +28,7 @@ final class FolderController extends VaultHttp
         VaultBrowser $browser,
         private readonly Vault $vault,
         private readonly AccessControlService $access,
+        private readonly Onboarding $onboarding,
     ) {
         parent::__construct($entityManager, $browser);
     }
@@ -62,7 +64,19 @@ final class FolderController extends VaultHttp
             'may_manage' => $permission->atLeast(Permission::Manage),
             'shared' => null === $folder->owner(),
             'may_create_top' => $this->access->mayCreateTopLevelFolder($user),
+            'onboarding' => $folder->isPersonalRoot() && $folder->owner()?->id() === $user->id() ? $this->onboarding->steps($user, $folder) : null,
         ]);
+    }
+
+    #[Route('/vault/onboarding/dismiss', name: 'vault_onboarding_dismiss', methods: ['POST'])]
+    public function dismissOnboarding(Request $request): Response
+    {
+        $user = $this->currentUser();
+        if ($this->validCsrf($request, 'vault_onboarding')) {
+            $this->onboarding->dismiss($user);
+        }
+
+        return $this->redirectToRoute('vault', status: Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/vault/folders', name: 'vault_folder_create', methods: ['POST'])]

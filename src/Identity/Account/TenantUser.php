@@ -46,6 +46,10 @@ class TenantUser extends Account implements TenantOwned
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $externalId = null;
 
+    /** The user closed the first-steps checklist. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $onboardingDismissed = false;
+
     #[ORM\Column(length: 254, nullable: true)]
     private ?string $email = null;
 
@@ -188,6 +192,16 @@ class TenantUser extends Account implements TenantOwned
     public function email(): ?string
     {
         return $this->email;
+    }
+
+    public function onboardingDismissed(): bool
+    {
+        return $this->onboardingDismissed;
+    }
+
+    public function dismissOnboarding(): void
+    {
+        $this->onboardingDismissed = true;
     }
 
     /**

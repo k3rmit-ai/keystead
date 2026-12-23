@@ -21,6 +21,23 @@ activate:
     repeat: Die beiden Passwörter stimmen nicht überein.
     policy: Das Passwort erfüllt die Anforderungen nicht (Länge, nicht nur ein wiederholtes Zeichen, enthält weder Ihren Benutzernamen noch den Mandanten oder Keystead, kein häufig verwendetes Passwort).
     breached: Dieses Passwort taucht in bekannten Datenlecks auf. Bitte wählen Sie ein anderes.
+onboarding:
+  title: Erste Schritte
+  done: Erledigt
+  open: Offen
+  dismiss: Diese Liste ausblenden
+  step:
+    second_factor: Zwei-Faktor-Anmeldung einrichten
+    passkey: Passkey hinzufügen
+    first_item: Ersten Eintrag anlegen oder eine Datei importieren
+    users: Die Personen Ihrer Organisation hinzufügen
+    shared_folder: Einen gemeinsamen Ordner anlegen
+  hint:
+    second_factor: Ein Code aus einer Authenticator-App schützt Ihr Konto, falls Ihr Passwort gestohlen wird.
+    passkey: Melden Sie sich mit Fingerabdruck, Gesicht oder Sicherheitsschlüssel statt mit einem Code an.
+    first_item: '„Neuer Login“ oben, oder „Importieren“ für einen Export aus KeePass oder Bitwarden.'
+    users: Unter Administration → Benutzer, oder verbinden Sie Ihr Verzeichnis.
+    shared_folder: In gemeinsamen Ordnern legen Teams gemeinsame Passwörter ab; Sie bestimmen, wer sie lesen darf.
 passkeys:
   title: Passkeys
   intro: "Melden Sie sich mit einem Passkey an, statt einen Code einzugeben: Ihr Gerät oder Sicherheitsschlüssel bestätigt, dass Sie es sind, etwa per Fingerabdruck. Passkeys funktionieren nur bei diesem Keystead und lassen sich nicht abfischen. Der Code aus Ihrer Authenticator-App funktioniert weiterhin, auch für die Administration."

@@ -21,6 +21,23 @@ activate:
     repeat: The two passwords do not match.
     policy: The password does not meet the requirements (length, not only one repeated character, not containing your user name, the tenant or Keystead, not a commonly used password).
     breached: This password appears in known data breaches. Please choose another one.
+onboarding:
+  title: First steps
+  done: Done
+  open: To do
+  dismiss: Hide this list
+  step:
+    second_factor: Set up two-step verification
+    passkey: Add a passkey
+    first_item: Add your first entry or import a file
+    users: Add the people of your organisation
+    shared_folder: Create a shared folder
+  hint:
+    second_factor: A code from an authenticator app protects your account if your password is stolen.
+    passkey: Sign in with your fingerprint, face or security key instead of a code.
+    first_item: '"New login" above, or "Import" for a KeePass or Bitwarden export.'
+    users: Under Administration → Users, or connect your directory.
+    shared_folder: Shared folders are where teams keep common passwords; you decide who may read them.
 passkeys:
   title: Passkeys
   intro: "Sign in with a passkey instead of typing a code: your device or security key confirms it is you, for example with a fingerprint. Passkeys work only on this Keystead and cannot be phished. The code from your authenticator app keeps working, also for administration."

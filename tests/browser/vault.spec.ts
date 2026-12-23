@@ -126,9 +126,11 @@ test.describe('as tenant administrator', () => {
     await page.locator('a[href$="/access"]').first().click();
     await checkAccessibility(page, testInfo, 'access rules');
     await page.locator('#principal').fill('alice');
-    await page.locator('#level').selectOption('read');
+    await page.locator('input[name="level"][value="read"]').check();
     await page.locator('#principal').locator('xpath=ancestor::form').locator('button[type="submit"]').click();
-    await expect(page.locator('table.rules')).toContainText('alice');
+    await expect(page.locator('table.rules').first()).toContainText('alice');
+    await expect(page.locator('table.effective')).toContainText('alice');
+    await checkAccessibility(page, testInfo, 'access rules with a rule');
 
     const alice = await browser.newContext({ storageState: statePath('user'), locale: testInfo.project.use.locale ?? 'en-US', baseURL: BASE_URL });
     const alicePage = await alice.newPage();
@@ -139,6 +141,9 @@ test.describe('as tenant administrator', () => {
     await alicePage.locator('form[action$="/reveal"] button[type="submit"]').click();
     await expect(alicePage.locator('#secrets-password')).toHaveValue('Shared-Secret-2!');
     await checkAccessibility(alicePage, testInfo, 'shared item as reader');
+    await alicePage.goto('/vault/shared');
+    await expect(alicePage.locator('table.shared')).toContainText(folder);
+    await checkAccessibility(alicePage, testInfo, 'shared with me');
     await alice.close();
   });
 

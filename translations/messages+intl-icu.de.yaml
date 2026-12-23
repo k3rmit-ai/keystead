@@ -417,9 +417,19 @@ nav:
   generator: Passwortgenerator
   account: Mein Konto
   settings: Verwaltung
+  shared: Mit mir geteilt
   health: Passwort-Gesundheit
   send: Secure Send
 vault:
+  shared:
+    title: Mit mir geteilt
+    intro: Ordner und Einträge, die jemand mit Ihnen oder einer Ihrer Gruppen geteilt hat.
+    none: Mit Ihnen wurde noch nichts geteilt.
+    folders: Ordner
+    items: Einträge
+    name: Name
+    via: Geteilt mit
+    you: Ihnen
   policy:
     hint: 'Passwortrichtlinie hier: mindestens {length} Zeichen; {classes}; {mode, select, block {Passwörter, die dagegen verstoßen, werden nicht gespeichert} other {bei Passwörtern, die dagegen verstoßen, erhalten Sie eine Warnung}}.'
     generator: Die Passwortrichtlinie verlangt die Zeichenarten, die sich nicht abwählen lassen.
@@ -604,6 +614,23 @@ vault:
     principal: Wer
     level: Zugriff
     actions: Aktionen
+    name_hint: Tippen Sie mindestens zwei Buchstaben für Vorschläge.
+    level_hint:
+      read: Einträge und ihre Geheimnisse sehen.
+      write: Zusätzlich Einträge ändern und hinzufügen.
+      manage: Zusätzlich löschen und bestimmen, wer Zugriff hat.
+      deny: Hier kein Zugriff, egal was weiter oben erlaubt ist.
+    effective: Wer Zugriff hat und warum
+    effective_intro: Alle Regeln von hier bis zur obersten Ebene. Für jeden Benutzer und jede Gruppe zählt die nächstgelegene Regel; Regeln weiter oben werden überschrieben. Mitglieder einer Gruppe erhalten deren Zugriff.
+    effective_none: Hier und darüber gibt es keine Regeln; nur der Besitzer eines persönlichen Ordners hat Zugriff.
+    set_on: Festgelegt bei
+    counts: Wirkung
+    here: hier
+    inherited: '„{folder}“ darüber'
+    decides: gilt
+    overridden: von einer näheren Regel überschrieben
+    administrators: 'Gruppe: Administratoren'
+    admin_visibility: Admin-Sichtbarkeit der Organisation
     principal_type: Benutzer oder Gruppe
     name: Name
     add: Regel hinzufügen

@@ -1,0 +1,40 @@
+{% extends 'vault/_layout.html.twig' %}
+
+{% block title %}{{ 'vault.shared.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% macro via(list) %}{% apply spaceless %}
+    {%- set names = [] -%}
+    {%- for group in list -%}{%- set names = names|merge([group ?? 'vault.shared.you'|trans]) -%}{%- endfor -%}
+    {{- names|join(', ') -}}
+{% endapply %}{% endmacro %}
+
+{% block body %}
+    <h1>{{ 'vault.shared.title'|trans }}</h1>
+    <p class="hint">{{ 'vault.shared.intro'|trans }}</p>
+    {% if folders is empty and items is empty %}
+        <p class="muted">{{ 'vault.shared.none'|trans }}</p>
+    {% endif %}
+    {% for section in [{key: 'folders', rows: folders}, {key: 'items', rows: items}] %}
+        {% if section.rows is not empty %}
+            <h2>{{ ('vault.shared.' ~ section.key)|trans }}</h2>
+            <table class="rules shared">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'vault.shared.name'|trans }}</th>
+                        <th scope="col">{{ 'vault.access.level'|trans }}</th>
+                        <th scope="col">{{ 'vault.shared.via'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in section.rows %}
+                        <tr>
+                            <td>{% if section.key == 'folders' %}<a href="{{ path('vault_folder', {id: row.folder.id}) }}">{{ row.folder.name }}</a>{% else %}<a href="{{ path('vault_item', {id: row.item.id}) }}">{{ row.item.metadata.title }}</a>{% endif %}</td>
+                            <td>{{ ('vault.access.levels.' ~ row.level)|trans }}</td>
+                            <td>{{ _self.via(row.via) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

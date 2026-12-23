@@ -52,28 +52,64 @@
         {% endif %}
 
         <h2>{{ 'vault.access.add'|trans }}</h2>
-        <form method="post" class="access-form">
+        <form method="post" class="access-form" data-controller="principal-suggest" data-principal-suggest-url-value="{{ path('vault_principals') }}">
             {{ ui.csrf('vault_access') }}
-            <p>
-                <label for="principal_type">{{ 'vault.access.principal_type'|trans }}</label>
-                <select id="principal_type" name="principal_type">
-                    <option value="user"{% if values.principal_type == 'user' %} selected{% endif %}>{{ 'vault.access.type.user'|trans }}</option>
-                    <option value="group"{% if values.principal_type == 'group' %} selected{% endif %}>{{ 'vault.access.type.group'|trans }}</option>
-                </select>
-            </p>
+            <fieldset>
+                <legend>{{ 'vault.access.principal_type'|trans }}</legend>
+                {% for type in ['user', 'group'] %}
+                    <label><input type="radio" name="principal_type" value="{{ type }}"{% if values.principal_type == type %} checked{% endif %} data-principal-suggest-target="type" data-action="principal-suggest#reset"> {{ ('vault.access.type.' ~ type)|trans }}</label>
+                {% endfor %}
+            </fieldset>
             <p>
                 <label for="principal">{{ 'vault.access.name'|trans }}</label>
-                <input id="principal" name="principal" value="{{ values.principal }}" required maxlength="256" autocapitalize="none" spellcheck="false">
+                <input id="principal" name="principal" value="{{ values.principal }}" required maxlength="256" autocapitalize="none" spellcheck="false" autocomplete="off"
+                       list="principal-suggestions" aria-describedby="principal-hint" data-principal-suggest-target="input" data-action="input->principal-suggest#suggest">
+                <datalist id="principal-suggestions" data-principal-suggest-target="list"></datalist>
+                <span class="hint" id="principal-hint">{{ 'vault.access.name_hint'|trans }}</span>
             </p>
-            <p>
-                <label for="level">{{ 'vault.access.level'|trans }}</label>
-                <select id="level" name="level">
-                    {% for level in ['read', 'write', 'manage', 'deny'] %}
-                        <option value="{{ level }}"{% if level == values.level %} selected{% endif %}>{{ ('vault.access.levels.' ~ level)|trans }}</option>
-                    {% endfor %}
-                </select>
-            </p>
+            <fieldset>
+                <legend>{{ 'vault.access.level'|trans }}</legend>
+                {% for level in ['read', 'write', 'manage', 'deny'] %}
+                    <label class="choice"><input type="radio" name="level" value="{{ level }}"{% if level == values.level %} checked{% endif %} aria-describedby="level-{{ level }}-hint"> {{ ('vault.access.levels.' ~ level)|trans }}</label>
+                    <span class="hint" id="level-{{ level }}-hint">{{ ('vault.access.level_hint.' ~ level)|trans }}</span>
+                {% endfor %}
+            </fieldset>
             <button type="submit">{{ 'vault.access.save'|trans }}</button>
         </form>
+
+        <h2>{{ 'vault.access.effective'|trans }}</h2>
+        <p class="hint">{{ 'vault.access.effective_intro'|trans }}</p>
+        {% if effective is empty and not admins_see_all %}
+            <p class="muted">{{ 'vault.access.effective_none'|trans }}</p>
+        {% else %}
+            <table class="rules effective">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'vault.access.principal'|trans }}</th>
+                        <th scope="col">{{ 'vault.access.level'|trans }}</th>
+                        <th scope="col">{{ 'vault.access.set_on'|trans }}</th>
+                        <th scope="col">{{ 'vault.access.counts'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in effective %}
+                        <tr{% if not row.decides %} class="muted"{% endif %}>
+                            <td>{{ ('vault.access.type.' ~ row.type)|trans }}: {{ row.name }}</td>
+                            <td>{{ ('vault.access.levels.' ~ row.level)|trans }}</td>
+                            <td>{{ row.here ? 'vault.access.here'|trans : 'vault.access.inherited'|trans({folder: row.where}) }}</td>
+                            <td>{{ (row.decides ? 'vault.access.decides' : 'vault.access.overridden')|trans }}</td>
+                        </tr>
+                    {% endfor %}
+                    {% if admins_see_all %}
+                        <tr>
+                            <td>{{ 'vault.access.administrators'|trans }}</td>
+                            <td>{{ 'vault.access.levels.read'|trans }}</td>
+                            <td>{{ 'vault.access.admin_visibility'|trans }}</td>
+                            <td>{{ 'vault.access.decides'|trans }}</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        {% endif %}
     {% endif %}
 {% endblock %}

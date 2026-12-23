@@ -91,6 +91,11 @@ Remove `COMPOSE_PROFILES=bundled-db` from `.env` and set `DATABASE_URL`
 [database.md](database.md)). The image contains the MariaDB client and the
 PostgreSQL 19 client, which can back up all supported versions.
 
+Recommended: give `DATABASE_URL` an account that may only read and change
+rows and set `KEYSTEAD_MIGRATION_DATABASE_URL` to an account that may
+change the schema. Only the `migrate` service receives the second one;
+`app` and `worker` get it blanked ([separate accounts](database.md#separate-accounts)).
+
 ### Reverse proxy and HTTPS
 
 Terminate TLS in your reverse proxy (nginx, Caddy, Traefik, HAProxy, …) and
@@ -106,7 +111,8 @@ untrusted clients are ignored.
 | `KEYSTEAD_VERSION` | yes | image tag |
 | `APP_SECRET` | yes | ≥ 32 random characters; never change it on a running installation |
 | `KEYSTEAD_DB_PASSWORD` | with the bundled MariaDB | password of its `keystead` user |
-| `DATABASE_URL` | with your own database | connection URL, see [database.md](database.md) |
+| `DATABASE_URL` | with your own database | connection URL of `app` and `worker`, see [database.md](database.md) |
+| `KEYSTEAD_MIGRATION_DATABASE_URL` | recommended with your own database | account for migrations and the pre-migration backup, `migrate` service only |
 | `TRUSTED_PROXIES` | recommended | reverse proxy address or network |
 
 ## Updating

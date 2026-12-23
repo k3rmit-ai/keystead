@@ -124,4 +124,8 @@ docker compose up -d</code></pre>
         </div>
         <p class="hint">{{ 'audit.utc'|trans }}</p>
     {% endif %}
+    {% if schema_account %}
+        <h2>{{ 'platform.updates.database_title'|trans }}</h2>
+        <p class="flash flash-warn schema-account">{{ 'platform.updates.schema_account'|trans }}</p>
+    {% endif %}
 {% endblock %}

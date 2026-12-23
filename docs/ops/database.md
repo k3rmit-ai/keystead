@@ -10,8 +10,10 @@ Keystead needs a database from version 0.2.0 on.
 
 ## Create the database
 
-Give Keystead its own database and user. The user needs full rights on that
-database only (it creates and changes tables during updates).
+Give Keystead its own database and user. The simplest set-up is one user
+with full rights on that database only (it creates and changes tables
+during updates); two accounts are recommended, see
+[Separate accounts](#separate-accounts).
 
 **MariaDB / MySQL**
 
@@ -29,6 +31,89 @@ CREATE DATABASE keystead OWNER keystead;
 ```
 
 Generate the password with `openssl rand -hex 24`.
+
+### Separate accounts
+
+Recommended since 0.9 ([ADR 0041](../adr/0041-separate-database-accounts.md)):
+the web server and the worker get an account that may only read and change
+rows (`DATABASE_URL`); a second account that may change the schema runs
+migrations, the pre-update backup and its restore
+(`KEYSTEAD_MIGRATION_DATABASE_URL`). Then a flaw in the web application
+cannot drop or alter tables.
+
+**MariaDB / MySQL**
+
+```sql
+CREATE DATABASE keystead CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'keystead_owner'@'127.0.0.1' IDENTIFIED BY 'another-long-random-password';
+GRANT ALL PRIVILEGES ON keystead.* TO 'keystead_owner'@'127.0.0.1';
+CREATE USER 'keystead'@'127.0.0.1' IDENTIFIED BY 'a-long-random-password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON keystead.* TO 'keystead'@'127.0.0.1';
+```
+
+**PostgreSQL** (as a superuser; the last three statements connected to the
+`keystead` database):
+
+```sql
+CREATE ROLE keystead_owner LOGIN PASSWORD 'another-long-random-password';
+CREATE ROLE keystead LOGIN PASSWORD 'a-long-random-password';
+CREATE DATABASE keystead OWNER keystead_owner;
+\c keystead
+GRANT USAGE ON SCHEMA public TO keystead;
+ALTER DEFAULT PRIVILEGES FOR ROLE keystead_owner IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO keystead;
+ALTER DEFAULT PRIVILEGES FOR ROLE keystead_owner IN SCHEMA public
+  GRANT USAGE, SELECT ON SEQUENCES TO keystead;
+```
+
+**Where the second URL goes:**
+
+- VM: the install script reads `KEYSTEAD_MIGRATION_DATABASE_URL` (or asks)
+  and writes `/srv/keystead/shared/config/migration.env`, mode 0600, owner
+  `keystead-deploy`:
+
+  ```sh
+  KEYSTEAD_MIGRATION_DATABASE_URL='mysql://keystead_owner:PASSWORD@127.0.0.1:3306/keystead?charset=utf8mb4'
+  ```
+
+  Every `bin/console` command run as `keystead-deploy` (updates, set-up,
+  tenant and key commands) then uses it; the web server and the worker run
+  as `keystead-web`, cannot read the file and use `DATABASE_URL`. Run
+  console commands as `keystead-deploy`, not as root or `keystead-web`.
+- Docker: set `KEYSTEAD_MIGRATION_DATABASE_URL` in `.env`; only the
+  `migrate` service receives it ([docker.md](docker.md)). The bundled
+  MariaDB has one account; use your own database server for separate
+  accounts.
+
+**Switching an existing installation:**
+
+1. Keep the existing account as the owner account and create a restricted
+   one, for example `keystead_app`: on MariaDB/MySQL
+   `CREATE USER 'keystead_app'@'127.0.0.1' IDENTIFIED BY '…';` and
+   `GRANT SELECT, INSERT, UPDATE, DELETE ON keystead.* TO 'keystead_app'@'127.0.0.1';`,
+   on PostgreSQL `CREATE ROLE keystead_app LOGIN PASSWORD '…';`.
+2. PostgreSQL only: connected to the `keystead` database as the existing
+   owner, give the restricted account the tables that already exist and
+   set the default privileges:
+
+   ```sql
+   GRANT USAGE ON SCHEMA public TO keystead_app;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO keystead_app;
+   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO keystead_app;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO keystead_app;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO keystead_app;
+   ```
+
+3. Write the old URL into `migration.env` as above (VM:
+   `install -o keystead-deploy -m 0600 /dev/null /srv/keystead/shared/config/migration.env`,
+   then edit it) or into `.env` as `KEYSTEAD_MIGRATION_DATABASE_URL`
+   (Docker).
+4. Change `DATABASE_URL` in `.env.local` (or `.env`) to the restricted
+   account, then restart PHP-FPM and the worker
+   (`systemctl restart php8.4-fpm keystead-worker`, or
+   `docker compose up -d`).
+5. The warning "may change the schema" on the platform's *Updates* page
+   disappears.
 
 ## Connection URL (`DATABASE_URL`)
 

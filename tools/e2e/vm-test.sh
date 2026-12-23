@@ -81,9 +81,26 @@ pass "$distro: packages installed ($(php -r 'echo PHP_VERSION;'), $(nginx -v 2>&
 
 # --- database -------------------------------------------------------------------
 db_password="$(openssl rand -hex 16)"
+owner_password="$(openssl rand -hex 16)"
+# Fresh installations of this release use separate accounts (docs/ops/database.md):
+# keystead may only read and change rows, keystead_owner migrates and backs up.
+# Older releases installed by the upgrade modes do not know the second account.
+split_accounts=false
+[[ "$mode" == install || "$mode" == full ]] && split_accounts=true
 pg_setup() {
-  runuser -u postgres -- psql -q -c "CREATE ROLE keystead LOGIN PASSWORD '$db_password'" -c "CREATE DATABASE keystead OWNER keystead" \
-    || fail "PostgreSQL setup"
+  if $split_accounts; then
+    runuser -u postgres -- psql -q -c "CREATE ROLE keystead_owner LOGIN PASSWORD '$owner_password'" \
+      -c "CREATE ROLE keystead LOGIN PASSWORD '$db_password'" -c "CREATE DATABASE keystead OWNER keystead_owner" \
+      || fail "PostgreSQL setup"
+    runuser -u postgres -- psql -q -d keystead -c "GRANT USAGE ON SCHEMA public TO keystead" \
+      -c "ALTER DEFAULT PRIVILEGES FOR ROLE keystead_owner IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO keystead" \
+      -c "ALTER DEFAULT PRIVILEGES FOR ROLE keystead_owner IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO keystead" \
+      || fail "PostgreSQL grants"
+    export KEYSTEAD_MIGRATION_DATABASE_URL="postgresql://keystead_owner:$owner_password@127.0.0.1:5432/keystead?charset=utf8"
+  else
+    runuser -u postgres -- psql -q -c "CREATE ROLE keystead LOGIN PASSWORD '$db_password'" -c "CREATE DATABASE keystead OWNER keystead" \
+      || fail "PostgreSQL setup"
+  fi
   db_url="postgresql://keystead:$db_password@127.0.0.1:5432/keystead?charset=utf8"
   sql() { runuser -u postgres -- psql -tAq -d keystead -c "$1"; }
 }
@@ -93,9 +110,18 @@ case "$distro" in
     install -d -o mysql -g mysql /run/mysqld
     (mariadbd-safe --user=mysql >/var/log/mariadb-e2e.log 2>&1 &)
     for _ in $(seq 1 60); do mariadb-admin ping >/dev/null 2>&1 && break; sleep 1; done
-    mariadb -e "CREATE DATABASE keystead CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-      CREATE USER 'keystead'@'127.0.0.1' IDENTIFIED BY '$db_password';
-      GRANT ALL PRIVILEGES ON keystead.* TO 'keystead'@'127.0.0.1';" || fail "MariaDB setup"
+    if $split_accounts; then
+      mariadb -e "CREATE DATABASE keystead CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        CREATE USER 'keystead_owner'@'127.0.0.1' IDENTIFIED BY '$owner_password';
+        GRANT ALL PRIVILEGES ON keystead.* TO 'keystead_owner'@'127.0.0.1';
+        CREATE USER 'keystead'@'127.0.0.1' IDENTIFIED BY '$db_password';
+        GRANT SELECT, INSERT, UPDATE, DELETE ON keystead.* TO 'keystead'@'127.0.0.1';" || fail "MariaDB setup"
+      export KEYSTEAD_MIGRATION_DATABASE_URL="mysql://keystead_owner:$owner_password@127.0.0.1:3306/keystead?charset=utf8mb4"
+    else
+      mariadb -e "CREATE DATABASE keystead CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        CREATE USER 'keystead'@'127.0.0.1' IDENTIFIED BY '$db_password';
+        GRANT ALL PRIVILEGES ON keystead.* TO 'keystead'@'127.0.0.1';" || fail "MariaDB setup"
+    fi
     db_url="mysql://keystead:$db_password@127.0.0.1:3306/keystead?charset=utf8mb4"
     sql() { mariadb -N -B -e "$1" keystead; }
     ;;
@@ -202,6 +228,17 @@ if [[ "$variant" == base ]]; then
   [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "base migration did not run during installation"
 fi
 pass "install.sh installed $version and migrated the database"
+if $split_accounts; then
+  migration_env="$base/shared/config/migration.env"
+  [[ "$(stat -c '%U %a' "$migration_env")" == "keystead-deploy 600" ]] || fail "migration.env is not private to the deploy user"
+  ! runuser -u keystead-web -- cat "$migration_env" >/dev/null 2>&1 || fail "the web user can read migration.env"
+  console() { (cd /tmp && runuser -u "$1" -- php "$base/current/bin/console" "${@:2}" --no-interaction); }
+  ! console keystead-web dbal:run-sql "CREATE TABLE e2e_ddl_probe (id INT)" >/dev/null 2>&1 \
+    || fail "the web user's database account may create tables"
+  console keystead-deploy dbal:run-sql "CREATE TABLE e2e_ddl_probe (id INT)" >/dev/null || fail "the migration account cannot create tables"
+  console keystead-deploy dbal:run-sql "DROP TABLE e2e_ddl_probe" >/dev/null
+  pass "separate database accounts: web user only changes rows, deploy user migrates"
+fi
 fi
 
 [[ "$(stat -c '%a %U:%G' /etc/keystead/root.key)" == "640 root:keystead" ]] \

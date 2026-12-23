@@ -140,7 +140,11 @@ sudo keystead-$V/deploy/bin/install.sh --package "$PWD/keystead-$V.tar.gz"
 ```
 
 It asks for the database URL (without echoing it; for unattended
-installations it reads `KEYSTEAD_DATABASE_URL` from the environment), checks
+installations it reads `KEYSTEAD_DATABASE_URL` from the environment) and,
+optionally, for the URL of a second account that may change the schema
+(`KEYSTEAD_MIGRATION_DATABASE_URL`, recommended: written to
+`shared/config/migration.env` for the deploy user only, see
+[separate accounts](database.md#separate-accounts)), checks
 the PHP extension and client tools for that database, creates the users and
 directories, writes `shared/config/.env.local` with a random `APP_SECRET`
 and the database URL, creates the root key `/etc/keystead/root.key` unless it
@@ -220,7 +224,8 @@ Settings go into `/srv/keystead/shared/config/.env.local` (owned by
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DATABASE_URL` | set by the install script | database connection, see [database.md](database.md) |
+| `DATABASE_URL` | set by the install script | database connection of the web server and the worker, see [database.md](database.md) |
+| `KEYSTEAD_MIGRATION_DATABASE_URL` | optional, in `shared/config/migration.env` (mode 0600, `keystead-deploy`), not in `.env.local` | account for migrations, backups and restores, used by the deploy user's commands ([separate accounts](database.md#separate-accounts)) |
 | `KEYSTEAD_UPDATE_MODE` | `notify` | `notify`: timer only reports; `patch`: install patch releases automatically |
 | `KEYSTEAD_UPDATE_WINDOW` | empty | e.g. `02:00-04:00`; automatic installs only inside the window |
 | `KEYSTEAD_UPDATE_CHANNEL` | `stable` | `stable`, `beta` or `alpha` |

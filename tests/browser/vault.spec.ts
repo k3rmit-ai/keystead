@@ -30,6 +30,8 @@ test.describe('as tenant administrator', () => {
 
     await page.locator('#header-search-q').fill(title.split(' ').slice(-2).join(' '));
     await page.locator('#header-search-q').press('Enter');
+    // The item page shows the title too: wait for the search page itself.
+    await expect(page).toHaveURL(/\/vault\/search/);
     await expect(page.locator('main')).toContainText(title);
     await checkAccessibility(page, testInfo, 'search');
   });

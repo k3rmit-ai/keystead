@@ -87,6 +87,7 @@
                 {% endif %}
             </div>
         </div>
+        {% if onboarding %}{% include 'vault/_onboarding.html.twig' with {steps: onboarding} %}{% endif %}
         {% if not may_write and items is empty and subfolders is empty %}
             <p class="muted">{{ 'vault.folder.empty'|trans }}</p>
         {% endif %}

@@ -203,3 +203,11 @@ details.menu li a { display: block; padding: 0.4rem 0.75rem; }
 .attachments li { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
 .attachments .attachment-name { font-weight: 600; overflow-wrap: anywhere; }
 .attachments form { margin: 0; }
+
+/* First steps (Vault\Browse\Onboarding). */
+.onboarding { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; margin: 0 0 1.25rem; background: var(--surface); }
+.onboarding h2 { margin-top: 0; }
+.onboarding-steps { margin: 0 0 0.75rem; padding-left: 1.25rem; }
+.onboarding-steps li { margin: 0.35rem 0; }
+.onboarding-steps li.done { color: var(--muted); text-decoration: line-through; }
+.onboarding-steps .hint { display: block; text-decoration: none; }

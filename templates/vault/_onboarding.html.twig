@@ -1,0 +1,21 @@
+{# First steps in the own vault until done or dismissed (Vault\Browse\Onboarding). #}
+<section class="onboarding" aria-labelledby="onboarding-title">
+    <h2 id="onboarding-title">{{ 'onboarding.title'|trans }}</h2>
+    <ol class="onboarding-steps">
+        {% for step in steps %}
+            <li class="{{ step.done ? 'done' : 'open' }}">
+                <span class="visually-hidden">{{ (step.done ? 'onboarding.done' : 'onboarding.open')|trans }}:</span>
+                {% if step.route and not step.done %}
+                    <a href="{{ path(step.route) }}">{{ ('onboarding.step.' ~ step.key)|trans }}</a>
+                {% else %}
+                    {{ ('onboarding.step.' ~ step.key)|trans }}
+                {% endif %}
+                <span class="hint">{{ ('onboarding.hint.' ~ step.key)|trans }}</span>
+            </li>
+        {% endfor %}
+    </ol>
+    <form method="post" action="{{ path('vault_onboarding_dismiss') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('vault_onboarding') }}">
+        <button type="submit" class="secondary">{{ 'onboarding.dismiss'|trans }}</button>
+    </form>
+</section>

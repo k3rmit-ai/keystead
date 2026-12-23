@@ -3,6 +3,7 @@
     <a href="{{ path('settings') }}"{% if route == 'settings' %} aria-current="page"{% endif %}>{{ 'settings.home.nav'|trans }}</a>
     <a href="{{ path('settings_users') }}"{% if route starts with 'settings_user' %} aria-current="page"{% endif %}>{{ 'settings.users.title'|trans }}</a>
     <a href="{{ path('settings_sign_in') }}"{% if route == 'settings_sign_in' %} aria-current="page"{% endif %}>{{ 'settings.sign_in.title'|trans }}</a>
+    <a href="{{ path('settings_password_policies') }}"{% if route == 'settings_password_policies' %} aria-current="page"{% endif %}>{{ 'settings.password_policies.title'|trans }}</a>
     <a href="{{ path('settings_secure_send') }}"{% if route == 'settings_secure_send' %} aria-current="page"{% endif %}>{{ 'settings.secure_send.title'|trans }}</a>
     <a href="{{ path('settings_directory') }}"{% if route starts with 'settings_directory' %} aria-current="page"{% endif %}>{{ 'settings.directory.title'|trans }}</a>
     <a href="{{ path('settings_audit') }}"{% if route starts with 'settings_audit' %} aria-current="page"{% endif %}>{{ 'settings.audit.title'|trans }}</a>

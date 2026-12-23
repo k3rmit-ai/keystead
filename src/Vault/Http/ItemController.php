@@ -13,6 +13,8 @@ use Keystead\Vault\Domain\ItemType;
 use Keystead\Vault\Domain\ItemVersion;
 use Keystead\Vault\ItemMarks;
 use Keystead\Vault\NoAccess;
+use Keystead\Vault\Policy\PasswordPolicies;
+use Keystead\Vault\Policy\PolicyViolation;
 use Keystead\Vault\RuleViolation;
 use Keystead\Vault\Vault;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -44,6 +46,7 @@ final class ItemController extends VaultHttp
         #[Autowire(service: 'limiter.keystead_reveal')]
         private readonly RateLimiterFactoryInterface $revealLimiter,
         private readonly ItemMarks $marks,
+        private readonly PasswordPolicies $policies,
     ) {
         parent::__construct($entityManager, $browser);
     }
@@ -62,30 +65,35 @@ final class ItemController extends VaultHttp
         $itemType = ItemType::from($type);
         $form = ItemForm::empty($itemType);
         $error = null;
+        $violation = null;
         if ($request->isMethod('POST')) {
             $form = ItemForm::fromRequest($request, $itemType);
             if (!$this->validCsrf($request, 'vault_item')) {
                 $error = 'vault.error.expired';
             } elseif ($form->isValid()) {
                 try {
-                    $item = $this->vault->createItem($folder, $itemType, $form->metadata(), $form->secretFields(), $user);
+                    $item = $this->vault->createItem($folder, $itemType, $form->metadata(), $form->secretFields(), $user, self::policyConfirmed($request));
+                    $this->addFlash('success', 'vault.item.created');
+
+                    return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
                 } catch (NoAccess) {
                     throw $this->createAccessDeniedException();
                 } catch (RuleViolation) {
                     throw $this->createNotFoundException();
+                } catch (PolicyViolation $e) {
+                    $violation = $e;
                 }
-                $this->addFlash('success', 'vault.item.created');
-
-                return $this->redirectToRoute('vault_item', ['id' => $item->id()], Response::HTTP_SEE_OTHER);
             }
         }
-        $invalid = null !== $error || !$form->isValid();
+        $invalid = null !== $error || null !== $violation || !$form->isValid();
 
         return $this->page('vault/item_form.html.twig', [
             'form' => $form,
             'folder' => $folder,
             'item' => null,
             'error' => $error,
+            'policy' => $this->policies->effective($folder),
+            'violation' => $violation,
         ], $request->isMethod('POST') && $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
@@ -151,6 +159,7 @@ final class ItemController extends VaultHttp
             throw $this->createAccessDeniedException();
         }
         $error = null;
+        $violation = null;
         $form = ItemForm::empty($item->type());
         try {
             if ($request->isMethod('POST')) {
@@ -163,7 +172,7 @@ final class ItemController extends VaultHttp
                     // Secrets first: the version check under the item lock
                     // refuses a stale form before anything is changed. Fields
                     // the form does not show are kept.
-                    $this->vault->saveSecretsIfChanged($item, $form->secretFields(), $user, $form->secretNames(), (int) $expected);
+                    $this->vault->saveSecretsIfChanged($item, $form->secretFields(), $user, $form->secretNames(), (int) $expected, self::policyConfirmed($request));
                     if (!$form->sameMetadataAs($item->metadata())) {
                         $this->vault->describe($item, $form->metadata(), $user);
                     }
@@ -187,6 +196,8 @@ final class ItemController extends VaultHttp
                 throw $this->createNotFoundException();
             }
             $error = 'vault.item.error.changed';
+        } catch (PolicyViolation $e) {
+            $violation = $e;
         }
 
         return $this->page('vault/item_form.html.twig', [
@@ -194,7 +205,14 @@ final class ItemController extends VaultHttp
             'folder' => $item->folder(),
             'item' => $item,
             'error' => $error,
+            'policy' => $this->policies->effective($item->folder()),
+            'violation' => $violation,
         ], $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
+    }
+
+    private static function policyConfirmed(Request $request): bool
+    {
+        return '1' === $request->request->get('policy_confirmed');
     }
 
     #[Route('/vault/items/{id}/delete', name: 'vault_item_delete', methods: ['POST'])]

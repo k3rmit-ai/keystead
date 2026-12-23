@@ -7,23 +7,24 @@
 # updates restore the database), Ubuntu and AlmaLinux their PostgreSQL 16.
 #
 # Usage (as root inside the container):
-#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6>
+#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7>
 #
 # "upgrade" installs v0.1.0-alpha.4 (as 8.0.0, without a database), follows
 # docs/ops/upgrade-0.2.md and updates to 9.0.0 with the old updater.
-# "upgrade-0.4", "upgrade-0.5" and "upgrade-0.6" install v0.4.0-alpha.1 (as
-# 8.4.0), v0.5.0-alpha.1 (as 8.5.0) or v0.6.0-alpha.1 (as 8.6.0), set it up,
+# "upgrade-0.4" to "upgrade-0.7" install v0.4.0-alpha.1 (as 8.4.0) to
+# v0.7.0-alpha.1 (as 8.7.0), set it up,
 # store an item through the web interface and update to 9.0.0 with the old
 # updater; the item, the sign-in and the audit chain must survive. From 0.5
 # an attachment is added and downloaded after the update; from 0.6 it is
 # added before the update, and the session list of 0.7 shows the new
-# session.
+# session; from 0.7 the 0.8 password health page and Secure Send (off)
+# are checked as well.
 #
 # Expects the test releases from build-test-releases.sh in /e2e/releases.
 set -euo pipefail
 
-distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6>}"
-mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6>}"
+distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7>}"
+mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7>}"
 releases=/e2e/releases
 base=/srv/keystead
 host=keystead.example.com
@@ -310,7 +311,7 @@ if [[ "$mode" == upgrade-0.* ]]; then
   item="${BASH_REMATCH[1]}"
   grep -qF "$secret" <<<"$(reveal "$item")" || fail "$version does not reveal the item"
   pass "$version (v$old.0-alpha.1): an item stored and revealed through the web interface"
-  if [[ "$mode" == upgrade-0.6 ]]; then
+  if [[ "$mode" == upgrade-0.6 || "$mode" == upgrade-0.7 ]]; then
     attach "$item"
     pass "$version: an attachment stored and downloaded before the update"
   fi
@@ -320,7 +321,7 @@ if [[ "$mode" == upgrade-0.* ]]; then
     --from-dir="$releases/base" --yes --no-interaction) >/tmp/upgrade.log 2>&1 || { cat /tmp/upgrade.log; fail "update $version -> 9.0.0"; }
   [[ "$(readlink "$base/current")" == */releases/9.0.0+* ]] || fail "9.0.0 is not active after the update"
   [[ "$(sql 'SELECT note FROM e2e_marker')" == base ]] || fail "migrations did not run during the update"
-  for migration in Version20261222100000 Version20261222160000 Version20261223090000 Version20261223150000; do
+  for migration in Version20261222100000 Version20261222160000 Version20261223090000 Version20261223150000 Version20261223170000 Version20261223210000; do
     [[ "$(sql "SELECT COUNT(*) FROM doctrine_migration_versions WHERE version LIKE '%$migration'")" == 1 ]] \
       || fail "migration $migration did not run"
   done
@@ -342,14 +343,21 @@ if [[ "$mode" == upgrade-0.* ]]; then
     attach "$item"
     pass "after the update an attachment is added to the item from 0.5 and downloaded"
   fi
-  if [[ "$mode" == upgrade-0.6 ]]; then
+  if [[ "$mode" == upgrade-0.6 || "$mode" == upgrade-0.7 ]]; then
     download_attachment "$item"
-    pass "the attachment stored by 0.6 is downloaded after the update"
+    pass "the attachment stored by $old is downloaded after the update"
     # 0.7: the session list shows the session of this sign-in.
     page="$(curl -s -m 10 -c "$jar" -b "$jar" "$url/account/sessions")"
     grep -Eq 'This device|Dieses Gerät' <<<"$page" || fail "session list does not mark the current session"
     [[ "$(sql 'SELECT COUNT(*) FROM user_sessions WHERE ended_at IS NULL')" -ge 1 ]] || fail "no open session recorded"
     pass "after the update the session list of 0.7 shows the new session"
+  fi
+  if [[ "$mode" == upgrade-0.7 ]]; then
+    # 0.8: Secure Send off in every tenant, the health page answers.
+    [[ "$(sql 'SELECT COUNT(*) FROM tenants WHERE secure_send_enabled')" == 0 ]] || fail "Secure Send is on after the update"
+    [[ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' -c "$jar" -b "$jar" "$url/vault/sends/new")" == 302 ]] || fail "new send page reachable while Secure Send is off"
+    grep -q 'health-tiles' <<<"$(curl -s -m 10 -c "$jar" -b "$jar" "$url/vault/health")" || fail "password health page"
+    pass "after the update Secure Send is off and the password health page answers"
   fi
   echo "OK: $mode test on $distro"
   exit 0

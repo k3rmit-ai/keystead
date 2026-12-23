@@ -39,6 +39,19 @@ final class FolderController extends VaultHttp
         return $this->redirectToRoute('vault_folder', ['id' => $this->vault->personalRoot($this->currentUser())->id()]);
     }
 
+    /**
+     * New item or import in the user's own folder (command palette).
+     */
+    #[Route('/vault/start/{action}', name: 'vault_start', requirements: ['action' => 'login|note|import'], methods: ['GET'])]
+    public function start(string $action): Response
+    {
+        $root = $this->vault->personalRoot($this->currentUser())->id();
+
+        return 'import' === $action
+            ? $this->redirectToRoute('vault_import', ['id' => $root])
+            : $this->redirectToRoute('vault_item_new', ['id' => $root, 'type' => $action]);
+    }
+
     #[Route('/vault/folders/{id}', name: 'vault_folder', methods: ['GET'])]
     public function show(string $id): Response
     {

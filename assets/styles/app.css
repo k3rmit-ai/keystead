@@ -213,4 +213,15 @@ details.menu li a { display: block; padding: 0.4rem 0.75rem; }
 .onboarding-steps .hint { display: block; text-decoration: none; }
 
 /* Password health (ADR 0040). */
-.health-tiles .tile.attention strong { color: var(--danger, #b42318); }
+.health-tiles .tile.attention strong { color: var(--danger); }
+
+/* Command palette (Ctrl+K). */
+.palette-open kbd { font-size: 0.8em; opacity: 0.8; margin-left: 0.3rem; }
+.palette-dialog { width: min(40rem, 92vw); max-height: 75vh; padding: 0.75rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
+.palette-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+.palette-dialog input[role="combobox"] { width: 100%; font-size: 1.1rem; }
+.palette-dialog [role="listbox"] { max-height: 55vh; overflow-y: auto; margin-top: 0.5rem; }
+.palette-group { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0.6rem 0 0.2rem; }
+.palette-option { padding: 0.4rem 0.5rem; border-radius: calc(var(--radius) / 2); cursor: pointer; }
+.palette-option[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+.palette-option[aria-selected="true"] .muted { color: inherit; }

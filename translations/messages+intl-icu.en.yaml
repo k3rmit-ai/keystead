@@ -119,6 +119,22 @@ health:
     online_hint: Off by default. Only the first 5 characters of a SHA-1 hash of each password leave the server (Have I Been Pwned, k-anonymity).
     offline: Vault passwords are checked against the local list of breached passwords set up on this server.
     'off': Checks against data breaches are not set up on this server (KEYSTEAD_BREACHED_PASSWORDS).
+palette:
+  button: Search and commands
+  title: Search and commands
+  label: Search items, folders and commands
+  placeholder: Type to search…
+  hint: Arrow keys choose, Enter opens, Escape closes.
+  results: Results
+  actions: Commands
+  items: Items
+  folders: Folders
+  empty: Nothing found.
+  throttled: Too many searches. Wait a moment.
+  count: '%count% results'
+  new_login: New login
+  new_note: New note
+  health_admin: Password health of the organisation
 passkeys:
   title: Passkeys
   intro: "Sign in with a passkey instead of typing a code: your device or security key confirms it is you, for example with a fingerprint. Passkeys work only on this Keystead and cannot be phished. The code from your authenticator app keeps working, also for administration."

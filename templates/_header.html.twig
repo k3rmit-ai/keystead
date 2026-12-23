@@ -13,5 +13,6 @@
         <input id="header-search-q" type="search" name="q" maxlength="100" placeholder="{{ 'vault.search.placeholder'|trans }}" autocomplete="off" spellcheck="false"
                {% set header_q = app.request.attributes.get('_route') == 'vault_search' ? (app.request.query.all()['q'] ?? '') : '' %}value="{{ header_q is iterable ? '' : header_q }}">
     </form>
+    {% include '_palette.html.twig' %}
     {% include 'account/_logout.html.twig' %}
 </header>

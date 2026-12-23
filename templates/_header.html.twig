@@ -1,7 +1,8 @@
 <header class="site-header">
     <a class="brand" href="{{ path('vault') }}">{{ 'app.name'|trans }}</a>
     <nav aria-label="{{ 'nav.label'|trans }}">
-        <a href="{{ path('vault') }}"{% if app.request.attributes.get('_route') starts with 'vault' and app.request.attributes.get('_route') not in ['vault_generator', 'vault_health'] %} aria-current="page"{% endif %}>{{ 'nav.vault'|trans }}</a>
+        <a href="{{ path('vault') }}"{% if app.request.attributes.get('_route') starts with 'vault' and app.request.attributes.get('_route') not in ['vault_generator', 'vault_health', 'vault_shared'] %} aria-current="page"{% endif %}>{{ 'nav.vault'|trans }}</a>
+        <a href="{{ path('vault_shared') }}"{% if app.request.attributes.get('_route') == 'vault_shared' %} aria-current="page"{% endif %}>{{ 'nav.shared'|trans }}</a>
         <a href="{{ path('vault_health') }}"{% if app.request.attributes.get('_route') == 'vault_health' %} aria-current="page"{% endif %}>{{ 'nav.health'|trans }}</a>
         {% if secure_send_enabled() %}<a href="{{ path('send_index') }}"{% if app.request.attributes.get('_route') starts with 'send_' %} aria-current="page"{% endif %}>{{ 'nav.send'|trans }}</a>{% endif %}
         <a href="{{ path('vault_generator') }}"{% if app.request.attributes.get('_route') == 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.generator'|trans }}</a>

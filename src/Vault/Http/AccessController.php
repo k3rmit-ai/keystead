@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Keystead\Vault\Http;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Keystead\Access\AccessControlService;
 use Keystead\Access\Permission;
 use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Group\Group;
 use Keystead\Identity\Group\Groups;
 use Keystead\Identity\Principal\PrincipalType;
+use Keystead\Tenancy\Domain\AdminVisibility;
+use Keystead\Vault\Acl\AclPaths;
 use Keystead\Vault\Browse\VaultBrowser;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\FolderAclEntry;
@@ -38,6 +41,8 @@ final class AccessController extends VaultHttp
         VaultBrowser $browser,
         private readonly Vault $vault,
         private readonly Groups $groups,
+        private readonly AclPaths $paths,
+        private readonly AccessControlService $access,
     ) {
         parent::__construct($entityManager, $browser);
     }
@@ -95,6 +100,8 @@ final class AccessController extends VaultHttp
             'values' => $values,
             'error' => $error,
             'personal' => null !== ($target instanceof Item ? $target->folder() : $target)->owner(),
+            'effective' => $this->effective($target),
+            'admins_see_all' => AdminVisibility::Allow === $this->access->administratorVisibility(),
         ], null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
@@ -143,5 +150,43 @@ final class AccessController extends VaultHttp
         $level = Permission::None === $rule->level() ? 'deny' : $rule->level()->value;
 
         return ['type' => $rule->principalType()->value, 'name' => $name, 'level' => $level, 'form_level' => $level];
+    }
+
+    /**
+     * Every rule from here up to the top, nearest first, and whether it
+     * decides for its principal (the nearest rule of a principal wins, a
+     * group's deny beats its allow on the same level, ADR 0019).
+     *
+     * @return list<array{type: string, name: string, level: string, where: string, here: bool, decides: bool}>
+     */
+    private function effective(Folder|Item $target): array
+    {
+        $levels = [];
+        if ($target instanceof Item) {
+            $levels[] = [$target->metadata()->title, true, $this->paths->itemEntries($target)];
+            $folder = $target->folder();
+        } else {
+            $folder = $target;
+        }
+        for ($depth = 0; null !== $folder && $depth <= Vault::MAX_DEPTH; ++$depth) {
+            $levels[] = [$folder->name(), $folder === $target, $this->paths->folderEntries($folder)];
+            $parent = $folder->parentId();
+            $folder = null === $parent ? null : $this->entityManager->find(Folder::class, $parent);
+        }
+        $decided = [];
+        $rows = [];
+        foreach ($levels as [$where, $here, $entries]) {
+            $decidedHere = [];
+            foreach ($entries as $entry) {
+                $rule = $this->describe($entry);
+                $key = $rule['type'].'/'.$entry->principalId();
+                $decides = !isset($decided[$key]);
+                $decidedHere[$key] = true;
+                $rows[] = $rule + ['where' => $where, 'here' => $here, 'decides' => $decides];
+            }
+            $decided += $decidedHere;
+        }
+
+        return $rows;
     }
 }

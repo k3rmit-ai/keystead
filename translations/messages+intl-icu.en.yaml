@@ -417,9 +417,19 @@ nav:
   generator: Password generator
   account: My account
   settings: Administration
+  shared: Shared with me
   health: Password health
   send: Secure Send
 vault:
+  shared:
+    title: Shared with me
+    intro: Folders and entries that someone shared with you or with one of your groups.
+    none: Nothing has been shared with you yet.
+    folders: Folders
+    items: Entries
+    name: Name
+    via: Shared with
+    you: you
   policy:
     hint: 'Password policy here: at least {length} characters; {classes}; {mode, select, block {passwords that break it are not saved} other {you are warned about passwords that break it}}.'
     generator: The password policy requires the classes that cannot be switched off.
@@ -604,6 +614,23 @@ vault:
     principal: Who
     level: Access
     actions: Actions
+    name_hint: Type at least two letters for suggestions.
+    level_hint:
+      read: See the entries and their secrets.
+      write: Also change and add entries.
+      manage: Also delete, and decide who has access.
+      deny: No access here, whatever is allowed further up.
+    effective: Who has access and why
+    effective_intro: Every rule from here up to the top. For each user or group, the nearest rule counts; rules further up are overridden. Members of a group get its access.
+    effective_none: No rules here or above; only the owner of a personal folder has access.
+    set_on: Set on
+    counts: Effect
+    here: here
+    inherited: '"{folder}" above'
+    decides: counts
+    overridden: overridden by a nearer rule
+    administrators: 'Group: Administrators'
+    admin_visibility: administrator visibility of the organisation
     principal_type: User or group
     name: Name
     add: Add a rule

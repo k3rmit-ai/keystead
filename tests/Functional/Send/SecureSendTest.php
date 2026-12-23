@@ -197,7 +197,7 @@ final class SecureSendTest extends WebTestCase
         self::assertResponseRedirects('/settings/secure-send');
         $this->client->followRedirect();
         self::assertSelectorExists('.site-header a[href="/vault/sends"]');
-        self::assertSame(1, $this->number('SELECT secure_send_enabled FROM tenants WHERE id = ?', [$this->tenant->id()->value]));
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM tenants WHERE id = ? AND secure_send_enabled = TRUE', [$this->tenant->id()->value]));
         self::assertSame(3, $this->number('SELECT secure_send_max_days FROM tenants WHERE id = ?', [$this->tenant->id()->value]));
         self::assertSame(1, $this->number("SELECT COUNT(*) FROM audit_events WHERE action = 'tenant.secure_send_changed' AND tenant_id = ?", [$this->tenant->id()->value]));
     }

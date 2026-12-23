@@ -17,8 +17,8 @@ organisation, so the server should not be able to read it at all.
 ## Decision
 
 - **Encrypted in the browser** with WebCrypto only: a random 256-bit link
-  key and a random 128-bit salt; with a password, PBKDF2-SHA-256 (600 000
-  iterations) of the password is appended to the key material. HKDF-SHA-256
+  key and a random 128-bit salt; a password, if set, is stretched with
+  PBKDF2 (SHA-256, 600 000 iterations) and appended to the key material. HKDF-SHA-256
   derives the AES-256-GCM key (associated data `keystead-send-v1`) and,
   separately, a 256-bit access value (`assets/src/lib/secure_send.ts`).
 - **The server stores** ciphertext, salt, SHA-256 of the access value,

@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\AuditTrail;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Identity\Security\StepUp;
+use Keystead\Shared\Database\SchemaPrivileges;
 use Keystead\Shared\Settings\PlatformSettings;
 use Keystead\Update\Command\UpdateCommand;
 use Keystead\Update\Install\InstallLayout;
@@ -62,6 +63,7 @@ final class UpdatesController extends PlatformHttp
         private readonly ClockInterface $clock,
         private readonly PlatformSettings $settings,
         private readonly CacheInterface $cache,
+        private readonly SchemaPrivileges $privileges,
         #[Autowire(service: 'limiter.keystead_update_check')]
         private readonly RateLimiterFactoryInterface $checkLimiter,
         #[Autowire('%env(KEYSTEAD_UPDATE_CHANNEL)%')]
@@ -191,6 +193,8 @@ final class UpdatesController extends PlatformHttp
 
         return $this->page('platform/updates.html.twig', [
             'deployment' => $this->deployment,
+            // The web server's account should not change the schema (ASVS V13.2.2).
+            'schema_account' => $this->privileges->canChangeSchema(),
             'layout' => null !== $layout,
             'installed' => $installed?->toString(),
             'channel' => $this->channel()->value,

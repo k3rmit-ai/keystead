@@ -13,6 +13,13 @@
 # the command line, where other users could see it). Create the database
 # and its user first; see docs/ops/database.md.
 #
+# Optional (recommended since 0.9): KEYSTEAD_MIGRATION_DATABASE_URL, an
+# account that may change the schema. It is written to
+# shared/config/migration.env, readable only by the deploy user; migrations,
+# backups and restores use it, while the web server and the worker use
+# KEYSTEAD_DATABASE_URL, which then needs only SELECT, INSERT, UPDATE and
+# DELETE ("Separate accounts" in docs/ops/database.md).
+#
 # Options:
 #   --base DIR              installation directory (default /srv/keystead)
 #   --deploy-user NAME      owner of the code, runs updates (default keystead-deploy)
@@ -140,14 +147,34 @@ elif [[ -z "$DATABASE_URL_VALUE" && -t 0 ]]; then
   echo
 fi
 [[ -n "$DATABASE_URL_VALUE" ]] || die "set KEYSTEAD_DATABASE_URL (see docs/ops/database.md)"
-[[ "$DATABASE_URL_VALUE" != *"'"* && "$DATABASE_URL_VALUE" != *$'\n'* ]] || die "the database URL must not contain quotes or line breaks (URL-encode them)"
 # Doctrine needs the charset in the URL (otherwise it must ask the server).
-if [[ "$DATABASE_URL_VALUE" != *charset=* ]]; then
-  case "$DATABASE_URL_VALUE" in
-    mysql://*|mariadb://*) charset=utf8mb4 ;;
-    *) charset=utf8 ;;
-  esac
-  [[ "$DATABASE_URL_VALUE" == *\?* ]] && DATABASE_URL_VALUE+="&charset=$charset" || DATABASE_URL_VALUE+="?charset=$charset"
+with_charset() {
+  local url="$1" charset
+  [[ "$url" != *"'"* && "$url" != *$'\n'* ]] || die "database URLs must not contain quotes or line breaks (URL-encode them)"
+  if [[ "$url" != *charset=* ]]; then
+    case "$url" in
+      mysql://*|mariadb://*) charset=utf8mb4 ;;
+      *) charset=utf8 ;;
+    esac
+    [[ "$url" == *\?* ]] && url+="&charset=$charset" || url+="?charset=$charset"
+  fi
+  printf '%s' "$url"
+}
+DATABASE_URL_VALUE="$(with_charset "$DATABASE_URL_VALUE")"
+
+# Separate account for migrations, backups and restores (optional).
+MIGRATION_ENV="$BASE/shared/config/migration.env"
+MIGRATION_URL_VALUE="${KEYSTEAD_MIGRATION_DATABASE_URL:-}"
+if [[ -f "$MIGRATION_ENV" ]]; then
+  [[ -z "$MIGRATION_URL_VALUE" ]] || echo "warning: keeping $MIGRATION_ENV, not KEYSTEAD_MIGRATION_DATABASE_URL" >&2
+  MIGRATION_URL_VALUE=""
+elif [[ -z "$MIGRATION_URL_VALUE" && -t 0 ]]; then
+  read -rsp "Migration database URL (an account that may change the schema; empty: use the URL above for everything): " MIGRATION_URL_VALUE
+  echo
+fi
+if [[ -n "$MIGRATION_URL_VALUE" ]]; then
+  MIGRATION_URL_VALUE="$(with_charset "$MIGRATION_URL_VALUE")"
+  [[ "${MIGRATION_URL_VALUE%%://*}" == "${DATABASE_URL_VALUE%%://*}" ]] || die "both database URLs must use the same database type"
 fi
 case "$DATABASE_URL_VALUE" in
   mysql://*|mariadb://*)
@@ -207,6 +234,15 @@ fi
 if ! grep -q '^DATABASE_URL=.' "$ENV_LOCAL"; then
   if [[ -s "$ENV_LOCAL" && -n "$(tail -c1 "$ENV_LOCAL")" ]]; then echo >> "$ENV_LOCAL"; fi
   printf "DATABASE_URL='%s'\n" "$DATABASE_URL_VALUE" >> "$ENV_LOCAL"
+fi
+if [[ -n "$MIGRATION_URL_VALUE" ]]; then
+  info "Writing $MIGRATION_ENV (deploy user only)"
+  (
+    umask 077
+    printf "# Database account for migrations, backups and restores. Deploy user only.\nKEYSTEAD_MIGRATION_DATABASE_URL='%s'\n" "$MIGRATION_URL_VALUE" > "$MIGRATION_ENV"
+  )
+  chown "$DEPLOY_USER" "$MIGRATION_ENV"
+  chmod 0600 "$MIGRATION_ENV"
 fi
 
 # --- 4b. Root key -----------------------------------------------------------

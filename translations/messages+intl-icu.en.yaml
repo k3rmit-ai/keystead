@@ -336,6 +336,8 @@ platform:
     docker_intro: "The container never updates itself. Set the new image tag in compose.yaml on the host, then run:"
     docker_hint: Migrations run with a backup before the application starts; see docs/ops/docker.md.
     no_layout: This server does not run from an installation layout (releases/<version>); updates are not available here.
+    schema_account: The web server connects to the database with an account that may change the schema. Since 0.9 Keystead supports a separate account for migrations and backups, so the web server only reads and changes rows (docs/ops/database.md, "Separate accounts").
+    database_title: Database account
     active_title: Update request
     active:
       pending: "Version {version} is requested by {by}; it starts at {at} UTC at the earliest and expires if it cannot start in time."

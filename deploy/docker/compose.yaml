@@ -9,12 +9,19 @@
 #
 # Using an existing database server instead of the bundled MariaDB: set
 # DATABASE_URL in .env and remove COMPOSE_PROFILES=bundled-db from it.
+# Separate accounts (docs/ops/database.md): DATABASE_URL may then only read
+# and change rows; KEYSTEAD_MIGRATION_DATABASE_URL, used by the migrate
+# service alone, may change the schema.
+
+x-database-url: &database-url ${DATABASE_URL:-mysql://keystead:${KEYSTEAD_DB_PASSWORD:-}@database:3306/keystead?charset=utf8mb4}
 
 x-keystead: &keystead
   image: ghcr.io/k3rmit-ai/keystead:${KEYSTEAD_VERSION:?set KEYSTEAD_VERSION in .env}
   env_file: .env
   environment:
-    DATABASE_URL: ${DATABASE_URL:-mysql://keystead:${KEYSTEAD_DB_PASSWORD:-}@database:3306/keystead?charset=utf8mb4}
+    DATABASE_URL: *database-url
+    # Only the migrate service gets the migration account, also when .env sets it.
+    KEYSTEAD_MIGRATION_DATABASE_URL: ""
   # Root key (docs/ops/keys.md): mounted at /run/secrets/root_key. Owner
   # 10001 (the container user), mode 0400; never inside the data volume.
   secrets:
@@ -37,6 +44,9 @@ services:
   migrate:
     <<: *keystead
     command: ["php", "bin/console", "keystead:release:prepare", "--no-warmup", "--backup-dir=/data/backups", "--no-interaction"]
+    environment:
+      DATABASE_URL: *database-url
+      KEYSTEAD_MIGRATION_DATABASE_URL: ${KEYSTEAD_MIGRATION_DATABASE_URL:-}
     depends_on:
       database:
         condition: service_healthy

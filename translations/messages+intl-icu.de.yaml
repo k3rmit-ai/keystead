@@ -336,6 +336,8 @@ platform:
     docker_intro: "Der Container aktualisiert sich nie selbst. Tragen Sie auf dem Host den neuen Image-Tag in compose.yaml ein und führen Sie dann aus:"
     docker_hint: Migrationen laufen mit Sicherung, bevor die Anwendung startet; siehe docs/ops/docker.md.
     no_layout: Dieser Server läuft nicht aus einem Installationslayout (releases/<version>); Updates sind hier nicht verfügbar.
+    schema_account: Der Webserver verbindet sich mit einem Datenbankkonto, das das Schema ändern darf. Seit 0.9 unterstützt Keystead ein eigenes Konto für Migrationen und Backups, damit der Webserver nur Zeilen lesen und ändern kann (docs/ops/database.md, Abschnitt „Separate accounts“).
+    database_title: Datenbankkonto
     active_title: Update-Auftrag
     active:
       pending: "Version {version} ist von {by} beauftragt; sie startet frühestens {at} UTC und verfällt, wenn sie nicht rechtzeitig starten kann."

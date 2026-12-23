@@ -77,6 +77,8 @@ final class PlatformUpdatesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Keystead 0.3.0 is available.');
         self::assertSelectorTextContains('main', 'maintenance window 02:00–04:00');
         self::assertSelectorTextContains('main', 'There is no upload in the browser.');
+        // The test suite's account may change the schema: the page says so (ASVS V13.2.2).
+        self::assertSelectorTextContains('.schema-account', 'may change the schema');
 
         // The check verifies the signed metadata; the stub has none, so it fails safely.
         $this->client->submit($crawler->selectButton('Check the release')->form());

@@ -43,6 +43,8 @@ use Keystead\Vault\Domain\ItemType;
 use Keystead\Vault\Domain\ItemVersion;
 use Keystead\Vault\Domain\SecretFields;
 use Keystead\Vault\Domain\Text;
+use Keystead\Vault\Policy\PasswordPolicies;
+use Keystead\Vault\Policy\PolicyViolation;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -71,6 +73,8 @@ final readonly class Vault
 
     /** Folder levels below the top, so paths stay cheap to resolve. */
     public const int MAX_DEPTH = 64;
+    /** The secret field the password policy applies to (ADR 0039). */
+    public const string POLICY_FIELD = 'password';
 
     /** Attachments per item (ADR 0032). */
     public const int MAX_ATTACHMENTS = 20;
@@ -88,6 +92,7 @@ final readonly class Vault
         private ActorProvider $actors,
         private ClockInterface $clock,
         private ItemMarks $marks,
+        private PasswordPolicies $policies,
         #[Autowire('%keystead.attachment_max_bytes%')]
         private int $attachmentMaxBytes = 10485760,
         #[Autowire('%keystead.attachment_quota_bytes%')]
@@ -301,12 +306,13 @@ final readonly class Vault
      *
      * @throws NoAccess
      */
-    public function createItem(Folder $folder, ItemType $type, ItemMetadata $metadata, SecretFields $secrets, TenantUser $author): Item
+    public function createItem(Folder $folder, ItemType $type, ItemMetadata $metadata, SecretFields $secrets, TenantUser $author, bool $policyConfirmed = false): Item
     {
         $this->assertSameTenant($folder);
         if (!$this->allows($author, $this->paths->forFolder($folder), Permission::Write)) {
             $this->deniedFolder($folder, $author, 'create_item');
         }
+        $this->policies->check($folder, $secrets->get(self::POLICY_FIELD) ?? '', $policyConfirmed);
 
         $item = $this->entityManager->wrapInTransaction(function () use ($folder, $type, $metadata, $secrets, $author): ?Item {
             // Under the tree lock, so a concurrent ACL change or move cannot
@@ -441,9 +447,9 @@ final readonly class Vault
      * @throws NoAccess
      * @throws RuleViolation when someone saved in the meantime
      */
-    public function saveSecretsIfChanged(Item $item, SecretFields $secrets, TenantUser $author, array $managed, int $expectedVersion): ?ItemVersion
+    public function saveSecretsIfChanged(Item $item, SecretFields $secrets, TenantUser $author, array $managed, int $expectedVersion, bool $policyConfirmed = false): ?ItemVersion
     {
-        return $this->writeSecrets($item, $secrets, $author, $managed, $expectedVersion);
+        return $this->writeSecrets($item, $secrets, $author, $managed, $expectedVersion, null, $policyConfirmed);
     }
 
     /**
@@ -1094,10 +1100,11 @@ final readonly class Vault
      * @throws NoAccess
      * @throws RuleViolation
      */
-    private function writeSecrets(Item $item, SecretFields $secrets, TenantUser $author, ?array $managed, ?int $expectedVersion, ?int $restoredFrom = null): ?ItemVersion
+    private function writeSecrets(Item $item, SecretFields $secrets, TenantUser $author, ?array $managed, ?int $expectedVersion, ?int $restoredFrom = null, bool $policyConfirmed = false): ?ItemVersion
     {
         $this->requirePermission($item, $author, Permission::Write, null === $restoredFrom ? 'save' : 'restore');
-        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $managed, $expectedVersion, $restoredFrom): ItemVersion|string {
+        $violation = null;
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $secrets, $author, $managed, $expectedVersion, $restoredFrom, $policyConfirmed, &$violation): ItemVersion|string {
             // Checked again under the item lock: access taken away while the
             // request was on its way no longer allows the save (ASVS 15.4.2).
             if (!$this->stillAllowed($item, $author, Permission::Write)) {
@@ -1122,6 +1129,19 @@ final readonly class Vault
                 if ($merged === $old) {
                     return 'unchanged';
                 }
+                // Only a new or changed password meets the policy: older
+                // passwords do not block editing the rest (ADR 0039).
+                $password = $merged[self::POLICY_FIELD] ?? '';
+                if ($password !== ($old[self::POLICY_FIELD] ?? '')) {
+                    try {
+                        $this->policies->check($item->folder(), $password, $policyConfirmed);
+                    } catch (PolicyViolation $e) {
+                        // Thrown outside: an exception here would close the entity manager.
+                        $violation = $e;
+
+                        return 'policy';
+                    }
+                }
                 $secrets = new SecretFields($merged);
             }
             $version = $this->writeVersion($item, $dataKey, $secrets, $author);
@@ -1141,6 +1161,7 @@ final readonly class Vault
         return match ($outcome) {
             'denied' => $this->denied($item, $author, 'save'),
             'changed' => throw new RuleViolation(RuleViolation::CHANGED, 'The item was changed in the meantime.'),
+            'policy' => throw $violation ?? new \LogicException('Policy violation without details.'),
             'unchanged' => null,
             default => $outcome,
         };

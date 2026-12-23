@@ -22,6 +22,9 @@
         </div>
     {% endif %}
 
+    {% if policy_breaking > 0 %}
+        <p class="flash flash-warn" role="status">{{ 'import.policy_breaking'|trans({count: policy_breaking}) }}</p>
+    {% endif %}
     {% if plan.hasErrors %}
         <div class="flash flash-error" role="alert">
             <p>{{ 'import.blocked'|trans({count: plan.errors|length}) }}</p>

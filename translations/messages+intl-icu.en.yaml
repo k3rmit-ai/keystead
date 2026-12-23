@@ -377,6 +377,24 @@ nav:
   settings: Administration
   send: Secure Send
 vault:
+  policy:
+    hint: 'Password policy here: at least {length} characters; {classes}; {mode, select, block {passwords that break it are not saved} other {you are warned about passwords that break it}}.'
+    generator: The password policy requires the classes that cannot be switched off.
+    blocked: This password breaks the password policy and cannot be saved.
+    warned: This password breaks the password policy.
+    confirm: Save anyway
+    problem:
+      length: 'Shorter than {length} characters'
+      lower: No lower-case letter
+      upper: No capital letter
+      digit: No digit
+      symbol: No symbol (for example ! or #)
+    class:
+      lower: lower-case letters
+      upper: capital letters
+      digit: digits
+      symbol: symbols
+      none: no character classes required
   breadcrumbs: Folder path
   cancel: Cancel
   nav:
@@ -601,6 +619,28 @@ vault:
     no_version: This version does not exist.
     throttled: Too many secrets shown in a short time. Wait a few minutes and try again.
 settings:
+  password_policies:
+    title: Password policies
+    intro: Rules for the passwords stored in the vault. The generator in the item form follows them; new or changed passwords that break them are refused or need a confirmation. Imports are checked like a warning. Existing passwords are not changed.
+    default: For the whole organisation
+    no_default: No policy yet. Saving the form below sets one.
+    folders: For shared folders
+    folders_intro: A policy for a shared top-level folder applies to it and every folder below, instead of the policy for the whole organisation.
+    no_folders: There are no shared top-level folders.
+    add_for: Shared folder
+    add: Add a policy
+    min_length: Minimum length
+    classes: Required characters
+    max_age: Maximum age (days)
+    max_age_hint: Optional. Older passwords are listed for change in the password health overview.
+    mode: Passwords that break the policy
+    mode_warn: Warn, the user may save anyway
+    mode_block: Refuse
+    remove: Remove policy
+    removed: The policy was removed.
+    error:
+      values: Check the values (length 8 to 128, maximum age 1 to 3650 days).
+      folder: Policies can only be set for shared top-level folders.
   secure_send:
     title: Secure Send
     intro: Users send a text (for example a password) to someone without a Keystead account through a link. The text is encrypted in the sender's browser; the server cannot read it. Each link works for a limited time and number of views.
@@ -863,6 +903,7 @@ settings:
       code_invalid: The code is not valid. Enter the current code from your authenticator app.
       code_throttled: Too many attempts. Please wait a minute.
 import:
+  policy_breaking: '{count, plural, one {One password does not meet the password policy; it is imported anyway.} other {# passwords do not meet the password policy; they are imported anyway.}}'
   title: Import
   button: Import
   back: "Back to {folder}"

@@ -4,6 +4,14 @@
 {% set heading = item ? 'vault.item.edit_title'|trans({title: item.metadata.title}) : 'vault.item.new_typed'|trans({type: ('vault.type.' ~ form.type.value)|trans}) %}
 {% block title %}{{ heading }} – {{ 'app.name'|trans }}{% endblock %}
 
+{% macro classes(policy) %}{% apply spaceless %}
+    {%- set names = [] -%}
+    {%- for class in ['lower', 'upper', 'digit', 'symbol'] -%}
+        {%- if attribute(policy, class) -%}{%- set names = names|merge([('vault.policy.class.' ~ class)|trans]) -%}{%- endif -%}
+    {%- endfor -%}
+    {{- names is empty ? 'vault.policy.class.none'|trans : names|join(', ') -}}
+{% endapply %}{% endmacro %}
+
 {% macro error(form, field) %}
     {% if form.errors[field] is defined %}<p class="field-error" id="{{ field }}-error">{{ form.errors[field]|trans }}</p>{% endif %}
 {% endmacro %}
@@ -46,7 +54,19 @@
                         {% if name == 'password' %}<button type="button" class="secondary" data-action="generator#generate visibility#reveal">{{ 'vault.generator.generate'|trans }}</button>{% endif %}
                     </div>
                     {{ _self.error(form, name) }}
-                    {% if name == 'password' %}{% include 'vault/_generator_options.html.twig' with {prefix: 'password'} %}{% endif %}
+                    {% if name == 'password' %}
+                        {% if violation %}
+                            <div class="field-error policy-violation" id="password-policy-error" role="alert">
+                                <p>{{ (violation.blocks ? 'vault.policy.blocked' : 'vault.policy.warned')|trans }}</p>
+                                <ul>{% for problem in violation.problems %}<li>{{ ('vault.policy.problem.' ~ problem)|trans({length: violation.rules.minLength}) }}</li>{% endfor %}</ul>
+                                {% if not violation.blocks %}
+                                    <p class="checkbox"><input id="policy_confirmed" name="policy_confirmed" type="checkbox" value="1"> <label for="policy_confirmed">{{ 'vault.policy.confirm'|trans }}</label></p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        {% if policy %}<p class="hint" id="password-policy-hint">{{ 'vault.policy.hint'|trans({length: policy.minLength, classes: _self.classes(policy), mode: policy.mode.value}) }}</p>{% endif %}
+                        {% include 'vault/_generator_options.html.twig' with {prefix: 'password', policy: policy} %}
+                    {% endif %}
                 </div>
             {% elseif field.kind.multiline %}
                 <p>

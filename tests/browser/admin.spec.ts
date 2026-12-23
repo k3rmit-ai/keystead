@@ -41,6 +41,33 @@ test.describe('tenant administration', () => {
     await person.close();
   });
 
+  test('password policy for the organisation, followed by the item form', async ({ page }, testInfo) => {
+    await page.goto('/settings/password-policies');
+    await checkAccessibility(page, testInfo, 'password policies');
+    const form = page.locator('form.policy-form').first();
+    await form.locator('input[name="min_length"]').fill('16');
+    await form.locator('input[name="mode"][value="warn"]').check();
+    await confirmIfAsked(page, 'admin', 'form.policy-form >> nth=0 >> input[name="code"]');
+    await form.locator('button[value="save"]').click();
+    await expect(page.locator('.flash-success')).toBeVisible();
+
+    await page.goto('/vault');
+    await page.locator('a[href$="/items/new/login"]').first().click();
+    await expect(page.locator('#password-policy-hint')).toContainText('16');
+    await expect(page.locator('#password-length')).toHaveAttribute('min', '16');
+    await page.locator('#title').fill('Policy check');
+    await page.locator('#password').fill('short');
+    await page.locator('form.item-form button[type="submit"]').last().click();
+    await expect(page.locator('.policy-violation')).toBeVisible();
+    await checkAccessibility(page, testInfo, 'password policy violation');
+
+    // Leave no policy behind for the other tests.
+    await page.goto('/settings/password-policies');
+    await confirmIfAsked(page, 'admin', 'form.policy-form >> nth=0 >> input[name="code"]');
+    await page.locator('form.policy-form').first().locator('button[value="remove"]').click();
+    await expect(page.locator('.flash-success')).toBeVisible();
+  });
+
   test('audit log with filter', async ({ page }, testInfo) => {
     await page.goto('/settings/audit?action=account.');
     await expect(page.locator('table.audit')).toContainText('account.created');

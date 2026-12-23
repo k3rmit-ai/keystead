@@ -45,6 +45,8 @@ stated.
 | Tags | ≤ 20 tags, each 1–50 | single line; duplicates (case-insensitive) merged | `src/Vault/Domain/ItemMetadata.php` |
 | Secret fields | ≤ 50 per item; each value ≤ 65 536 bytes | names `^[a-z][a-z0-9_]{0,63}$`; values valid UTF-8, line breaks allowed (CRLF normalised to LF). The web form offers `password` and `notes` (logins) or `notes` (notes); imports may add `totp`, `url`, `username` and custom fields | `src/Vault/Domain/SecretFields.php`, `src/Vault/Http/ItemForm.php` |
 | Notes | as a secret field: ≤ 65 536 bytes | encrypted like every secret | as above |
+| Item password under a password policy | the policy's minimum length 8–128 characters and required classes (Unicode `Ll`, `Lu`, `Nd`, symbols); maximum age 1–3650 days | new or changed passwords only; warn mode needs a confirmation, block mode refuses; imports only reported (ADR 0039) | `src/Vault/Policy/PasswordPolicies.php`, `src/Vault/Domain/PolicyRules.php` |
+| Secure Send | text ≤ 64 KiB (ciphertext ≤ 87 436 characters), label ≤ 100, 1–10 views, 1 hour to 7 days (tenant maximum), ≤ 50 open sends per sender | salt, access value and ciphertext base64url of fixed or bounded length | `src/Send/SecureSends.php` (ADR 0038) |
 | Search terms | 2–100 characters, at most 5 words | longer input cut, words lower-cased, duplicates removed | `src/Vault/Search/VaultSearch.php` |
 | User list filter (administration) | cut to 100 characters | — | `src/Admin/Http/UserAdministrationController.php` |
 
@@ -101,6 +103,8 @@ count).
 | `keystead_import` | tenant + user | 10 per 15 minutes | sliding window | import uploads (previews) (`src/Import/Http/ImportController.php`) |
 | `keystead_directory_admin` | tenant + administrator | 20 per minute | sliding window | directory tests, group searches, previews, test sign-ins (`src/Admin/Http/DirectorySettingsController.php`) |
 | `keystead_audit_export` | administrator | 5 per hour | sliding window | CSV export of the audit log (`src/Admin/Http/TenantAuditController.php`) |
+| `keystead_send_create` | user | 30 per hour | sliding window | creating Secure Sends (`src/Send/Http/SendController.php`) |
+| `keystead_send_open` | address | 20 per 15 minutes | sliding window | opening Secure Sends, also with a wrong password or without the key (`src/Send/Http/PublicSendController.php`) |
 | `keystead_audit_verify` | tenant, or the platform | 3 per 10 minutes | sliding window | chain check from the tenant or platform administration |
 | `keystead_update_check` | platform administrator | 5 per 10 minutes | sliding window | release check from the platform administration (`src/Admin/Http/Platform/UpdatesController.php`) |
 

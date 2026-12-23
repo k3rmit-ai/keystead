@@ -377,6 +377,24 @@ nav:
   settings: Verwaltung
   send: Secure Send
 vault:
+  policy:
+    hint: 'Passwortrichtlinie hier: mindestens {length} Zeichen; {classes}; {mode, select, block {Passwörter, die dagegen verstoßen, werden nicht gespeichert} other {bei Passwörtern, die dagegen verstoßen, erhalten Sie eine Warnung}}.'
+    generator: Die Passwortrichtlinie verlangt die Zeichenarten, die sich nicht abwählen lassen.
+    blocked: Dieses Passwort verstößt gegen die Passwortrichtlinie und kann nicht gespeichert werden.
+    warned: Dieses Passwort verstößt gegen die Passwortrichtlinie.
+    confirm: Trotzdem speichern
+    problem:
+      length: 'Kürzer als {length} Zeichen'
+      lower: Kein Kleinbuchstabe
+      upper: Kein Großbuchstabe
+      digit: Keine Ziffer
+      symbol: Kein Sonderzeichen (zum Beispiel ! oder #)
+    class:
+      lower: Kleinbuchstaben
+      upper: Großbuchstaben
+      digit: Ziffern
+      symbol: Sonderzeichen
+      none: keine Zeichenarten vorgeschrieben
   breadcrumbs: Ordnerpfad
   cancel: Abbrechen
   nav:
@@ -601,6 +619,28 @@ vault:
     no_version: Diese Version gibt es nicht.
     throttled: Zu viele geheime Felder in kurzer Zeit angezeigt. Warten Sie einige Minuten und versuchen Sie es erneut.
 settings:
+  password_policies:
+    title: Passwortrichtlinien
+    intro: Regeln für die im Tresor gespeicherten Passwörter. Der Generator im Eintragsformular hält sie ein; neue oder geänderte Passwörter, die dagegen verstoßen, werden abgelehnt oder brauchen eine Bestätigung. Importe werden wie bei einer Warnung geprüft. Bestehende Passwörter werden nicht verändert.
+    default: Für die ganze Organisation
+    no_default: Noch keine Richtlinie. Mit dem Formular unten legen Sie eine fest.
+    folders: Für gemeinsame Ordner
+    folders_intro: Eine Richtlinie für einen gemeinsamen Ordner der obersten Ebene gilt für ihn und alle Ordner darunter, anstelle der Richtlinie für die ganze Organisation.
+    no_folders: Es gibt keine gemeinsamen Ordner auf oberster Ebene.
+    add_for: Gemeinsamer Ordner
+    add: Richtlinie hinzufügen
+    min_length: Mindestlänge
+    classes: Vorgeschriebene Zeichen
+    max_age: Höchstalter (Tage)
+    max_age_hint: Optional. Ältere Passwörter werden in der Übersicht zur Passwort-Gesundheit zum Ändern aufgeführt.
+    mode: Passwörter, die dagegen verstoßen
+    mode_warn: Warnen, speichern nach Bestätigung möglich
+    mode_block: Ablehnen
+    remove: Richtlinie entfernen
+    removed: Die Richtlinie wurde entfernt.
+    error:
+      values: Prüfen Sie die Werte (Länge 8 bis 128, Höchstalter 1 bis 3650 Tage).
+      folder: Richtlinien gibt es nur für gemeinsame Ordner der obersten Ebene.
   secure_send:
     title: Secure Send
     intro: Benutzer schicken einen Text (zum Beispiel ein Passwort) über einen Link an Personen ohne Keystead-Konto. Der Text wird im Browser des Absenders verschlüsselt; der Server kann ihn nicht lesen. Jeder Link gilt nur begrenzt lange und für begrenzt viele Abrufe.
@@ -863,6 +903,7 @@ settings:
       code_invalid: Der Code ist ungültig. Geben Sie den aktuellen Code aus Ihrer Authenticator-App ein.
       code_throttled: Zu viele Versuche. Bitte eine Minute warten.
 import:
+  policy_breaking: '{count, plural, one {Ein Passwort erfüllt die Passwortrichtlinie nicht; es wird trotzdem importiert.} other {# Passwörter erfüllen die Passwortrichtlinie nicht; sie werden trotzdem importiert.}}'
   title: Import
   button: Importieren
   back: "Zurück zu {folder}"

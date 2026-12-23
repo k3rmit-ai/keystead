@@ -17,6 +17,7 @@ use Keystead\Vault\Browse\VaultBrowser;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Http\VaultHttp;
 use Keystead\Vault\NoAccess;
+use Keystead\Vault\Policy\PasswordPolicies;
 use Keystead\Vault\RuleViolation;
 use Keystead\Vault\Vault;
 use Psr\Log\LoggerInterface;
@@ -59,6 +60,7 @@ final class ImportController extends VaultHttp
         private readonly RateLimiterFactoryInterface $importLimiter,
         private readonly LockFactory $locks,
         private readonly LoggerInterface $logger,
+        private readonly PasswordPolicies $policies,
     ) {
         parent::__construct($entityManager, $browser);
     }
@@ -115,6 +117,14 @@ final class ImportController extends VaultHttp
             $keepFolders = '1' === self::field($request, 'keep_folders', 1) && $this->mayManage($folder, $user);
             $plan = $this->planner->plan($parsed, $keepFolders);
             $ticket = $plan->hasErrors() ? null : $this->staging->stage(new StagedImport($format, $keepFolders, $parsed), $user, $folder);
+            // Imports are never refused for the policy (ADR 0039), only reported.
+            $rules = $this->policies->effective($folder);
+            $breaking = 0;
+            foreach (null === $rules ? [] : $parsed->entries as $entry) {
+                if (null !== $rules && '' !== $entry->password() && [] !== $rules->problems($entry->password())) {
+                    ++$breaking;
+                }
+            }
 
             return $this->page('vault/import_preview.html.twig', [
                 'folder' => $folder,
@@ -124,6 +134,7 @@ final class ImportController extends VaultHttp
                 'rows' => \array_slice($plan->entries, 0, self::PREVIEW_ROWS),
                 'ticket' => $ticket,
                 'lifetime_minutes' => intdiv(Staging::LIFETIME, 60),
+                'policy_breaking' => $breaking,
             ], $plan->hasErrors() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
         } finally {
             // Normally gone already; PHP would delete it at the end of the request anyway.

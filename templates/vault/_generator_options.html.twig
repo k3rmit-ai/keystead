@@ -1,16 +1,17 @@
 <details class="generator-options">
     <summary>{{ 'vault.generator.options'|trans }}</summary>
     <p>
-        <label for="{{ prefix }}-length">{{ 'vault.generator.length'|trans }}: <output data-generator-target="lengthLabel" for="{{ prefix }}-length">20</output></label>
-        <input id="{{ prefix }}-length" type="range" min="8" max="128" value="20" data-generator-target="length" data-action="generator#update">
+        <label for="{{ prefix }}-length">{{ 'vault.generator.length'|trans }}: {% set min_length = policy.minLength|default(8) %}<output data-generator-target="lengthLabel" for="{{ prefix }}-length">{{ max(20, min_length) }}</output></label>
+        <input id="{{ prefix }}-length" type="range" min="{{ min_length }}" max="128" value="{{ max(20, min_length) }}" data-generator-target="length" data-action="generator#update">
     </p>
     <fieldset>
         <legend>{{ 'vault.generator.characters'|trans }}</legend>
-        <label><input type="checkbox" checked data-generator-target="lower" data-action="generator#update"> a–z</label>
-        <label><input type="checkbox" checked data-generator-target="upper" data-action="generator#update"> A–Z</label>
-        <label><input type="checkbox" checked data-generator-target="digits" data-action="generator#update"> 0–9</label>
-        <label><input type="checkbox" checked data-generator-target="symbols" data-action="generator#update"> !#%…</label>
+        <label><input type="checkbox" checked data-generator-target="lower" data-action="generator#update"{% if policy.lower|default(false) %} disabled aria-describedby="{{ prefix }}-policy-note"{% endif %}> a–z</label>
+        <label><input type="checkbox" checked data-generator-target="upper" data-action="generator#update"{% if policy.upper|default(false) %} disabled aria-describedby="{{ prefix }}-policy-note"{% endif %}> A–Z</label>
+        <label><input type="checkbox" checked data-generator-target="digits" data-action="generator#update"{% if policy.digit|default(false) %} disabled aria-describedby="{{ prefix }}-policy-note"{% endif %}> 0–9</label>
+        <label><input type="checkbox" checked data-generator-target="symbols" data-action="generator#update"{% if policy.symbol|default(false) %} disabled aria-describedby="{{ prefix }}-policy-note"{% endif %}> !#%…</label>
         <label><input type="checkbox" data-generator-target="ambiguous" data-action="generator#update"> {{ 'vault.generator.avoid_ambiguous'|trans }}</label>
+        {% if policy|default(null) %}<span class="hint" id="{{ prefix }}-policy-note">{{ 'vault.policy.generator'|trans }}</span>{% endif %}
     </fieldset>
     <p class="muted" data-generator-target="strength" data-bits-label="{{ 'vault.generator.bits'|trans({bits: '%bits%'}) }}"></p>
 </details>

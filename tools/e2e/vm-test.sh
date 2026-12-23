@@ -229,6 +229,8 @@ if [[ "$variant" == base ]]; then
 fi
 pass "install.sh installed $version and migrated the database"
 if $split_accounts; then
+  # From here on only migration.env carries the second account, as on a real server.
+  unset KEYSTEAD_MIGRATION_DATABASE_URL
   migration_env="$base/shared/config/migration.env"
   [[ "$(stat -c '%U %a' "$migration_env")" == "keystead-deploy 600" ]] || fail "migration.env is not private to the deploy user"
   ! runuser -u keystead-web -- cat "$migration_env" >/dev/null 2>&1 || fail "the web user can read migration.env"

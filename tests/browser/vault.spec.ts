@@ -36,6 +36,25 @@ test.describe('as tenant administrator', () => {
     await checkAccessibility(page, testInfo, 'search');
   });
 
+  test('command palette with the keyboard', async ({ page }, testInfo) => {
+    await page.goto('/vault');
+    await page.keyboard.press('Control+k');
+    const input = page.locator('#palette-input');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    await checkAccessibility(page, testInfo, 'command palette');
+    await input.fill(language(testInfo) === 'de' ? 'Generator' : 'generator');
+    await expect(page.locator('#palette-list [role="option"]').first()).toBeVisible();
+    await input.press('ArrowDown');
+    await expect(input).toHaveAttribute('aria-activedescendant', 'palette-option-0');
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/vault\/generator$/);
+
+    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog.palette-dialog')).not.toBeVisible();
+  });
+
   test('password health overview', async ({ page }, testInfo) => {
     await page.goto('/vault/health');
     await expect(page.locator('.health-tiles .tile')).toHaveCount(5);

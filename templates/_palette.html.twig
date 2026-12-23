@@ -1,0 +1,48 @@
+{# Command palette (Ctrl+K / Cmd+K): items, folders and actions; WAI-ARIA combobox in a modal dialog. #}
+{% set actions = [
+    {label: 'nav.vault'|trans, url: path('vault')},
+    {label: 'palette.new_login'|trans, url: path('vault_start', {action: 'login'})},
+    {label: 'palette.new_note'|trans, url: path('vault_start', {action: 'note'})},
+    {label: 'import.button'|trans, url: path('vault_start', {action: 'import'})},
+    {label: 'nav.generator'|trans, url: path('vault_generator')},
+    {label: 'nav.health'|trans, url: path('vault_health')},
+    {label: 'second_factor.title'|trans, url: path('account_second_factor')},
+    {label: 'password.title'|trans, url: path('account_password')},
+    {label: 'passkeys.title'|trans, url: path('account_passkeys')},
+    {label: 'sessions.title'|trans, url: path('account_sessions')},
+] %}
+{% if secure_send_enabled() %}
+    {% set actions = actions|merge([{label: 'send.title'|trans, url: path('send_index')}, {label: 'send.new'|trans, url: path('send_new')}]) %}
+{% endif %}
+{% if is_granted('ROLE_TENANT_ADMIN') %}
+    {% set actions = actions|merge([
+        {label: 'nav.settings'|trans, url: path('settings')},
+        {label: 'settings.users.title'|trans, url: path('settings_users')},
+        {label: 'settings.sign_in.title'|trans, url: path('settings_sign_in')},
+        {label: 'settings.password_policies.title'|trans, url: path('settings_password_policies')},
+        {label: 'palette.health_admin'|trans, url: path('settings_health')},
+        {label: 'settings.audit.title'|trans, url: path('settings_audit')},
+    ]) %}
+{% endif %}
+<div class="palette" data-controller="palette" data-action="keydown@window->palette#shortcut"
+     data-palette-url-value="{{ path('vault_palette') }}"
+     data-palette-actions-value="{{ actions|json_encode }}"
+     data-palette-group-actions-value="{{ 'palette.actions'|trans }}"
+     data-palette-group-items-value="{{ 'palette.items'|trans }}"
+     data-palette-group-folders-value="{{ 'palette.folders'|trans }}"
+     data-palette-empty-value="{{ 'palette.empty'|trans }}"
+     data-palette-throttled-value="{{ 'palette.throttled'|trans }}"
+     data-palette-count-value="{{ 'palette.count'|trans }}">
+    <button type="button" class="secondary palette-open" data-action="palette#open" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog">{{ 'palette.button'|trans }} <kbd>Ctrl K</kbd></button>
+    <dialog class="palette-dialog" data-palette-target="dialog" aria-labelledby="palette-title" data-action="close->palette#closed">
+        <h2 id="palette-title" class="visually-hidden">{{ 'palette.title'|trans }}</h2>
+        <label for="palette-input" class="visually-hidden">{{ 'palette.label'|trans }}</label>
+        <input id="palette-input" type="text" role="combobox" autocomplete="off" spellcheck="false" maxlength="100"
+               aria-expanded="false" aria-controls="palette-list" aria-autocomplete="list" aria-describedby="palette-hint"
+               placeholder="{{ 'palette.placeholder'|trans }}"
+               data-palette-target="input" data-action="input->palette#search keydown->palette#navigate">
+        <p id="palette-hint" class="hint">{{ 'palette.hint'|trans }}</p>
+        <div id="palette-list" role="listbox" aria-label="{{ 'palette.results'|trans }}" data-palette-target="list"></div>
+        <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-palette-target="status"></p>
+    </dialog>
+</div>

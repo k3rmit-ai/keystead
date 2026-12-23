@@ -119,6 +119,22 @@ health:
     online_hint: Standardmäßig aus. Nur die ersten 5 Zeichen eines SHA-1-Hashs jedes Passworts verlassen den Server (Have I Been Pwned, k-Anonymität).
     offline: Tresor-Passwörter werden gegen die auf diesem Server eingerichtete lokale Liste geleakter Passwörter geprüft.
     'off': Die Prüfung gegen Datenlecks ist auf diesem Server nicht eingerichtet (KEYSTEAD_BREACHED_PASSWORDS).
+palette:
+  button: Suche und Befehle
+  title: Suche und Befehle
+  label: Einträge, Ordner und Befehle suchen
+  placeholder: Zum Suchen tippen…
+  hint: Pfeiltasten wählen, Eingabe öffnet, Escape schließt.
+  results: Ergebnisse
+  actions: Befehle
+  items: Einträge
+  folders: Ordner
+  empty: Nichts gefunden.
+  throttled: Zu viele Suchen. Warten Sie einen Moment.
+  count: '%count% Ergebnisse'
+  new_login: Neuer Login
+  new_note: Neue Notiz
+  health_admin: Passwort-Gesundheit der Organisation
 passkeys:
   title: Passkeys
   intro: "Melden Sie sich mit einem Passkey an, statt einen Code einzugeben: Ihr Gerät oder Sicherheitsschlüssel bestätigt, dass Sie es sind, etwa per Fingerabdruck. Passkeys funktionieren nur bei diesem Keystead und lassen sich nicht abfischen. Der Code aus Ihrer Authenticator-App funktioniert weiterhin, auch für die Administration."

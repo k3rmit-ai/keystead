@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.6.0-alpha.1...v0.7.0-alpha.1) (2026-12-23)
+
+
+### Features
+
+* **identity:** breached-password check, context words, platform admin password change ([#64](https://github.com/k3rmit-ai/keystead/issues/64)) ([7511d7a](https://github.com/k3rmit-ai/keystead/commit/7511d7a254b2698eee405d548ee033e45c4e85c8))
+* **identity:** passkeys as second factor ([#63](https://github.com/k3rmit-ai/keystead/issues/63)) ([af9b8df](https://github.com/k3rmit-ai/keystead/commit/af9b8df1dd1d649e6c7a26b1e1ff4795aebe2062))
+* **identity:** security notifications by e-mail ([#60](https://github.com/k3rmit-ai/keystead/issues/60)) ([0b3bc75](https://github.com/k3rmit-ai/keystead/commit/0b3bc7500134ad605554885573eb5504cba1dac3))
+* **identity:** sign-in with a passkey alone, per tenant ([#65](https://github.com/k3rmit-ai/keystead/issues/65)) ([550d7be](https://github.com/k3rmit-ai/keystead/commit/550d7bebb94a9745940347370ac288db7a822e2a))
+* **identity:** users see and end their sessions; administrators end a user's sessions ([#62](https://github.com/k3rmit-ai/keystead/issues/62)) ([8c7df01](https://github.com/k3rmit-ai/keystead/commit/8c7df01210865eaecca9fdaa2719c67939f1fe2c))
+* **vault:** first steps for new users and tenant administrators ([#66](https://github.com/k3rmit-ai/keystead/issues/66)) ([8403e66](https://github.com/k3rmit-ai/keystead/commit/8403e66908694adcde7291832a171f42340ab6b0))
+
+
+### Tests
+
+* **e2e:** upgrade from 0.6, upgrade note for 0.7 ([#67](https://github.com/k3rmit-ai/keystead/issues/67)) ([9b81272](https://github.com/k3rmit-ai/keystead/commit/9b81272d30ccd09ab78c6a34660e1a4612b95b1c))
+
 ## [0.6.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.5.0-alpha.1...v0.6.0-alpha.1) (2026-12-22)
 
 

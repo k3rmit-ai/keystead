@@ -3,7 +3,6 @@
 {% block title %}{{ 'passkeys.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
 
 {% block body %}
-    {% include 'account/_nav.html.twig' %}
     <h1>{{ 'passkeys.title'|trans }}</h1>
     {% if error %}<p role="alert" class="flash flash-error">{{ error|trans }}</p>{% endif %}
     <p class="hint">{{ 'passkeys.intro'|trans }}</p>

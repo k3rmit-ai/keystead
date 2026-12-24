@@ -4,7 +4,6 @@
 {% block body_class %}settings{% endblock %}
 
 {% block body %}
-    {% include 'settings/_nav.html.twig' %}
     <h1>{{ 'settings.directory.title'|trans }}</h1>
     {% if error %}
         <p class="flash flash-error" role="alert">{{ error|trans }}{% if detail is defined %} <span class="hint">{{ detail }}</span>{% endif %}</p>

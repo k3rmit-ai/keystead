@@ -3,7 +3,6 @@
 {% block title %}{{ 'health.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
 
 {% block body %}
-    {% include 'settings/_nav.html.twig' %}
     <h1>{{ 'health.title'|trans }}</h1>
     <p class="hint">{{ 'health.admin_intro'|trans }}</p>
     {% if not list_items %}<p class="hint">{{ 'health.counts_only'|trans }}</p>{% endif %}

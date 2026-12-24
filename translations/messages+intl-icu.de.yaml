@@ -414,6 +414,8 @@ audit:
     cli: Kommandozeile
     system: System
 nav:
+  skip: Zum Inhalt springen
+  menu: Menü
   label: Hauptnavigation
   vault: Tresor
   generator: Passwortgenerator

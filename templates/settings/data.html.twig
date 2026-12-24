@@ -3,7 +3,6 @@
 {% block title %}{{ 'settings.data.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
 
 {% block body %}
-    {% include 'settings/_nav.html.twig' %}
     <h1>{{ 'settings.data.title'|trans }}</h1>
     <p class="hint">{{ 'settings.data.intro'|trans }}</p>
     {% if error %}<p role="alert" class="error">{{ error|trans }}</p>{% endif %}

@@ -15,7 +15,6 @@
 {% endmacro %}
 
 {% block body %}
-    {% include 'settings/_nav.html.twig' %}
     <h1>{{ prefix }}\{{ user.username }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
     <dl class="details">

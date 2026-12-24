@@ -1,0 +1,14 @@
+{# Bar above the content: menu button for narrow screens (sidebar controller), search and command palette. #}
+<div class="topbar{{ app.user.platformAdmin ? ' menu-only' : '' }}">
+    <button type="button" class="secondary menu-toggle" hidden
+            aria-controls="sidebar" aria-expanded="false"
+            data-sidebar-target="toggle" data-action="sidebar#toggle">{{ 'nav.menu'|trans }}</button>
+    {% if not app.user.platformAdmin %}
+        <form method="get" action="{{ path('vault_search') }}" role="search" class="header-search">
+            <label for="header-search-q" class="visually-hidden">{{ 'vault.search.label'|trans }}</label>
+            <input id="header-search-q" type="search" name="q" maxlength="100" placeholder="{{ 'vault.search.placeholder'|trans }}" autocomplete="off" spellcheck="false"
+                   {% set header_q = app.request.attributes.get('_route') == 'vault_search' ? (app.request.query.all()['q'] ?? '') : '' %}value="{{ header_q is iterable ? '' : header_q }}">
+        </form>
+        {% include '_palette.html.twig' %}
+    {% endif %}
+</div>

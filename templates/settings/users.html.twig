@@ -4,7 +4,6 @@
 {% block body_class %}settings{% endblock %}
 
 {% block body %}
-    {% include 'settings/_nav.html.twig' %}
     <h1>{{ 'settings.users.title'|trans }}</h1>
     <div class="actions">
         <a class="button" href="{{ path('settings_user_new') }}">{{ 'settings.users.new'|trans }}</a>

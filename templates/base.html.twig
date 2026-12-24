@@ -13,17 +13,23 @@
         {% block importmap %}{{ importmap('app', {'nonce': csp_nonce()}) }}{% endblock %}
         {% block head %}{% endblock %}
     </head>
-    <body class="{% block body_class %}{% endblock %}">
+    <body class="{% block body_class %}{% endblock %}{{ app.user ? ' has-sidebar' : '' }}"{% if app.user %} data-controller="sidebar" data-action="keydown->sidebar#escape"{% endif %}>
+        <a class="skip-link" href="#main">{{ 'nav.skip'|trans }}</a>
         {% if app.user %}
             {% include app.user.platformAdmin ? 'platform/_header.html.twig' : '_header.html.twig' %}
         {% endif %}
-        <main>
-            {% for type, messages in app.flashes(['success', 'error']) %}
-                {% for message in messages %}
-                    <p class="flash flash-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</p>
+        <div class="content">
+            {% if app.user %}
+                {% include '_topbar.html.twig' %}
+            {% endif %}
+            <main id="main" tabindex="-1">
+                {% for type, messages in app.flashes(['success', 'error']) %}
+                    {% for message in messages %}
+                        <p class="flash flash-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</p>
+                    {% endfor %}
                 {% endfor %}
-            {% endfor %}
-            {% block body %}{% endblock %}
-        </main>
+                {% block body %}{% endblock %}
+            </main>
+        </div>
     </body>
 </html>

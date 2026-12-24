@@ -4,7 +4,6 @@
 {% block body_class %}settings{% endblock %}
 
 {% block body %}
-    {% include 'settings/_nav.html.twig' %}
     <h1>{{ 'settings.home.title'|trans }}</h1>
     <p>{{ 'settings.home.intro'|trans({prefix: tenant.prefix.value, name: tenant.name}) }}</p>
 

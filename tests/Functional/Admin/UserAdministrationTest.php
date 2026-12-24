@@ -142,9 +142,11 @@ final class UserAdministrationTest extends WebTestCase
         self::assertFalse($this->reload($user)->isActive());
         self::assertNotSame($before, $this->client->getCookieJar()->get('MOCKSESSID')?->getValue(), 'new session id after the confirmation');
 
-        // Within five minutes no further code is needed.
+        // Within five minutes no further code is needed (deleting always asks for a fresh one).
         $crawler = $this->client->request('GET', '/settings/users/'.$user->id());
-        self::assertCount(0, $crawler->filter('input[name=code]'));
+        $enable = $crawler->filter('input[name=action][value=enable]')->closest('form');
+        self::assertNotNull($enable);
+        self::assertCount(0, $enable->filter('input[name=code]'));
         $this->action($crawler, 'enable');
         self::assertResponseRedirects('/settings/users/'.$user->id());
         self::assertTrue($this->reload($user)->isActive());

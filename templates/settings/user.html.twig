@@ -59,6 +59,14 @@
             {{ _self.action(user, 'disable', 'settings.users.disable', step_up_needed, '', 'danger') }}
         {% else %}
             {{ _self.action(user, 'enable', 'settings.users.enable', step_up_needed) }}
+            {% set delete_input %}
+                <p class="hint">{{ 'settings.users.delete_hint'|trans }}</p>
+                <p>
+                    <label for="confirm-username">{{ 'settings.users.delete_confirm'|trans({name: user.username}) }}</label>
+                    <input id="confirm-username" name="confirm_username" required autocomplete="off" spellcheck="false" maxlength="256">
+                </p>
+            {% endset %}
+            {{ _self.action(user, 'delete', 'settings.users.delete', true, delete_input, 'danger') }}
         {% endif %}
     {% endif %}
     <p><a href="{{ path('settings_users') }}">{{ 'settings.users.back'|trans }}</a></p>

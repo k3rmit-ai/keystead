@@ -6,6 +6,7 @@
     <a href="{{ path('settings_health') }}"{% if route == 'settings_health' %} aria-current="page"{% endif %}>{{ 'health.title'|trans }}</a>
     <a href="{{ path('settings_password_policies') }}"{% if route == 'settings_password_policies' %} aria-current="page"{% endif %}>{{ 'settings.password_policies.title'|trans }}</a>
     <a href="{{ path('settings_secure_send') }}"{% if route == 'settings_secure_send' %} aria-current="page"{% endif %}>{{ 'settings.secure_send.title'|trans }}</a>
+    <a href="{{ path('settings_data') }}"{% if route == 'settings_data' %} aria-current="page"{% endif %}>{{ 'settings.data.title'|trans }}</a>
     <a href="{{ path('settings_directory') }}"{% if route starts with 'settings_directory' %} aria-current="page"{% endif %}>{{ 'settings.directory.title'|trans }}</a>
     <a href="{{ path('settings_audit') }}"{% if route starts with 'settings_audit' %} aria-current="page"{% endif %}>{{ 'settings.audit.title'|trans }}</a>
 </nav>

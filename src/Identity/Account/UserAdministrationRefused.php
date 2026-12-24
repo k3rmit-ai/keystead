@@ -21,6 +21,12 @@ final class UserAdministrationRefused extends \RuntimeException
     /** Directory accounts have no Keystead password. */
     public const string DIRECTORY_ACCOUNT = 'directory_account';
     public const string EXISTS = 'exists';
+    /** Only disabled accounts can be deleted. */
+    public const string ACTIVE = 'active';
+    /** Deleting the account would leave items nobody can read. */
+    public const string ORPHAN = 'orphan';
+    /** The account is the only manager of a top-level folder. */
+    public const string LAST_MANAGER = 'last_manager';
     public const string GONE = 'gone';
 
     public function __construct(public readonly string $reason)

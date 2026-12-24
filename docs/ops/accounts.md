@@ -57,6 +57,16 @@ unlock, reset password or two-step verification, change roles (ADR 0023).
 - Administrators cannot change their own account there, the tenant always
   keeps an active administrator, and a directory tenant keeps an active
   emergency administrator.
+- A **disabled** account can be deleted on its page (**Delete account**,
+  with a fresh code and the user name typed again). Its personal folders and
+  entries, passkeys and Secure Sends are deleted; shared entries stay with
+  their other readers. Keystead refuses when entries would be left that
+  nobody can read, or when the account is the only manager of a shared
+  top-level folder: give someone else access first. The audit log keeps the
+  account's name.
+- Older versions of entries are kept until a tenant administrator sets a
+  rule at **Administration → Data and retention** (`/settings/data`); the
+  worker then deletes older versions every night.
 - Users change their own password at **My account → Change password**
   (`/account/password`); afterwards all their sessions end.
 

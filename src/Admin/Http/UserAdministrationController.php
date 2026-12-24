@@ -38,7 +38,7 @@ use Symfony\Component\Uid\Uuid;
 final class UserAdministrationController extends AbstractController
 {
     private const int LIST_LIMIT = 500;
-    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role', 'email', 'end_sessions'];
+    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role', 'email', 'end_sessions', 'delete'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -147,12 +147,26 @@ final class UserAdministrationController extends AbstractController
         if (!\in_array($action, self::ACTIONS, true)) {
             return $this->detail($request, $account, $user, 'settings.users.error.action');
         }
-        $error = $this->precheck($request, $account, $admin, 'user_'.$user->id());
+        // Deleting needs a fresh code and the user name typed again.
+        $error = $this->precheck($request, $account, $admin, 'user_'.$user->id(), 'delete' === $action);
         if (null !== $error) {
             return $this->detail($request, $account, $user, $error);
         }
+        if ('delete' === $action && self::field($request, 'confirm_username', 256) !== $user->username()) {
+            return $this->detail($request, $account, $user, 'settings.users.error.confirm_username');
+        }
 
         $actor = self::actor($account);
+        if ('delete' === $action) {
+            try {
+                $this->administration->delete($user->id(), $admin, $actor);
+            } catch (UserAdministrationRefused $e) {
+                return $this->detail($request, $account, $this->userOr404($id), 'settings.users.error.'.$e->reason);
+            }
+            $this->addFlash('success', 'settings.users.done.delete');
+
+            return $this->redirectToRoute('settings_users', status: Response::HTTP_SEE_OTHER);
+        }
         try {
             $code = null;
             switch ($action) {
@@ -213,14 +227,14 @@ final class UserAdministrationController extends AbstractController
     /**
      * CSRF first, then the second-factor confirmation.
      */
-    private function precheck(Request $request, AuthenticatedAccount $account, TenantUser $admin, string $csrfId): ?string
+    private function precheck(Request $request, AuthenticatedAccount $account, TenantUser $admin, string $csrfId, bool $fresh = false): ?string
     {
         $token = $request->request->get('_csrf_token');
         if (!$this->isCsrfTokenValid($csrfId, \is_string($token) ? $token : null)) {
             return 'settings.users.error.expired';
         }
         $code = $request->request->get('code');
-        $confirmed = $this->stepUp->confirm($admin, \is_string($code) ? $code : '', self::actor($account), 'user_administration', $request->getSession());
+        $confirmed = $this->stepUp->confirm($admin, \is_string($code) ? $code : '', self::actor($account), 'user_administration', $request->getSession(), $fresh);
 
         return 'ok' === $confirmed ? null : 'settings.sign_in.error.code_'.$confirmed;
     }

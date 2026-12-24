@@ -60,6 +60,14 @@ class Tenant
     #[ORM\Column(options: ['default' => false])]
     private bool $vaultBreachCheck = false;
 
+    /** Item versions kept besides the current one (ASVS V14.2.4); null keeps all. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $versionKeepCount = null;
+
+    /** Days after which older item versions are deleted; null keeps them. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $versionKeepDays = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -158,6 +166,32 @@ class Tenant
     public function changeVaultBreachCheck(bool $enabled): void
     {
         $this->vaultBreachCheck = $enabled;
+    }
+
+    public function versionKeepCount(): ?int
+    {
+        return $this->versionKeepCount;
+    }
+
+    public function versionKeepDays(): ?int
+    {
+        return $this->versionKeepDays;
+    }
+
+    /**
+     * @param int|null $count older versions kept per item (1–1000), null for all
+     * @param int|null $days  older versions kept this many days (30–3650), null for ever
+     */
+    public function changeVersionRetention(?int $count, ?int $days): void
+    {
+        if (null !== $count && ($count < 1 || $count > 1000)) {
+            throw new \InvalidArgumentException('Keep between 1 and 1000 older versions.');
+        }
+        if (null !== $days && ($days < 30 || $days > 3650)) {
+            throw new \InvalidArgumentException('Keep older versions between 30 and 3650 days.');
+        }
+        $this->versionKeepCount = $count;
+        $this->versionKeepDays = $days;
     }
 
     public function createdAt(): \DateTimeImmutable

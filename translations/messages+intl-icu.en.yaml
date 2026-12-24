@@ -713,6 +713,17 @@ settings:
     error:
       values: Check the values (length 8 to 128, maximum age 1 to 3650 days).
       folder: Policies can only be set for shared top-level folders.
+  data:
+    title: Data and retention
+    intro: How long Keystead keeps older data of this tenant. Empty fields keep everything, as before.
+    versions_title: Older versions of entries
+    keep_versions: Older versions kept per entry
+    keep_versions_hint: 1 to 1000; empty keeps all. The current version is always kept.
+    keep_days: Keep older versions for (days)
+    keep_days_hint: 30 to 3650; empty keeps them for ever. Older versions are deleted every night by the worker, and cannot be restored afterwards.
+    error:
+      versions: Enter a number from 1 to 1000, or leave the field empty.
+      days: Enter a number of days from 30 to 3650, or leave the field empty.
   secure_send:
     title: Secure Send
     intro: Users send a text (for example a password) to someone without a Keystead account through a link. The text is encrypted in the sender's browser; the server cannot read it. Each link works for a limited time and number of views.
@@ -778,6 +789,9 @@ settings:
     change_role: Change role
     disable: Disable account
     enable: Enable account
+    delete: Delete account
+    delete_hint: Deletes the account for good, with its personal folders and entries, passkeys and Secure Sends. Shared entries stay with their other readers. The audit log keeps the account's name. This needs a fresh code.
+    delete_confirm: 'Type the user name to confirm: {name}'
     origin:
       local: Local
       directory: Directory
@@ -804,6 +818,7 @@ settings:
       end_sessions: All sessions of the account were ended.
       disable: The account was disabled; its sessions have ended.
       enable: The account was enabled.
+      delete: The account was deleted.
       unlock: The account was unlocked.
       reset_second_factor: Two-step verification was reset; the account's sessions have ended.
       role: The role was changed.
@@ -820,6 +835,10 @@ settings:
       exists: An account with this user name already exists.
       gone: The account no longer exists.
       email: Enter a valid e-mail address or leave the field empty.
+      active: Disable the account first; only disabled accounts can be deleted.
+      orphan: Entries would be left that nobody can read. Give someone else access first.
+      last_manager: The account is the only manager of a shared top-level folder. Give someone else manage access first.
+      confirm_username: The user name you typed does not match.
   directory:
     title: Directory
     none: This tenant has no directory connection.

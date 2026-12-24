@@ -693,23 +693,7 @@ final readonly class Vault
                 return false;
             }
             $id = $item->id();
-            foreach ($this->entityManager->getRepository(ItemVersion::class)->findBy(['item' => $item]) as $version) {
-                foreach ($this->entityManager->getRepository(ItemField::class)->findBy(['version' => $version]) as $field) {
-                    $this->entityManager->remove($field);
-                }
-                $this->entityManager->remove($version);
-            }
-            foreach ($this->entityManager->getRepository(ItemKeyShare::class)->findBy(['item' => $item]) as $share) {
-                $this->entityManager->remove($share);
-            }
-            foreach ($this->paths->itemEntries($item) as $entry) {
-                $this->entityManager->remove($entry);
-            }
-            $this->marks->forgetItem($item);
-            foreach ($this->entityManager->getRepository(ItemAttachment::class)->findBy(['item' => $item]) as $attachment) {
-                $this->removeAttachment($attachment);
-            }
-            $this->entityManager->remove($item);
+            $this->purgeItem($item);
             $this->entityManager->flush();
             $this->trail->recordTenantEvent('item.deleted', $this->actor($actor), [], 'item', $id);
 
@@ -987,7 +971,73 @@ final readonly class Vault
     {
         $this->assertSameTenant($group);
         $this->lockFolderTree();
-        $criteria = ['principalType' => PrincipalType::Group, 'principalId' => $group->id()];
+
+        return $this->forgetPrincipal(PrincipalType::Group, $group->id(), $actor);
+    }
+
+    /**
+     * Removes a user who is being deleted from the vault, inside the
+     * caller's transaction (UserDeleting): the user's personal folders and
+     * their items are deleted, the user's access rules removed and the items
+     * they covered re-sealed for the remaining readers. Nothing is changed,
+     * and the reason is returned, when items would be left that nobody can
+     * read or a top-level folder would be left without a manager.
+     *
+     * @return GroupInUse::*|null the same reasons as for groups
+     */
+    public function forgetUser(TenantUser $user, Actor $actor): ?string
+    {
+        $this->assertSameTenant($user);
+        $this->lockFolderTree();
+        $refusal = $this->forgetPrincipal(PrincipalType::User, $user->id(), $actor);
+        if (null !== $refusal) {
+            return $refusal;
+        }
+        $deleted = 0;
+        foreach ($this->entityManager->getRepository(Folder::class)->findBy(['owner' => $user, 'parentId' => null]) as $root) {
+            $folders = [];
+            $pending = [$root];
+            while ([] !== $pending) {
+                $current = array_shift($pending);
+                $folders[] = $current;
+                foreach ($this->itemsIn($current) as $item) {
+                    $this->purgeItem($item);
+                    ++$deleted;
+                }
+                array_push($pending, ...$this->subfolders($current));
+            }
+            foreach (array_reverse($folders) as $folder) {
+                $this->entityManager->remove($folder);
+            }
+        }
+        // Shares the user still holds (none expected once the rules are gone).
+        $left = [];
+        foreach ($this->entityManager->getRepository(ItemKeyShare::class)->findBy(['principalType' => PrincipalType::User, 'principalId' => $user->id()]) as $share) {
+            $left[$share->item()->id()] = $share->item();
+            $this->entityManager->remove($share);
+        }
+        $this->entityManager->flush();
+        if (!$this->allHaveReaders(array_values($left))) {
+            return GroupInUse::ORPHAN;
+        }
+        if ($deleted > 0) {
+            $this->trail->recordTenantEvent('vault.personal_items_deleted', $actor, ['items' => $deleted], 'user', $user->id());
+        }
+
+        return null;
+    }
+
+    /**
+     * Removes every access rule of a principal and renews the key shares of
+     * the items it could read; refuses (and changes nothing) when items
+     * would be left that nobody can read or a top-level folder without a
+     * manager. Needs the folder tree lock.
+     *
+     * @return GroupInUse::*|null
+     */
+    private function forgetPrincipal(PrincipalType $type, string $principalId, Actor $actor): ?string
+    {
+        $criteria = ['principalType' => $type, 'principalId' => $principalId];
         $folderEntries = $this->entityManager->getRepository(FolderAclEntry::class)->findBy($criteria);
         $itemEntries = $this->entityManager->getRepository(ItemAclEntry::class)->findBy($criteria);
         if ([] === $folderEntries && [] === $itemEntries) {
@@ -1019,20 +1069,45 @@ final readonly class Vault
         if (!$this->allHaveReaders(array_values($items))) {
             // Undo: never leave an item that nobody can decrypt.
             foreach ($folderEntries as $entry) {
-                $this->entityManager->persist(new FolderAclEntry($entry->folder(), PrincipalType::Group, $group->id(), $entry->level(), $entry->updatedAt()));
+                $this->entityManager->persist(new FolderAclEntry($entry->folder(), $type, $principalId, $entry->level(), $entry->updatedAt()));
             }
             foreach ($itemEntries as $entry) {
-                $this->entityManager->persist(new ItemAclEntry($entry->item(), PrincipalType::Group, $group->id(), $entry->level(), $entry->updatedAt()));
+                $this->entityManager->persist(new ItemAclEntry($entry->item(), $type, $principalId, $entry->level(), $entry->updatedAt()));
             }
             $this->entityManager->flush();
 
             return GroupInUse::ORPHAN;
         }
-        // The group is no longer a reader: its shares go, and the remaining
-        // readers get a new data key.
+        // The principal is no longer a reader: its shares go, and the
+        // remaining readers get a new data key.
         $this->resealItems(array_values($items), $actor);
 
         return null;
+    }
+
+    /**
+     * Removes an item with its versions, fields, shares, rules, marks and
+     * attachments; the caller flushes.
+     */
+    private function purgeItem(Item $item): void
+    {
+        foreach ($this->entityManager->getRepository(ItemVersion::class)->findBy(['item' => $item]) as $version) {
+            foreach ($this->entityManager->getRepository(ItemField::class)->findBy(['version' => $version]) as $field) {
+                $this->entityManager->remove($field);
+            }
+            $this->entityManager->remove($version);
+        }
+        foreach ($this->entityManager->getRepository(ItemKeyShare::class)->findBy(['item' => $item]) as $share) {
+            $this->entityManager->remove($share);
+        }
+        foreach ($this->paths->itemEntries($item) as $entry) {
+            $this->entityManager->remove($entry);
+        }
+        $this->marks->forgetItem($item);
+        foreach ($this->entityManager->getRepository(ItemAttachment::class)->findBy(['item' => $item]) as $attachment) {
+            $this->removeAttachment($attachment);
+        }
+        $this->entityManager->remove($item);
     }
 
     /**

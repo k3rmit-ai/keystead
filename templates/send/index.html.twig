@@ -12,34 +12,36 @@
         <p class="muted">{{ 'send.disabled'|trans }}</p>
     {% endif %}
     {% if sends is not empty %}
-        <table class="sends">
-            <caption class="visually-hidden">{{ 'send.open_sends'|trans }}</caption>
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'send.label'|trans }}</th>
-                    <th scope="col">{{ 'send.created'|trans }}</th>
-                    <th scope="col">{{ 'send.expires'|trans }}</th>
-                    <th scope="col">{{ 'send.views_left'|trans }}</th>
-                    <th scope="col"><span class="visually-hidden">{{ 'send.actions'|trans }}</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for send in sends %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+            <table class="sends">
+                <caption class="visually-hidden">{{ 'send.open_sends'|trans }}</caption>
+                <thead>
                     <tr>
-                        <td>{{ send.label ?: '–' }}{% if send.passwordProtected %} <span class="badge">{{ 'send.with_password'|trans }}</span>{% endif %}</td>
-                        <td>{{ send.createdAt|date('Y-m-d H:i') }}</td>
-                        <td>{{ send.expiresAt|date('Y-m-d H:i') }}</td>
-                        <td>{{ send.viewsLeft }} / {{ send.maxViews }}</td>
-                        <td>
-                            <form method="post" action="{{ path('send_revoke', {id: send.id}) }}">
-                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('send_revoke') }}">
-                                <button type="submit" class="secondary" aria-label="{{ 'send.revoke_named'|trans({name: send.label ?: send.createdAt|date('Y-m-d H:i')}) }}">{{ 'send.revoke'|trans }}</button>
-                            </form>
-                        </td>
+                        <th scope="col">{{ 'send.label'|trans }}</th>
+                        <th scope="col">{{ 'send.created'|trans }}</th>
+                        <th scope="col">{{ 'send.expires'|trans }}</th>
+                        <th scope="col">{{ 'send.views_left'|trans }}</th>
+                        <th scope="col"><span class="visually-hidden">{{ 'send.actions'|trans }}</span></th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for send in sends %}
+                        <tr>
+                            <td>{{ send.label ?: '–' }}{% if send.passwordProtected %} <span class="badge">{{ 'send.with_password'|trans }}</span>{% endif %}</td>
+                            <td>{{ send.createdAt|date('Y-m-d H:i') }}</td>
+                            <td>{{ send.expiresAt|date('Y-m-d H:i') }}</td>
+                            <td>{{ send.viewsLeft }} / {{ send.maxViews }}</td>
+                            <td>
+                                <form method="post" action="{{ path('send_revoke', {id: send.id}) }}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('send_revoke') }}">
+                                    <button type="submit" class="secondary" aria-label="{{ 'send.revoke_named'|trans({name: send.label ?: send.createdAt|date('Y-m-d H:i')}) }}">{{ 'send.revoke'|trans }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% elseif enabled %}
         <p class="muted">{{ 'send.none'|trans }}</p>
     {% endif %}

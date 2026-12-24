@@ -38,7 +38,7 @@
         <p class="flash flash-warn" role="status">{{ 'import.warnings'|trans({count: plan.warningCount}) }}</p>
     {% endif %}
 
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
         <table class="import-preview">
             <caption>{{ 'import.table.caption'|trans({shown: rows|length, total: plan.entries|length}) }}</caption>
             <thead>

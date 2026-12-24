@@ -20,30 +20,32 @@
     {% elseif result is not null %}
         <p role="status">{{ 'vault.search.count'|trans({count: result.hits|length}) }}{% if result.truncated %} {{ 'vault.search.truncated'|trans({limit: limit}) }}{% endif %}</p>
         {% if result.hits is not empty %}
-            <table class="items">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'vault.item.title'|trans }}</th>
-                        <th scope="col">{{ 'vault.item.username'|trans }}</th>
-                        <th scope="col">{{ 'vault.search.folder'|trans }}</th>
-                        <th scope="col">{{ 'vault.item.tags'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for hit in result.hits %}
-                        {% set item = hit.item %}
+            <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+                <table class="items">
+                    <thead>
                         <tr>
-                            <td>
-                                <a href="{{ path('vault_item', {id: item.id}) }}">{{ item.metadata.title }}</a>
-                                <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span>
-                            </td>
-                            <td>{{ item.metadata.username }}</td>
-                            <td>{{ ui.folder_name(item.folder) }}</td>
-                            <td>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
+                            <th scope="col">{{ 'vault.item.title'|trans }}</th>
+                            <th scope="col">{{ 'vault.item.username'|trans }}</th>
+                            <th scope="col">{{ 'vault.search.folder'|trans }}</th>
+                            <th scope="col">{{ 'vault.item.tags'|trans }}</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for hit in result.hits %}
+                            {% set item = hit.item %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('vault_item', {id: item.id}) }}">{{ item.metadata.title }}</a>
+                                    <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span>
+                                </td>
+                                <td>{{ item.metadata.username }}</td>
+                                <td>{{ ui.folder_name(item.folder) }}</td>
+                                <td>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% endif %}
     {% endif %}
 {% endblock %}

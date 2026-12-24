@@ -32,7 +32,7 @@
 {% if page.entries is empty %}
     <p>{{ 'audit.none'|trans }}</p>
 {% else %}
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
         <table class="audit">
             <caption class="visually-hidden">{{ 'audit.caption'|trans }}</caption>
             <thead>

@@ -28,28 +28,30 @@
     {% if administrators is empty %}
         <p>{{ 'platform.tenants.no_administrators'|trans }}</p>
     {% else %}
-        <table class="users">
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'settings.users.username'|trans }}</th>
-                    <th scope="col">{{ 'settings.users.display_name'|trans }}</th>
-                    <th scope="col">{{ 'settings.users.state'|trans }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for admin in administrators %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+            <table class="users">
+                <thead>
                     <tr>
-                        <td>{{ tenant.prefix.value }}\{{ admin.username }}</td>
-                        <td>{{ admin.display_name }}</td>
-                        <td>
-                            {% if not admin.active %}<span class="badge badge-warn">{{ 'platform.tenants.admin_state.disabled'|trans }}</span>{% endif %}
-                            {% if admin.activation_pending %}<span class="badge">{{ 'platform.tenants.admin_state.activation'|trans }}</span>{% elseif not admin.second_factor %}<span class="badge badge-warn">{{ 'platform.tenants.admin_state.no_second_factor'|trans }}</span>{% endif %}
-                            {% if admin.emergency %}<span class="badge">{{ 'platform.tenants.admin_state.emergency'|trans }}</span>{% endif %}
-                        </td>
+                        <th scope="col">{{ 'settings.users.username'|trans }}</th>
+                        <th scope="col">{{ 'settings.users.display_name'|trans }}</th>
+                        <th scope="col">{{ 'settings.users.state'|trans }}</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for admin in administrators %}
+                        <tr>
+                            <td>{{ tenant.prefix.value }}\{{ admin.username }}</td>
+                            <td>{{ admin.display_name }}</td>
+                            <td>
+                                {% if not admin.active %}<span class="badge badge-warn">{{ 'platform.tenants.admin_state.disabled'|trans }}</span>{% endif %}
+                                {% if admin.activation_pending %}<span class="badge">{{ 'platform.tenants.admin_state.activation'|trans }}</span>{% elseif not admin.second_factor %}<span class="badge badge-warn">{{ 'platform.tenants.admin_state.no_second_factor'|trans }}</span>{% endif %}
+                                {% if admin.emergency %}<span class="badge">{{ 'platform.tenants.admin_state.emergency'|trans }}</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 
     {% if may_add_admin %}

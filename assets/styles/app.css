@@ -51,7 +51,7 @@ body {
 main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
 body.vault main { max-width: 72rem; }
 body.platform main { max-width: 72rem; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; margin-top: 1rem; }
 .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
 .tile h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
 .tile ul { margin: 0; padding-left: 1.1rem; }
@@ -97,12 +97,19 @@ input, select, textarea {
 }
 input:not([type="checkbox"], [type="range"]), textarea { width: 100%; }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--danger); }
+/* Long words (commands, host names) break instead of widening the page (WCAG 1.4.10, 1.4.12). */
+main { overflow-wrap: break-word; }
+select { max-width: 100%; }
+/* A table that scrolls sideways can be focused and scrolled with the keyboard (WCAG 2.1.1). */
+.table-scroll:focus-visible { outline: 2px solid transparent; box-shadow: var(--focus); }
 :focus-visible { outline: 2px solid transparent; box-shadow: var(--focus); }
+/* Date and other inputs whose focus goes to inner fields do not match :focus-visible (WCAG 2.4.7). */
+input:focus, select:focus, textarea:focus { outline: 2px solid transparent; box-shadow: var(--focus); }
 button, .button {
     display: inline-block; font: inherit; font-weight: 500; line-height: 1.2;
     padding: 0.5rem 0.9rem; border-radius: var(--radius);
     border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
-    text-decoration: none; cursor: pointer; white-space: nowrap;
+    text-decoration: none; cursor: pointer; overflow-wrap: anywhere; max-width: 100%;
 }
 button.secondary, .button.secondary { background: transparent; color: var(--accent); }
 button.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
@@ -112,7 +119,7 @@ fieldset label { display: inline-flex; gap: 0.3rem; align-items: center; margin-
 .field-error { color: var(--danger); margin: 0.25rem 0 0; }
 .item-form, .access-form { max-width: 40rem; }
 .field { margin: 1rem 0; }
-.inline-form { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
 .inline-form input { flex: 1; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .actions form { margin: 0; }
@@ -216,7 +223,7 @@ details.menu li a { display: block; padding: 0.4rem 0.75rem; }
 .health-tiles .tile.attention strong { color: var(--danger); }
 
 /* Command palette (Ctrl+K). */
-.palette-open kbd { font-size: 0.8em; opacity: 0.8; margin-left: 0.3rem; }
+.palette-open kbd { font-size: 0.85em; margin-left: 0.3rem; }
 .palette-dialog { width: min(40rem, 92vw); max-height: 75vh; padding: 0.75rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
 .palette-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 .palette-dialog input[role="combobox"] { width: 100%; font-size: 1.1rem; }

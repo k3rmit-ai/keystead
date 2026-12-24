@@ -17,24 +17,26 @@
     {% for section in [{key: 'folders', rows: folders}, {key: 'items', rows: items}] %}
         {% if section.rows is not empty %}
             <h2>{{ ('vault.shared.' ~ section.key)|trans }}</h2>
-            <table class="rules shared">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'vault.shared.name'|trans }}</th>
-                        <th scope="col">{{ 'vault.access.level'|trans }}</th>
-                        <th scope="col">{{ 'vault.shared.via'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in section.rows %}
+            <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+                <table class="rules shared">
+                    <thead>
                         <tr>
-                            <td>{% if section.key == 'folders' %}<a href="{{ path('vault_folder', {id: row.folder.id}) }}">{{ row.folder.name }}</a>{% else %}<a href="{{ path('vault_item', {id: row.item.id}) }}">{{ row.item.metadata.title }}</a>{% endif %}</td>
-                            <td>{{ ('vault.access.levels.' ~ row.level)|trans }}</td>
-                            <td>{{ _self.via(row.via) }}</td>
+                            <th scope="col">{{ 'vault.shared.name'|trans }}</th>
+                            <th scope="col">{{ 'vault.access.level'|trans }}</th>
+                            <th scope="col">{{ 'vault.shared.via'|trans }}</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for row in section.rows %}
+                            <tr>
+                                <td>{% if section.key == 'folders' %}<a href="{{ path('vault_folder', {id: row.folder.id}) }}">{{ row.folder.name }}</a>{% else %}<a href="{{ path('vault_item', {id: row.item.id}) }}">{{ row.item.metadata.title }}</a>{% endif %}</td>
+                                <td>{{ ('vault.access.levels.' ~ row.level)|trans }}</td>
+                                <td>{{ _self.via(row.via) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% endif %}
     {% endfor %}
 {% endblock %}

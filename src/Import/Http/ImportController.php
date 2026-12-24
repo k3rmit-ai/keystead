@@ -106,6 +106,9 @@ final class ImportController extends VaultHttp
             if ($upload->getSize() > ImportFormat::MAX_BYTES) {
                 return $this->formPage($folder, $user, 'import.unreadable.too_large', Response::HTTP_UNPROCESSABLE_ENTITY, $format);
             }
+            if (!\in_array(strtolower(pathinfo($upload->getClientOriginalName(), \PATHINFO_EXTENSION)), $format->extensions(), true)) {
+                return $this->formPage($folder, $user, 'import.unreadable.extension', Response::HTTP_UNPROCESSABLE_ENTITY, $format);
+            }
             $content = (string) file_get_contents($upload->getPathname(), length: ImportFormat::MAX_BYTES + 1);
             self::remove($path);
             try {

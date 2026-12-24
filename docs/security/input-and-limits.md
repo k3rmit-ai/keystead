@@ -94,11 +94,12 @@ count).
 |---|---|---|---|---|
 | `keystead_login` | address + hashed sign-in name (password step); address + account (second step) | 5 per minute | sliding window | password and second-step guessing, tenant and platform sign-in (`src/Identity/Security/TwoStepLoginAuthenticator.php`) |
 | `keystead_login` (shared) | `activate` + address + account; `password-change` + user; `second-factor-setup` + account; `step-up` + user | 5 per minute each | sliding window | activation, own password change, two-step setup, re-confirmation with a code for administrative actions (`src/Identity/Http/ActivationController.php`, `src/Identity/Http/PasswordController.php`, `src/Identity/Http/SecondFactorController.php`, `src/Identity/Security/StepUp.php`) |
-| `keystead_login_address` | address | 50 per 15 minutes | sliding window | all sign-in and activation attempts from one address |
+| `keystead_login_address` | address | 50 per 15 minutes | sliding window | failed sign-ins (since 1.0) and all activation attempts from one address |
 | `keystead_directory_sign_in` | tenant prefix + hashed sign-in name, any address | 5 per 15 minutes; reset by a successful sign-in | sliding window | password checks against AD/LDAP, below common directory lockout thresholds, also for names without a Keystead account (`src/Identity/Security/TenantLoginAuthenticator.php`) |
 | `keystead_external_sign_in` | address | 300 per 5 minutes | sliding window | starting "Sign in with Microsoft" (`src/Directory/Http/EntraLoginController.php`) |
 | `keystead_activation` | address + account | 10 per 24 hours | fixed window | activation code attempts |
 | `keystead_reveal` | tenant + user | 120 per 10 minutes | sliding window | revealing secrets and opening the edit form (`src/Vault/Http/ItemController.php`) |
+| `keystead_vault_write` | tenant + user | 300 per 10 minutes | sliding window | every changing request in the vault and Secure Send (create, edit, delete, share, upload, import); answers 429 (`src/Shared/Http/WriteThrottle.php`, since 1.0) |
 | `keystead_search` | tenant + user | 60 per minute | sliding window | vault search (`src/Vault/Http/SearchController.php`) |
 | `keystead_import` | tenant + user | 10 per 15 minutes | sliding window | import uploads (previews) (`src/Import/Http/ImportController.php`) |
 | `keystead_directory_admin` | tenant + administrator | 20 per minute | sliding window | directory tests, group searches, previews, test sign-ins (`src/Admin/Http/DirectorySettingsController.php`) |

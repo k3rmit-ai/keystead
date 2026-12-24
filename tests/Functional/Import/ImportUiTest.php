@@ -200,6 +200,25 @@ final class ImportUiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.flash-error', 'stopped the background worker');
         self::assertEquals(0, $connection->fetchOne('SELECT COUNT(*) FROM import_jobs WHERE user_id = ?', [$this->userId('carol')]));
+        // A message that waited longer than a job lives is dropped without decrypting,
+        // and the hourly purge removes abandoned jobs (review 1.0, #4).
+        $form = $this->uploadForm($this->client->request('GET', $folderUrl.'/import'), 'bitwarden.json', 'bitwarden_json');
+        $this->client->submit($form);
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(\Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport::class, $transport);
+        $sent = array_values($transport->getSent());
+        self::assertCount(1, $sent);
+        $late = $sent[0]->getMessage();
+        self::assertInstanceOf(\Keystead\Import\ParseImport::class, $late);
+        $connection->executeStatement('UPDATE import_jobs SET created_at = ? WHERE user_id = ?', [gmdate('Y-m-d H:i:s', time() - Staging::LIFETIME - 60), $this->userId('carol')]);
+        self::getContainer()->get(\Keystead\Import\ParseImportHandler::class)($late);
+        self::assertEquals(0, $connection->fetchOne('SELECT COUNT(*) FROM import_jobs WHERE user_id = ?', [$this->userId('carol')]));
+
+        $form = $this->uploadForm($this->client->request('GET', $folderUrl.'/import'), 'bitwarden.json', 'bitwarden_json');
+        $this->client->submit($form);
+        $connection->executeStatement('UPDATE import_jobs SET created_at = ? WHERE user_id = ?', [gmdate('Y-m-d H:i:s', time() - Staging::LIFETIME - 60), $this->userId('carol')]);
+        self::getContainer()->get(\Keystead\Import\PurgeImportJobsHandler::class)(new \Keystead\Import\PurgeImportJobs());
+        self::assertEquals(0, $connection->fetchOne('SELECT COUNT(*) FROM import_jobs WHERE user_id = ?', [$this->userId('carol')]));
     }
 
     public function testUnreadableFilesAreExplainedInTheUserLanguage(): void
@@ -216,6 +235,11 @@ final class ImportUiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.flash-error', 'beschädigt oder nicht im gewählten Format');
         self::assertNotNull($crawler->filter('#format-bitwarden_json')->attr('checked'), 'the chosen format stays selected');
+
+        // A KeePass XML file chosen as Bitwarden JSON: refused by its name before reading.
+        $this->client->submit($this->uploadForm($this->client->request('GET', $folderUrl.'/import'), 'keepass.xml', 'bitwarden_json', name: 'Database.XML'));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.flash-error', 'nicht auf die Endung des gewählten Formats');
 
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
         $crawler = $this->client->request('GET', $folderUrl.'/import');
@@ -267,10 +291,12 @@ final class ImportUiTest extends WebTestCase
         return ImportWorker::finish($this->client, self::getContainer());
     }
 
-    private function uploadForm(Crawler $crawler, string $fixture, string $format, bool $inline = false): \Symfony\Component\DomCrawler\Form
+    private function uploadForm(Crawler $crawler, string $fixture, string $format, bool $inline = false, ?string $name = null): \Symfony\Component\DomCrawler\Form
     {
-        // The controller deletes the uploaded file: hand it a copy.
-        $path = (string) tempnam(sys_get_temp_dir(), 'kimp');
+        // The controller deletes the uploaded file: hand it a copy, named like an export of the format.
+        $temp = (string) tempnam(sys_get_temp_dir(), 'kimp');
+        $this->uploads[] = $temp;
+        $path = $temp.'-'.($name ?? 'export.'.(\Keystead\Import\ImportFormat::tryFrom($format)?->extensions()[0] ?? 'txt'));
         $this->uploads[] = $path;
         file_put_contents($path, $inline ? $fixture : (string) file_get_contents(__DIR__.'/../../Fixtures/Import/'.$fixture));
         $form = $crawler->filter('form[enctype="multipart/form-data"]')->form();

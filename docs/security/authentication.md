@@ -222,8 +222,8 @@ cache, which must be shared between several web servers):
 | Limiter | Limit | Key |
 |---|---|---|
 | `keystead_login` | 5 per minute (sliding window) | address and sign-in name (`src/Identity/Security/TwoStepLoginAuthenticator.php`); also step-up and second-factor set-up, per account |
-| `keystead_login_address` | 50 per 15 minutes | address |
-| `keystead_directory_sign_in` | 5 per 15 minutes, reset by a successful sign-in | tenant and sign-in name, from any address, before every directory bind; keeps guessing below common AD lockout thresholds, also for names without a Keystead account (`src/Identity/Security/TenantLoginAuthenticator.php`) |
+| `keystead_login_address` | 50 per 15 minutes | address; counts failed sign-ins only (since 1.0), so a company behind one address does not lock itself out; activation attempts count in full |
+| `keystead_directory_sign_in` | 5 per 15 minutes, reset by a successful sign-in | tenant and sign-in name, from any address, before every directory bind (also the administrators' test sign-in, which needs a fresh code each time); keeps guessing below common AD lockout thresholds, also for names without a Keystead account (`src/Identity/Security/TenantLoginAuthenticator.php`) |
 | `keystead_external_sign_in` | 300 per 5 minutes | address (starting an Entra sign-in) |
 | `keystead_activation` | 10 per 24 hours (fixed window) | account and address |
 | `keystead_reveal` | 120 per 10 minutes | user (revealing secrets) |

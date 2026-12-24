@@ -25,6 +25,21 @@ enum ImportFormat: string
     /** Largest accepted file. */
     public const int MAX_BYTES = 5 * 1024 * 1024;
 
+    /**
+     * File name extensions the exports of this format have (ASVS V5.2.2);
+     * the content is validated in full by the parser regardless.
+     *
+     * @return list<string>
+     */
+    public function extensions(): array
+    {
+        return match ($this) {
+            self::KeePassXml => ['xml'],
+            self::KeePassCsv, self::BitwardenCsv => ['csv', 'txt'],
+            self::BitwardenJson => ['json'],
+        };
+    }
+
     public function parser(): Parser
     {
         return match ($this) {

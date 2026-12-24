@@ -6,6 +6,7 @@ namespace Keystead\Maintenance;
 
 use Keystead\Backup\BackUpAllTenants;
 use Keystead\Directory\Sync\SynchroniseDirectories;
+use Keystead\Import\PurgeImportJobs;
 use Keystead\Send\PurgeSecureSends;
 use Keystead\Vault\Health\RefreshAllPasswordHealth;
 use Keystead\Vault\Retention\PruneAllItemVersions;
@@ -49,6 +50,8 @@ final readonly class WorkerSchedule implements ScheduleProviderInterface
         $schedule = new Schedule()
             ->add(RecurringMessage::every(self::DIRECTORY_INTERVAL, new SynchroniseDirectories()))
             ->add(RecurringMessage::every(self::SEND_PURGE_INTERVAL, new PurgeSecureSends()))
+            // Abandoned import previews (ADR 0045), hourly as well.
+            ->add(RecurringMessage::every(self::SEND_PURGE_INTERVAL, new PurgeImportJobs()))
             ->add(RecurringMessage::every(self::HEALTH_INTERVAL, new RefreshAllPasswordHealth()))
             // Version retention (ASVS V14.2.4): daily, after the backups.
             ->add(RecurringMessage::every('1 day', new PruneAllItemVersions(), new \DateTimeImmutable('04:30', new \DateTimeZone('UTC'))))

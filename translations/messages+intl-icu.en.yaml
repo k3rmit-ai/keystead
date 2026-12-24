@@ -957,6 +957,7 @@ settings:
       action: This action is not available.
       expired: The form has expired. Please try again.
       throttled: Too many directory requests. Please wait a minute.
+      throttled_name: Too many password checks for this name. Try again in 15 minutes.
       unavailable: The directory could not be reached.
       no_user: No single user has this sign-in name in the directory.
       no_group: The group is no longer in the directory.
@@ -1081,6 +1082,7 @@ import:
     failed: The import failed; nothing was imported. Try again or contact your administrator.
     gone: The folder no longer exists.
   unreadable:
+    extension: The file name does not end in the extension of the chosen format (.xml, .csv or .json). Check the format.
     not_utf8: The file is not UTF-8 encoded.
     too_large: "The file is larger than {megabytes} MiB."
     empty: The file contains no entries.

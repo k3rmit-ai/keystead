@@ -128,7 +128,9 @@ final class PersonalExportTest extends WebTestCase
         file_put_contents($exportPath, $file);
         $root = $this->inTenant(static fn (Vault $vault, TenantUser $user): string => $vault->personalRoot($user)->id());
         foreach (['' => 'password protected', 'wrong password!!' => 'password of the file is wrong', self::FILE_PASSWORD => null] as $password => $error) {
-            $copy = (string) tempnam(sys_get_temp_dir(), 'kimp');
+            $temp = (string) tempnam(sys_get_temp_dir(), 'kimp');
+            $copy = $temp.'.json';
+            $this->uploads[] = $temp;
             $this->uploads[] = $copy;
             copy($exportPath, $copy);
             $crawler = $this->client->request('GET', '/vault/folders/'.$root.'/import');

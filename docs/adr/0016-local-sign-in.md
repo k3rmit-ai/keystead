@@ -46,7 +46,8 @@ target for authentication is OWASP ASVS 5.0 level 3.
   start a second step nor count as failures. A session of one tenant cannot
   sign in to another tenant.
 - **Throttling and lockout:** 5 attempts per minute per login name and
-  address, 50 per 15 minutes per address (rate limiter in the shared cache).
+  address, 50 per 15 minutes per address (rate limiter in the shared cache;
+  since 1.0 only failed attempts count against the address).
   10 failures within an hour lock the account for 15 minutes, each further
   10 for longer, up to one day; attempts during a lock do not extend it.
   `keystead:account:recover --unlock` unlocks. Anyone who knows a user name

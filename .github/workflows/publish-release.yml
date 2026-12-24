@@ -1,9 +1,15 @@
 name: Publish release
 
 # Runs when release-please pushes a tag vX.Y.Z:
-#   build   -> package, SBOM, manifest, SHA256SUMS (attached to the draft)
-#   sign    -> waits for manual approval in the `release-signing`
-#              environment (tags v* only); no checkout, no permissions
+#   build   -> package, SBOM, manifest, SHA256SUMS; read-only token, no
+#              token in the environment while Composer runs
+#   attach  -> attaches them to the draft release (no Composer, no checkout)
+#   gate    -> the tag is this commit, the commit is on main and came from a
+#              merged pull request, and every workflow of its push to main
+#              succeeded (waits for them)
+#   sign    -> after build and gate, waits for manual approval in the
+#              `release-signing` environment (tags v* only); no checkout,
+#              no permissions
 #   publish -> attaches the signature and publishes the release
 #   verify  -> downloads the published release and verifies it with the
 #              public key from the repository
@@ -28,13 +34,12 @@ jobs:
   build:
     name: Build package
     runs-on: ubuntu-24.04
+    # Read-only, and no token in the environment: Composer runs plugins
+    # (only the ones allowed in composer.json, config.allow-plugins).
     permissions:
-      contents: write
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,7 +60,7 @@ jobs:
           tools: composer:2.11.4
 
       - name: Install dependencies (incl. SBOM plugin)
-        run: composer install --no-interaction --no-progress --prefer-dist
+        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
 
       - name: Build package
         run: tools/release/build-package.sh "${{ steps.version.outputs.version }}"
@@ -66,6 +71,21 @@ jobs:
           path: build/
           retention-days: 7
           if-no-files-found: error
+
+  attach:
+    name: Attach to the draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-unsigned
+          path: build
 
       - name: Attach files to the draft release
         run: |
@@ -79,9 +99,62 @@ jobs:
           echo "No draft release found for $TAG" >&2
           exit 1
 
+  gate:
+    name: Gate (commit on main, checks green)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: The tag points to this commit
+        run: |
+          ref="$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha')"
+          type="${ref%% *}" sha="${ref#* }"
+          if [ "$type" = tag ]; then
+            sha="$(gh api "repos/$REPO/git/tags/$sha" --jq .object.sha)"
+          fi
+          test "$sha" = "$SHA" || { echo "Tag $TAG points to $sha, not $SHA" >&2; exit 1; }
+
+      - name: The commit is on main and came from a merged pull request
+        run: |
+          status="$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)"
+          case "$status" in
+            identical|behind) ;;
+            *) echo "$SHA is not on main (compare: $status)" >&2; exit 1 ;;
+          esac
+          merged="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')"
+          test "$merged" -ge 1 || { echo "$SHA did not come from a merged pull request" >&2; exit 1; }
+
+      - name: Every workflow of the push to main succeeded
+        run: |
+          # The release workflows of the tag run on the same commit; only
+          # the runs of the push to main count. Wait until they are done.
+          for _ in $(seq 1 70); do
+            runs="$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&event=push&per_page=100" \
+              --jq '[.workflow_runs[] | select(.head_branch == "main")]')"
+            total="$(jq length <<<"$runs")"
+            open="$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")"
+            failed="$(jq -r '[.[] | select(.status == "completed" and .conclusion != "success") | .name] | join(", ")' <<<"$runs")"
+            if [ -n "$failed" ]; then echo "Not successful on main: $failed" >&2; exit 1; fi
+            if [ "$total" -gt 0 ] && [ "$open" -eq 0 ]; then
+              jq -r '.[] | "ok: " + .name' <<<"$runs"
+              exit 0
+            fi
+            echo "Waiting for $open of $total workflow runs on main ..."
+            sleep 60
+          done
+          echo "The workflows of the push to main did not finish in time" >&2
+          exit 1
+
   sign:
     name: Sign (manual approval)
-    needs: build
+    needs: [build, gate]
     runs-on: ubuntu-24.04
     environment: release-signing
     permissions: {}
@@ -121,7 +194,7 @@ jobs:
 
   publish:
     name: Publish release
-    needs: sign
+    needs: [sign, attach]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

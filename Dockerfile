@@ -3,7 +3,8 @@
 # ---------------------------------------------------------------------------
 # base: PHP-FPM with every extension Keystead needs at runtime
 # ---------------------------------------------------------------------------
-FROM php:8.5-fpm-trixie AS base
+# Pinned by digest (supply chain); Dependabot proposes updates.
+FROM php:8.5-fpm-trixie@sha256:e4a0ce80fc551507e3cd4181d23bb29f6fcc7dd1e03421126abe57a5603320a2 AS base
 
 RUN set -eux; \
     apt-get update; \
@@ -44,5 +45,5 @@ RUN set -eux; \
     apt-get purge -y --auto-remove $PHPIZE_DEPS; \
     rm -rf /var/lib/apt/lists/* /tmp/pear
 
-COPY --from=composer:2.11.4 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2.11.4@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e /usr/bin/composer /usr/local/bin/composer
 COPY docker/php/conf.d/keystead-dev.ini "$PHP_INI_DIR/conf.d/zz-keystead-dev.ini"

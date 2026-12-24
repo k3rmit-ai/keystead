@@ -8,17 +8,25 @@ when a key must be replaced. Background: ADR 0007.
 1. Merging the release-please PR (workflow `release.yml`) creates the tag
    `vX.Y.Z` and a **draft** release. The tag push starts `publish-release.yml`.
 2. The `build` job builds the package, SBOM, `release-manifest.json` and
-   `SHA256SUMS` and attaches them to the draft.
-3. The `sign` job runs in the GitHub environment `release-signing`. It waits
+   `SHA256SUMS` with a read-only token and no token in its environment
+   while Composer runs (only the plugins allowed in `composer.json` run).
+   The `attach` job, which runs no Composer and checks out nothing,
+   attaches the files to the draft.
+3. The `gate` job checks automatically, since 0.9: the tag points to the
+   commit of the run; the commit is on `main` and came from a merged pull
+   request; every workflow run of its push to `main` (CI, E2E, security,
+   release) finished successfully; it waits for them up to 70 minutes.
+   Signing starts only after `build` and `gate` succeeded.
+4. The `sign` job runs in the GitHub environment `release-signing`. It waits
    for manual approval by the maintainer and only runs for tags `v*`.
    It has no repository permissions and does not check out code. It
    re-verifies the checksums and signs `SHA256SUMS` with the trusted comment
    `keystead vX.Y.Z SHA256SUMS`.
-4. The `publish` job attaches `SHA256SUMS.minisig` and publishes the release.
+5. The `publish` job attaches `SHA256SUMS.minisig` and publishes the release.
    In parallel, the `image` job builds the container image from the same
    package, pushes it by digest and signs it with cosign; `image-tags` adds
    the version tags only after the release is published.
-5. The `verify` job downloads the published release and verifies signature,
+6. The `verify` job downloads the published release and verifies signature,
    trusted comment, checksums and manifest version with the public key in
    `keys/keystead-release.pub`.
 
@@ -28,7 +36,8 @@ updater never sees an unsigned release.
 ## Approving a release
 
 1. Open the run of **Publish release** for the new tag (Actions).
-2. Check that the `build` job used the expected commit and version.
+2. Check that the `build` job used the expected commit and version and that
+   the `gate` job succeeded (it runs before the approval is requested).
 3. Click **Review deployments**, select `release-signing`, **Approve**.
 
 Never approve a signing run you did not expect.

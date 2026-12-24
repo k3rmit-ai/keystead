@@ -1086,6 +1086,37 @@ final readonly class Vault
     }
 
     /**
+     * The user's personal items with their decrypted current secrets, for
+     * the personal export (ADR 0044). Not audited per item: the caller
+     * records one vault.exported event. Folder paths are relative to the
+     * personal root ("" for the root itself).
+     *
+     * @return list<array{folder: string, item: Item, secrets: SecretFields}>
+     */
+    public function personalItemsForExport(TenantUser $user): array
+    {
+        $this->assertSameTenant($user);
+        $result = [];
+        $pending = [[$this->personalRoot($user), '']];
+        while ([] !== $pending) {
+            [$folder, $path] = array_shift($pending);
+            foreach ($this->itemsIn($folder) as $item) {
+                $version = $this->version($item, $item->currentVersion());
+                $dataKey = $this->tryDataKey($item, $version->dataKeyVersion(), $user);
+                if (null === $dataKey) {
+                    continue;
+                }
+                $result[] = ['folder' => $path, 'item' => $item, 'secrets' => new SecretFields($this->decryptFields($item, $version, $dataKey))];
+            }
+            foreach ($this->subfolders($folder) as $child) {
+                $pending[] = [$child, '' === $path ? $child->name() : $path.'/'.$child->name()];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * Removes an item with its versions, fields, shares, rules, marks and
      * attachments; the caller flushes.
      */

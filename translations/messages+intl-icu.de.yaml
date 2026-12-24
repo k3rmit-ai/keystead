@@ -721,6 +721,9 @@ settings:
     keep_versions_hint: 1 bis 1000; leer behält alle. Die aktuelle Version bleibt immer erhalten.
     keep_days: Ältere Versionen aufbewahren (Tage)
     keep_days_hint: 30 bis 3650; leer behält sie unbegrenzt. Ältere Versionen löscht der Worker jede Nacht; danach lassen sie sich nicht wiederherstellen.
+    export_title: Persönlicher Export
+    plaintext_export: Unverschlüsselte persönliche Exporte erlauben
+    plaintext_export_hint: Ihre persönlichen Einträge können Benutzer immer als passwortgeschützte Datei exportieren. Damit dürfen sie zusätzlich eine unverschlüsselte Datei herunterladen, die jeder lesen kann, der sie findet.
     error:
       versions: Geben Sie eine Zahl von 1 bis 1000 ein oder lassen Sie das Feld leer.
       days: Geben Sie eine Anzahl Tage von 30 bis 3650 ein oder lassen Sie das Feld leer.
@@ -994,6 +997,8 @@ settings:
       code_invalid: Der Code ist ungültig. Geben Sie den aktuellen Code aus Ihrer Authenticator-App ein.
       code_throttled: Zu viele Versuche. Bitte eine Minute warten.
 import:
+  file_password: Passwort der Datei
+  file_password_hint: Nur für passwortgeschützte Bitwarden-JSON-Dateien.
   policy_breaking: '{count, plural, one {Ein Passwort erfüllt die Passwortrichtlinie nicht; es wird trotzdem importiert.} other {# Passwörter erfüllen die Passwortrichtlinie nicht; sie werden trotzdem importiert.}}'
   title: Import
   button: Importieren
@@ -1001,7 +1006,7 @@ import:
   intro: "Importieren Sie einen KeePass- oder Bitwarden-Export nach „{folder}“. Sie sehen zuerst eine Vorschau; gespeichert wird erst, wenn Sie bestätigen."
   hint:
     limits: "Bis zu {megabytes} MiB und {entries} Einträge pro Datei."
-    unencrypted: Exportieren Sie ohne Verschlüsselung (KeePass XML oder CSV, Bitwarden JSON oder CSV). Keystead fragt nie nach einem Export-Passwort.
+    unencrypted: Exportieren Sie ohne Verschlüsselung (KeePass XML oder CSV, Bitwarden JSON oder CSV) oder als passwortgeschützte Bitwarden-JSON-Datei und geben Sie unten ihr Passwort ein.
     delete: Die Datei wird auf dem Server sofort gelesen und gelöscht. Löschen Sie Ihre Kopie des Exports danach sicher.
   format:
     label: Format
@@ -1069,7 +1074,10 @@ import:
     malformed: Die Datei ist beschädigt oder nicht im gewählten Format.
     doctype: Die XML-Datei enthält eine Dokumenttyp-Deklaration; das wird nicht akzeptiert.
     wrong_format: Die Datei ist nicht im gewählten Format.
-    encrypted: Der Export ist verschlüsselt. Exportieren Sie erneut ohne Verschlüsselung.
+    encrypted: Der Export ist mit einem Bitwarden-Kontoschlüssel verschlüsselt. Exportieren Sie ihn erneut „passwortgeschützt“ oder ohne Verschlüsselung.
+    argon2: Die Datei ist mit Argon2id geschützt, das Keystead nicht liest. Exportieren Sie sie erneut mit PBKDF2 oder ohne Verschlüsselung.
+    file_password: Diese Bitwarden-Datei ist passwortgeschützt. Geben Sie ihr Passwort ein.
+    file_password_wrong: Das Passwort der Datei ist falsch, oder die Datei wurde verändert.
     columns: Der CSV-Datei fehlen die für das gewählte Format erwarteten Spaltenüberschriften.
   confirm: "{count, plural, one {# Eintrag} other {# Einträge}} importieren"
   cancel: Verwerfen
@@ -1125,3 +1133,23 @@ backup:
   failed: 'Letztes Backup fehlgeschlagen ({at} UTC)'
   platform_hint: Täglich durch den Worker; keystead:tenant:backup und keystead:tenant:restore auf dem Server (docs/ops/backups.md).
   tenant_hint: Der Betreiber dieser Installation sichert Ihren Mandanten täglich und kann ihn als Ganzes wiederherstellen.
+export:
+  title: Export
+  intro: Laden Sie Ihre persönlichen Einträge im Bitwarden-JSON-Format herunter, das Bitwarden, Keystead und viele andere Passwortmanager importieren. Geteilte Einträge gehören Ihrer Organisation und sind nicht enthalten; Anhänge und Schlagwörter ebenfalls nicht.
+  needs_second_factor: Für den Export ist die Zwei-Schritt-Verifizierung nötig. Richten Sie sie zuerst ein.
+  format: Format
+  encrypted: Passwortgeschützte Datei
+  encrypted_hint: Bitwarden „verschlüsseltes JSON (passwortgeschützt)“. Zum Importieren brauchen Sie das Passwort.
+  plaintext: Unverschlüsselte Datei
+  plaintext_hint: Wer die Datei bekommt, kann jedes Passwort darin lesen. Löschen Sie sie nach dem Import.
+  password: Passwort für die Datei
+  password_hint: 'Mindestens {min} Zeichen. Keystead speichert es nicht: Ohne das Passwort lässt sich die Datei nicht öffnen.'
+  password_repeat: Passwort wiederholen
+  submit: Export herunterladen
+  error:
+    expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
+    repeat: Die Passwörter stimmen nicht überein.
+    password: 'Wählen Sie für die Datei ein Passwort mit mindestens {min} Zeichen.'
+    plaintext_off: Ihr Mandant erlaubt keine unverschlüsselten Exporte.
+    format: Wählen Sie ein Format.
+    throttled: Zu viele Exporte. Versuchen Sie es in einer Stunde erneut.

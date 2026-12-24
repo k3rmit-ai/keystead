@@ -175,7 +175,7 @@ final class ImportUiTest extends WebTestCase
 
         $this->upload($this->client->request('GET', $folderUrl.'/import'), 'bitwarden-encrypted.json', 'bitwarden_json');
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.flash-error', 'The export is encrypted.');
+        self::assertSelectorTextContains('.flash-error', 'password protected. Enter its password');
 
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'de');
         $crawler = $this->upload($this->client->request('GET', $folderUrl.'/import'), 'keepass.xml', 'bitwarden_json');

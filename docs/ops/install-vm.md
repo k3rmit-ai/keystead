@@ -40,7 +40,7 @@ themselves.
 ## 1. Requirements
 
 - 64-bit Linux with systemd
-- PHP **8.4 or newer** (CLI and FPM) with `ctype`, `dom`, `iconv`, `intl`, `posix`,
+- PHP **8.4 or newer** (CLI and FPM) with `ctype`, `dom`, `iconv`, `intl`, `openssl`, `posix`,
   `sodium`, `ldap`, `zip`, OPcache and `pdo_mysql` or `pdo_pgsql` (`posix` since 0.5:
   part of the PHP packages on Debian and Ubuntu, `php-process` on the RHEL family)
 - MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+, local or remote, and the

@@ -20,6 +20,11 @@
             <input id="keep_days" name="keep_days" type="number" min="30" max="3650" value="{{ tenant.versionKeepDays }}" aria-describedby="keep-days-hint">
             <span class="hint" id="keep-days-hint">{{ 'settings.data.keep_days_hint'|trans }}</span>
         </p>
+        <h2>{{ 'settings.data.export_title'|trans }}</h2>
+        <p>
+            <label><input type="checkbox" name="plaintext_export" value="1"{% if tenant.plaintextExport %} checked{% endif %} aria-describedby="plaintext-export-hint"> {{ 'settings.data.plaintext_export'|trans }}</label>
+            <span class="hint" id="plaintext-export-hint">{{ 'settings.data.plaintext_export_hint'|trans }}</span>
+        </p>
         {% include 'settings/_step_up.html.twig' %}
         <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
     </form>

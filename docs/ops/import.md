@@ -10,7 +10,7 @@ preview, confirm. Design and rules: [ADR 0027](../adr/0027-import.md).
 |---|---|
 | KeePass XML (2.x), also KeePassXC | KeePass: *File → Export → KeePass XML (2.x)*. KeePassXC: *Database → Export → XML File* |
 | KeePass or KeePassXC CSV | KeePass: *File → Export → KeePass CSV (1.x)* or *Generic CSV*. KeePassXC: *Database → Export → CSV File* |
-| Bitwarden JSON | *Tools → Export vault → File format: .json* (not *.json (Encrypted)*) |
+| Bitwarden JSON | *Tools → Export vault → File format: .json*, or *.json (Encrypted)* with *Password protected* (enter the file password on the import form; PBKDF2 only). *Account restricted* encrypted exports cannot be read. Keystead's own personal export ([ADR 0044](../adr/0044-personal-export.md)) is in this format too |
 | Bitwarden CSV | *Tools → Export vault → File format: .csv* |
 
 - Up to **5 MiB and 1000 entries** per file; split larger exports (KeePass:

@@ -16,7 +16,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Data and retention: how long older item versions are kept (ASVS
- * V14.2.4). Changing it needs a second-factor confirmation, because the
+ * V14.2.4) and whether users may export their personal items unencrypted
+ * (ADR 0044). Changing it needs a second-factor confirmation, because the
  * worker deletes versions by the new rule.
  */
 final class DataSettingsController extends TenantAdminHttp
@@ -46,6 +47,7 @@ final class DataSettingsController extends TenantAdminHttp
                 ?? (false === $days ? 'settings.data.error.days' : null);
             if (null === $error && false !== $count && false !== $days) {
                 $changed = $this->retention->changeSettings($tenant, $count, $days, self::actor($account));
+                $changed = $this->retention->changePlaintextExport($tenant, '1' === $request->request->get('plaintext_export'), self::actor($account)) || $changed;
                 $this->addFlash('success', $changed ? 'settings.sign_in.saved' : 'settings.sign_in.unchanged');
 
                 return $this->redirectToRoute('settings_data', status: Response::HTTP_SEE_OTHER);

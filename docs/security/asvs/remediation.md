@@ -53,7 +53,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 | Memory encryption | V11.7.1 | operator option (documented) |
 | Outbound filtering enforced by the product | V13.2.5 | operator task (documented) |
 | TLS to MySQL/MariaDB: done in 0.9 (`KEYSTEAD_DATABASE_TLS_CA`) | V12.3.1 | 0.9 |
-| Retention: pruning item versions and account deletion done in 0.9; personal export follows in 0.9 | V14.2.4 | 0.9 |
+| Retention: pruning item versions, account deletion and personal export: done in 0.9 | V14.2.4 | 0.9 |
 | Tamper-proof logs, forwarding | V16.4.2, V16.4.3 | phase 3 |
 | Further items of the table below | | as listed |
 

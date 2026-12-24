@@ -39,6 +39,9 @@ parameters:
     env(KEYSTEAD_BACKUP_SCHEDULE): 'daily'
     env(KEYSTEAD_BACKUP_TIME): '03:30'
     env(KEYSTEAD_OPERATOR_EMAIL): ''
+    # Prometheus metrics (ADR 0043): off unless a token of at least 32 characters is set; optional address list.
+    env(KEYSTEAD_METRICS_TOKEN): ''
+    env(KEYSTEAD_METRICS_ALLOW): ''
     # TLS to MySQL/MariaDB with certificate verification: path of the CA certificate (docs/ops/network.md).
     env(KEYSTEAD_DATABASE_TLS_CA): ''
     env(KEYSTEAD_ATTACHMENT_MAX_BYTES): '10485760'

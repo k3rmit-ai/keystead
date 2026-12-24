@@ -32,6 +32,7 @@ systemd timers or by hand.
 | 8 | Updater, Docker `migrate` → database client tools (`mariadb-dump`/`mysqldump`, `mariadb`/`mysql`, `pg_dump`, `pg_restore`, `psql`) → database | as #3 | MariaDB/MySQL tools: with `KEYSTEAD_DATABASE_TLS_CA` TLS required and certificate and host verified, otherwise TLS if the server offers it, certificate **not** verified (`--skip-ssl-verify-server-cert`); PostgreSQL tools: `sslmode` from `DATABASE_URL` | password via a temporary 0600 file | `src/Update/Backup/DumpDatabaseBackup.php` |
 | 9 | Docker health check → `http://127.0.0.1:8080/health` | HTTP inside the container | not needed (loopback) | none | `deploy/docker/Dockerfile` |
 | 10 | Operator → server | SSH, console, `docker compose` | operator's responsibility | operator's | outside Keystead |
+| 11 | Monitoring (Prometheus) → `/metrics` (optional, since 0.9) | HTTPS 443 through the web server like #1 | as #1 | bearer token `KEYSTEAD_METRICS_TOKEN`, optional address list `KEYSTEAD_METRICS_ALLOW` | `.env.local` / `.env` ([metrics.md](metrics.md)) |
 
 What Keystead does **not** do:
 

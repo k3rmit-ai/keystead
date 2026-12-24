@@ -43,7 +43,7 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 - [Release signing](docs/ops/signing.md) and [release keys](docs/security/release-keys.md)
 - [Architecture decision records](docs/adr/)
 - [Threat model](docs/security/threat-model.md) and [OWASP ASVS 5.0 assessment](docs/security/asvs/README.md)
-- Security documents: [cryptography](docs/security/cryptography.md), [authentication](docs/security/authentication.md), [dependencies](docs/security/dependencies.md), [input and limits](docs/security/input-and-limits.md), [data classification](docs/security/data-classification.md); operations: [network](docs/ops/network.md), [logging](docs/ops/logging.md)
+- Security documents: [cryptography](docs/security/cryptography.md), [authentication](docs/security/authentication.md), [dependencies](docs/security/dependencies.md), [input and limits](docs/security/input-and-limits.md), [data classification](docs/security/data-classification.md); operations: [network](docs/ops/network.md), [logging](docs/ops/logging.md), [metrics](docs/ops/metrics.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 

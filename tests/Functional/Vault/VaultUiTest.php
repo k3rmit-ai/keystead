@@ -337,6 +337,20 @@ final class VaultUiTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testAFloodOfChangesIsStopped(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice');
+        $this->signIn($alice);
+        $limiter = self::getContainer()->get('limiter.keystead_vault_write')->create(hash('sha256', $this->tenant->id()->value.'/'.$alice->id()));
+        $limiter->consume($limiter->consume(0)->getRemainingTokens());
+
+        $this->client->request('POST', '/vault/folders', ['name' => 'Flood', 'parent' => '']);
+        self::assertResponseStatusCodeSame(429);
+        $this->client->request('GET', '/vault');
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful('reading goes on');
+    }
+
     public function testOtherUsersCannotSeePersonalItems(): void
     {
         $alice = $this->fixtures->user($this->tenant, 'alice');

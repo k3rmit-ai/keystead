@@ -214,6 +214,29 @@ final class TenantLoginTest extends WebTestCase
         self::assertSelectorNotExists('form.logout');
     }
 
+    public function testOnlyFailuresCountAgainstTheAddress(): void
+    {
+        $this->fixtures->user($this->tenant);
+        $address = self::address();
+        $this->client->setServerParameter('REMOTE_ADDR', $address);
+        // A busy company address: one failure left in the window.
+        $limiter = self::getContainer()->get('limiter.keystead_login_address')->create($address);
+        $limiter->consume($limiter->consume(0)->getRemainingTokens() - 1);
+
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        self::assertResponseRedirects('/', null, 'a successful sign-in does not use up the address');
+
+        $this->client->restart();
+        $this->client->setServerParameter('REMOTE_ADDR', $address);
+        $this->login($this->tenant->prefix()->value.'\\jdoe', 'wrong password');
+        self::assertResponseRedirects('/login');
+        $this->client->restart();
+        $this->client->setServerParameter('REMOTE_ADDR', $address);
+        $this->login($this->tenant->prefix()->value.'\\jdoe', AccountFixtures::PASSWORD);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role=alert]', 'Too many attempts');
+    }
+
     public function testTheOwnerIsToldAboutSignInsAfterFailuresAndLocks(): void
     {
         $user = $this->fixtures->user($this->tenant);

@@ -13,8 +13,9 @@ name: Publish release
 #   publish -> attaches the signature and publishes the release
 #   verify  -> downloads the published release and verifies it with the
 #              public key from the repository
-#   image   -> builds the container image from the same package, pushes it
-#              by digest and signs it with cosign; tags follow after publish
+#   image   -> builds the container image from the same package and pushes
+#              it by digest; image-tags signs it with cosign and adds the
+#              version tags only after publish (gate and approval passed)
 # See docs/ops/signing.md and ADR 0007.
 
 on:
@@ -247,13 +248,14 @@ jobs:
   # the release has been approved and published.
 
   image:
-    name: Build and sign image
+    name: Build image
     needs: build
     runs-on: ubuntu-24.04
+    # Pushed by digest only; signed and tagged in image-tags, after the gate
+    # and the signing approval (review 1.0, #3).
     permissions:
       contents: read
       packages: write
-      id-token: write
     outputs:
       digest: ${{ steps.push.outputs.digest }}
     env:
@@ -297,20 +299,14 @@ jobs:
           provenance: mode=max
           sbom: true
 
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign the image
-        env:
-          DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes "$IMAGE@$DIGEST"
-
   image-tags:
-    name: Tag image
+    name: Sign and tag image
     needs: [build, image, publish]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
+      id-token: write
     env:
       VERSION: ${{ needs.build.outputs.version }}
       DIGEST: ${{ needs.image.outputs.digest }}
@@ -323,6 +319,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the image
+        run: cosign sign --yes "$IMAGE@$DIGEST"
 
       - name: Add version tags
         run: |

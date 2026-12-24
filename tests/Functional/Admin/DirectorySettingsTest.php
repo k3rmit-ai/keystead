@@ -103,10 +103,22 @@ final class DirectorySettingsTest extends WebTestCase
         self::assertSelectorTextContains('[role=alert]', 'code is not valid');
         self::assertNotContains('directory.test_sign_in', $this->auditActions());
 
-        $crawler = $this->submit($crawler, 'test_user', ['username' => 'carol', 'password' => 'carol-password-123', 'code' => AccountFixtures::code($this->secret)]);
+        $crawler = $this->submit($crawler, 'test_user', ['username' => 'carol', 'password' => 'carol-password-123', 'code' => AccountFixtures::code($this->secret, -1)]);
         self::assertStringContainsString('Accepted', $crawler->filter('.details[role=status]')->text());
-        $this->submit($crawler, 'test_user', ['username' => 'carol', 'password' => 'wrong']);
-        self::assertStringContainsString('Refused', $this->client->getCrawler()->filter('.details[role=status]')->text());
+        // Every password check needs a fresh code (review 1.0, #2) ...
+        $crawler = $this->submit($crawler, 'test_user', ['username' => 'carol', 'password' => 'wrong']);
+        self::assertResponseStatusCodeSame(422);
+        $crawler = $this->submit($crawler, 'test_user', ['username' => 'carol', 'password' => 'wrong', 'code' => AccountFixtures::code($this->secret, 0)]);
+        self::assertStringContainsString('Refused', $crawler->filter('.details[role=status]')->text());
+        self::assertCount(2, array_filter($this->auditActions(), static fn (mixed $action): bool => 'directory.test_sign_in' === $action));
+
+        // ... and counts against the per-name limit of directory sign-ins.
+        $limiter = self::getContainer()->get('limiter.keystead_directory_sign_in');
+        $carol = $limiter->create($this->tenant->prefix()->value.'|'.hash('sha256', \Keystead\Identity\Account\Account::canonical('carol')));
+        $carol->consume($carol->consume(0)->getRemainingTokens());
+        $this->submit($crawler, 'test_user', ['username' => 'carol', 'password' => 'carol-password-123', 'code' => AccountFixtures::code($this->secret, 1)]);
+        self::assertResponseStatusCodeSame(429);
+        self::assertSelectorTextContains('[role=alert]', 'Too many password checks for this name');
         self::assertCount(2, array_filter($this->auditActions(), static fn (mixed $action): bool => 'directory.test_sign_in' === $action));
     }
 

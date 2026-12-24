@@ -163,6 +163,14 @@ final readonly class Staging
         if (false === $row || !\is_string($row['state'] ?? null) || !\is_string($row['payload'] ?? null)) {
             return;
         }
+        $created = $row['created_at'] ?? null;
+        if (!\is_string($created) || $this->clock->now()->getTimestamp() - new \DateTimeImmutable($created, new \DateTimeZone('UTC'))->getTimestamp() > self::LIFETIME) {
+            // A message that waited longer than the job lives (worker stopped,
+            // retried from the failure transport): the job goes, nothing is decrypted.
+            $this->connection->delete('import_jobs', ['id' => $id]);
+
+            return;
+        }
         if (self::PARSING === $row['state']) {
             $this->fail($id, 'crashed');
 

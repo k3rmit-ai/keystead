@@ -7,25 +7,27 @@
 # updates restore the database), Ubuntu and AlmaLinux their PostgreSQL 16.
 #
 # Usage (as root inside the container):
-#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7|upgrade-0.8>
+#   vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7|upgrade-0.8|upgrade-0.9>
 #
 # "upgrade" installs v0.1.0-alpha.4 (as 8.0.0, without a database), follows
 # docs/ops/upgrade-0.2.md and updates to 9.0.0 with the old updater.
-# "upgrade-0.4" to "upgrade-0.8" install v0.4.0-alpha.1 (as 8.4.0) to
-# v0.8.0-alpha.1 (as 8.8.0), set it up,
+# "upgrade-0.4" to "upgrade-0.9" install v0.4.0-alpha.1 (as 8.4.0) to
+# v0.9.0-alpha.1 (as 8.9.0), set it up,
 # store an item through the web interface and update to 9.0.0 with the old
 # updater; the item, the sign-in and the audit chain must survive. From 0.5
 # an attachment is added and downloaded after the update; from 0.6 it is
 # added before the update, and the session list of 0.7 shows the new
 # session; from 0.7 the 0.8 password health page and Secure Send (off)
 # are checked as well; from 0.8 the 0.9 tenant backup is made, checked and
-# restored, and /metrics stays off without a token.
+# restored, and /metrics stays off without a token. From 0.9 the
+# installation uses separate database accounts, so the 0.9 updater must
+# run the migrations with the account in migration.env.
 #
 # Expects the test releases from build-test-releases.sh in /e2e/releases.
 set -euo pipefail
 
-distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7|upgrade-0.8>}"
-mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7|upgrade-0.8>}"
+distro="${1:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7|upgrade-0.8|upgrade-0.9>}"
+mode="${2:?usage: vm-test.sh <debian|ubuntu|almalinux> <install|full|upgrade|upgrade-0.4|upgrade-0.5|upgrade-0.6|upgrade-0.7|upgrade-0.8|upgrade-0.9>}"
 releases=/e2e/releases
 base=/srv/keystead
 host=keystead.example.com
@@ -87,7 +89,7 @@ owner_password="$(openssl rand -hex 16)"
 # keystead may only read and change rows, keystead_owner migrates and backs up.
 # Older releases installed by the upgrade modes do not know the second account.
 split_accounts=false
-[[ "$mode" == install || "$mode" == full ]] && split_accounts=true
+[[ "$mode" == install || "$mode" == full || "$mode" == upgrade-0.9 ]] && split_accounts=true
 pg_setup() {
   if $split_accounts; then
     runuser -u postgres -- psql -q -c "CREATE ROLE keystead_owner LOGIN PASSWORD '$owner_password'" \
@@ -311,6 +313,7 @@ fi
 # --- upgrade from v0.4.0-alpha.1 ----------------------------------------------
 if [[ "$mode" == upgrade-0.* ]]; then
   old="${mode#upgrade-}"
+  minor="${old#0.}" # the old release's minor version, for "from 0.6 on" checks
   secret="e2e stored secret $old"
   reveal() { # item id -> prints the revealed fields
     local token
@@ -351,7 +354,7 @@ if [[ "$mode" == upgrade-0.* ]]; then
   item="${BASH_REMATCH[1]}"
   grep -qF "$secret" <<<"$(reveal "$item")" || fail "$version does not reveal the item"
   pass "$version (v$old.0-alpha.1): an item stored and revealed through the web interface"
-  if [[ "$mode" == upgrade-0.6 || "$mode" == upgrade-0.7 || "$mode" == upgrade-0.8 ]]; then
+  if (( minor >= 6 )); then
     attach "$item"
     pass "$version: an attachment stored and downloaded before the update"
   fi
@@ -383,7 +386,7 @@ if [[ "$mode" == upgrade-0.* ]]; then
     attach "$item"
     pass "after the update an attachment is added to the item from 0.5 and downloaded"
   fi
-  if [[ "$mode" == upgrade-0.6 || "$mode" == upgrade-0.7 || "$mode" == upgrade-0.8 ]]; then
+  if (( minor >= 6 )); then
     download_attachment "$item"
     pass "the attachment stored by $old is downloaded after the update"
     # 0.7: the session list shows the session of this sign-in.
@@ -392,14 +395,14 @@ if [[ "$mode" == upgrade-0.* ]]; then
     [[ "$(sql 'SELECT COUNT(*) FROM user_sessions WHERE ended_at IS NULL')" -ge 1 ]] || fail "no open session recorded"
     pass "after the update the session list of 0.7 shows the new session"
   fi
-  if [[ "$mode" == upgrade-0.7 || "$mode" == upgrade-0.8 ]]; then
+  if (( minor >= 7 )); then
     # 0.8: Secure Send off in every tenant, the health page answers.
     [[ "$(sql 'SELECT COUNT(*) FROM tenants WHERE secure_send_enabled')" == 0 ]] || fail "Secure Send is on after the update"
     [[ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' -c "$jar" -b "$jar" "$url/vault/sends/new")" == 302 ]] || fail "new send page reachable while Secure Send is off"
     grep -q 'health-tiles' <<<"$(curl -s -m 10 -c "$jar" -b "$jar" "$url/vault/health")" || fail "password health page"
     pass "after the update Secure Send is off and the password health page answers"
   fi
-  if [[ "$mode" == upgrade-0.8 ]]; then
+  if (( minor >= 8 )); then
     # 0.9: a tenant backup is written, checked and restored; metrics stay off.
     console_as keystead-deploy keystead:tenant:backup E2E --no-interaction >/tmp/backup.log 2>&1 || { cat /tmp/backup.log; fail "tenant backup after the update"; }
     backup="$(find "$base/shared/var/share/tenant-backups" -name 'keystead-tenant-*.ksbackup' | head -n 1)"

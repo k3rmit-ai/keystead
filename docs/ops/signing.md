@@ -24,8 +24,9 @@ when a key must be replaced. Background: ADR 0007.
    `keystead vX.Y.Z SHA256SUMS`.
 5. The `publish` job attaches `SHA256SUMS.minisig` and publishes the release.
    In parallel, the `image` job builds the container image from the same
-   package, pushes it by digest and signs it with cosign; `image-tags` adds
-   the version tags only after the release is published.
+   package and pushes it by digest only; `image-tags` signs it with cosign
+   and adds the version tags after the release is published, so neither
+   happens without the gate and the approval (since 1.0).
 6. The `verify` job downloads the published release and verifies signature,
    trusted comment, checksums and manifest version with the public key in
    `keys/keystead-release.pub`.

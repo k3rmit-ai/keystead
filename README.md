@@ -41,13 +41,13 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 
 ## Documentation
 
-- [Installing on a Linux VM](docs/ops/install-vm.md), [upgrading from 0.1 to 0.2](docs/ops/upgrade-0.2.md), [from 0.4 to 0.5](docs/ops/upgrade-0.5.md), [from 0.5 to 0.6](docs/ops/upgrade-0.6.md), [from 0.6 to 0.7](docs/ops/upgrade-0.7.md), [from 0.7 to 0.8](docs/ops/upgrade-0.8.md) and [from 0.8 to 0.9](docs/ops/upgrade-0.9.md)
+- [Installing on a Linux VM](docs/ops/install-vm.md), [upgrading from 0.1 to 0.2](docs/ops/upgrade-0.2.md), [from 0.4 to 0.5](docs/ops/upgrade-0.5.md), [from 0.5 to 0.6](docs/ops/upgrade-0.6.md), [from 0.6 to 0.7](docs/ops/upgrade-0.7.md), [from 0.7 to 0.8](docs/ops/upgrade-0.8.md), [from 0.8 to 0.9](docs/ops/upgrade-0.9.md) and [from 0.9 to 1.0](docs/ops/upgrade-1.0.md)
 - [Running with Docker](docs/ops/docker.md)
 - [Database](docs/ops/database.md), [tenant backups](docs/ops/backups.md), [attachments](docs/ops/attachments.md), [tenants](docs/ops/tenants.md), [keys](docs/ops/keys.md), [accounts](docs/ops/accounts.md) and [audit log](docs/ops/audit.md)
 - [Importing from KeePass and Bitwarden](docs/ops/import.md)
 - [Release signing](docs/ops/signing.md) and [release keys](docs/security/release-keys.md)
 - [Architecture decision records](docs/adr/)
-- [Threat model](docs/security/threat-model.md) and [OWASP ASVS 5.0 assessment](docs/security/asvs/README.md)
+- [Threat model](docs/security/threat-model.md) and [OWASP ASVS 5.0 assessment](docs/security/asvs/README.md); [security review for 1.0](docs/security/review-1.0.md)
 - [Accessibility](docs/accessibility.md) (WCAG 2.1 AA: what is checked, known limitations)
 - [Stability and versioning](docs/stability.md) and [security policy](SECURITY.md)
 - Security documents: [cryptography](docs/security/cryptography.md), [authentication](docs/security/authentication.md), [dependencies](docs/security/dependencies.md), [input and limits](docs/security/input-and-limits.md), [data classification](docs/security/data-classification.md); operations: [network](docs/ops/network.md), [logging](docs/ops/logging.md), [metrics](docs/ops/metrics.md)

@@ -52,7 +52,7 @@ runs as a separate operating-system user (ADR 0006).
 |---|---|---|
 | Password guessing, credential stuffing | Argon2id; per-account lockout window; per-address and per-account rate limits below the AD lockout threshold | `tests/Functional/Identity/TenantLoginTest.php`, ADR 0016 |
 | Stolen password | TOTP with replay protection (each time step once), mandatory for administrators; recovery codes hashed | ADR 0016, `tests/Functional/Identity/PlatformLoginTest.php` |
-| Tenant enumeration through the prefix | unknown prefix answers like a wrong password (message and timing) | ADR 0008, 0016 |
+| Tenant enumeration through the prefix | unknown prefix answers like a wrong password (message, and timing for tenants with local sign-in); tenants with directory or Entra sign-in can be told apart, accepted because the prefix is not a secret | ADR 0008, 0016, [review 1.0](review-1.0.md) #7 |
 | Forged Entra sign-in, login CSRF, tenant mix-up | authorization code + PKCE, state/nonce bound to session, tenant and connection; ID token checked (RS256, iss, aud, tid, nonce, times) | ADR 0026, `tests/Functional/Directory/EntraSignInTest.php` |
 | LDAP bind with empty password, DN injection | empty passwords refused; identities by immutable id (objectGUID/entryUUID); filter and DN escaping | ADR 0024 |
 | Session fixation, taken-over session | new session id on sign-in; idle and absolute timeouts; fingerprint ends sessions on password, role or factor change; StepUp (fresh TOTP) for administration, fresh code for destructive actions | ADR 0016, 0023, 0028 |
@@ -79,7 +79,7 @@ runs as a separate operating-system user (ADR 0006).
 | Threat | Mitigation | Verified by |
 |---|---|---|
 | Cross-tenant reads | fail-closed Doctrine tenant filter, write guard, tenant id in every unique index, architecture test, tenant-bound sessions | ADR 0013, `tests/Architecture/TenantOwnershipTest.php` |
-| Reading without permission | one access check (AccessControlService) for UI, search and import; key shares follow ACLs, so the database alone does not let a user decrypt | ADR 0019, 0021 |
+| Reading without permission | one access check (AccessControlService) for UI, search, import and every decryption; key shares follow the read grants, so the database alone does not let a user decrypt; a deny entry is an access rule and does not remove key shares | ADR 0019, 0021, [review 1.0](review-1.0.md) #6 |
 | Secrets at rest outside the vault (logs, sessions, caches, temp files) | secrets never logged or audited; secret pages `no-store` and not cached by Turbo; import staging as ciphertext with a key only in the browser | ADR 0020, 0027, `tests/Integration/Security/NoSecretsAtRestTest.php` |
 | Browser-side leaks | strict CSP with nonces, `frame-ancestors 'none'`, no inline script, auto-hide of revealed secrets | `src/Shared/Http/SecurityHeadersSubscriber.php`, `tests/browser/public.spec.ts` |
 | Database or backup theft | everything secret encrypted; the root key is never in the database or backup | ADR 0014 |
@@ -127,9 +127,10 @@ runs as a separate operating-system user (ADR 0006).
   real installations.
 - The **release signing key** is stored unencrypted in the approval-gated
   GitHub environment secret, the backup key on the maintainer's
-  workstation, and the release build runs Composer with plugins and a
-  write-capable token (decision 2026-12-22; hardening planned for phase 2,
-  [remediation plan](asvs/remediation.md)).
+  workstation, and the release build runs Composer with the allowed
+  plugins (decision 2026-12-22; since 0.9 the build has a read-only token
+  and a gate job checks commit, pull request and checks before the
+  signing approval, [remediation plan](asvs/remediation.md)).
 - **Tenant administrators** can reset a user's password and second factor
   and so take the account over, also under administrator visibility
   "deny"; every reset is audited and, since 0.7, announced to the owner by

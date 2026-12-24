@@ -33,11 +33,14 @@ systemd timers or by hand.
 | 9 | Docker health check → `http://127.0.0.1:8080/health` | HTTP inside the container | not needed (loopback) | none | `deploy/docker/Dockerfile` |
 | 10 | Operator → server | SSH, console, `docker compose` | operator's responsibility | operator's | outside Keystead |
 | 11 | Monitoring (Prometheus) → `/metrics` (optional, since 0.9) | HTTPS 443 through the web server like #1 | as #1 | bearer token `KEYSTEAD_METRICS_TOKEN`, optional address list `KEYSTEAD_METRICS_ALLOW` | `.env.local` / `.env` ([metrics.md](metrics.md)) |
+| 12 | Web, worker → SMTP server (optional, since 0.8) | SMTP 587 with STARTTLS or 465 with TLS | as the DSN says; certificate verified by Symfony Mailer | user and password in `MAILER_DSN` | `MAILER_DSN` ([mail.md](mail.md)) |
+| 13 | Web (upload) → clamd (optional, since 0.9) | `unix://` socket or `tcp://` (normally `127.0.0.1:3310`; Docker: `clamav:3310` on the Compose network) | **none**: clamd has no TLS; the attachment's plaintext crosses this connection | none | `KEYSTEAD_CLAMAV` ([attachments.md](attachments.md)); keep clamd on the same host or Compose network, never across a network you do not control |
+| 14 | Web, console, worker → Have I Been Pwned (optional) | HTTPS 443 to `api.pwnedpasswords.com` | verified; no redirects | none (k-anonymity: the first 5 hex characters of the SHA-1 hash, padded answers) | `KEYSTEAD_BREACHED_PASSWORDS=online` (ADR 0036, 0040) |
 
 What Keystead does **not** do:
 
-- **No e-mail.** There is no SMTP or mail transport; notifications by
-  e-mail are planned for phase 2 ([remediation plan](../security/asvs/remediation.md)).
+- **No e-mail unless configured.** Without `MAILER_DSN` (default
+  `null://null`) nothing is sent (#12).
 - **No log or audit forwarding.** Logs go to local files, journald or the
   container log ([logging.md](logging.md)); SIEM forwarding is planned for
   phase 3.
@@ -67,6 +70,7 @@ only, and drop everything else:
 | `login.microsoftonline.com`, `graph.microsoft.com` (or the cloud's hosts listed in #5) | 443 | web, worker | tenants with Entra ID sign-in |
 | `api.pwnedpasswords.com` | 443 | web, console, worker | `KEYSTEAD_BREACHED_PASSWORDS=online` (ADR 0036); the worker for vault passwords of tenants that opted in (ADR 0040) |
 | your SMTP server | 587 or 465 | web, worker | `MAILER_DSN` set ([mail.md](mail.md)) |
+| the clamd host, if not this server | as configured | web | `KEYSTEAD_CLAMAV` with a remote `tcp://` address: avoid, see #13 |
 | `api.github.com`, `github.com`, GitHub's release storage host | 443 | updater, web (release check) | VM installations that update online |
 | the host in `KEYSTEAD_HEALTH_URL` (normally this server itself) | 443 | updater | when set |
 | DNS resolvers | 53 | all | always |

@@ -59,7 +59,7 @@ algorithm or certificate, and reviewed with every minor release.
 | 10 | Password hashes | Argon2id, 19 MiB memory, 3 iterations, 1 thread (`keystead.password.memory_kib` and `keystead.password.iterations` in `config/services.yaml`; `src/Identity/Password/PasswordHasher.php`); re-hashed at sign-in when the parameters change | `users`, `platform_admins` | database readers (hash only) | local passwords | — |
 | 11 | `APP_SECRET` | Symfony `kernel.secret` (`config/packages/framework.yaml`); 32 random bytes as hex from `deploy/bin/install.sh`, operator-set for Docker | `shared/config/.env.local` (VM), `.env` (Docker) | the application users; root | Symfony internals only. Keystead's own code does not use it: CSRF tokens are random values kept in the session, and no signed URLs, login links or remember-me cookies are configured | Keystead data encryption |
 | 12 | Audit chain hashes | SHA-256, unkeyed, over each event and its predecessor (`src/Audit/AuditRecord.php::hash`, ADR 0015) | `audit_events`, `platform_audit_events` | anyone with database read access (not secret) | tamper evidence | proof against an attacker who rewrites a whole chain (that needs anchors kept elsewhere, ADR 0015) |
-| 13 | Import staging keys | 256-bit random per upload, XChaCha20-Poly1305, bound to tenant, user, target folder and job id; single use, 15 minutes (`src/Import/Staging.php::queue`, ADR 0045) | in the page's ticket (the user's browser) and, only while the worker parses (seconds), in its queue message; ciphertext of the upload and then of the parsed entries in `import_jobs` | the browser; the server only during parsing | one import | — |
+| 13 | Import staging keys | 256-bit random per upload, XChaCha20-Poly1305, bound to tenant, user, target folder and job id; single use, 15 minutes (`src/Import/Staging.php::queue`, ADR 0045) | in the page's ticket (the user's browser) and in its queue message until the worker takes it (seconds while the worker runs; a message older than 15 minutes is dropped unread and the job deleted, and an hourly purge removes abandoned jobs); ciphertext of the upload and then of the parsed entries in `import_jobs` | the browser; the server only during parsing | one import | — |
 | 14 | Entra app credential: certificate | RSA private key, at least 2048 bits accepted (`src/Directory/Entra/EntraConnections.php::useCertificate`); signs the client assertion with RS256, `x5t` and `x5t#S256` in the header, lifetime 300 s (`src/Directory/Entra/EntraClient.php`) | private key encrypted with the tenant key, bound to the connection; certificate and expiry in the clear in `entra_connections` | the application with the tenant key; whoever created the key pair | authenticating Keystead's app registration to Microsoft | — |
 | 15 | Entra app credential: client secret | shared secret issued by Microsoft, 1–1024 bytes (`src/Directory/Entra/EntraConnections.php::useSecret`) | encrypted with the tenant key, bound to the connection; optional expiry date for the warning | the application with the tenant key; Microsoft | as 14 | — |
 | 16 | Entra ID token signing keys | RSA, RS256 only; Microsoft's published keys, fetched per tenant and cached (`src/Directory/Entra/IdTokenValidator.php`) | application cache (public keys) | public | verifying ID tokens | — |
@@ -140,6 +140,12 @@ item's data key on demand, and nothing reminds the operator when a root or
 tenant key exceeds its crypto-period.
 
 ## Algorithm choices and NIST guidance
+
+Every call of a cryptographic primitive in `src/` is listed in the
+[cryptographic inventory](crypto-inventory.md); CI (`tools/ci/crypto-inventory.php`)
+fails when code and list differ. Plain SHA-1 appears twice, both set by an
+external protocol and not used for security: the certificate thumbprint
+(`x5t`) Entra ID expects, and the Have I Been Pwned range query.
 
 Every primitive in use offers at least 128 bits of classical security
 except where an external party sets the size: 256-bit symmetric keys

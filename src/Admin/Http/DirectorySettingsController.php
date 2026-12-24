@@ -12,6 +12,7 @@ use Keystead\Directory\DirectoryMappings;
 use Keystead\Directory\Domain\DirectoryConnection;
 use Keystead\Directory\Domain\EntraConnection;
 use Keystead\Directory\Sync\DirectorySync;
+use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Directory\DirectoryUnavailable;
@@ -44,8 +45,10 @@ use Symfony\Component\Uid\Uuid;
  * directory server can sign in as anybody in it.
  *
  * Actions that change something, or check a person's password, need a
- * fresh TOTP code (StepUp). Everything that asks the directory is
- * rate-limited per administrator.
+ * TOTP code (StepUp); a password check needs a fresh one every time and
+ * counts against the same per-name limit as signing in, so it cannot be
+ * used to guess directory passwords (review 1.0, #2). Everything that
+ * asks the directory is rate-limited per administrator.
  */
 final class DirectorySettingsController extends AbstractController
 {
@@ -64,6 +67,8 @@ final class DirectorySettingsController extends AbstractController
         private readonly StepUp $stepUp,
         #[Autowire(service: 'limiter.keystead_directory_admin')]
         private readonly RateLimiterFactoryInterface $limiter,
+        #[Autowire(service: 'limiter.keystead_directory_sign_in')]
+        private readonly RateLimiterFactoryInterface $nameLimiter,
     ) {
     }
 
@@ -94,7 +99,7 @@ final class DirectorySettingsController extends AbstractController
         $actor = Actor::of(ActorType::User, $account->accountId, $account->label);
         if (\in_array(null !== $password ? 'test_user_password' : $action, self::CONFIRMED, true)) {
             $code = $request->request->get('code');
-            $confirmed = $this->stepUp->confirm($admin, \is_string($code) ? $code : '', $actor, 'directory_settings', $request->getSession());
+            $confirmed = $this->stepUp->confirm($admin, \is_string($code) ? $code : '', $actor, 'directory_settings', $request->getSession(), null !== $password);
             if ('ok' !== $confirmed) {
                 return $this->page($request, $account, ['error' => 'settings.sign_in.error.code_'.$confirmed], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
@@ -128,6 +133,14 @@ final class DirectorySettingsController extends AbstractController
     private function testUser(Request $request, AuthenticatedAccount $account, #[\SensitiveParameter] ?string $password, Actor $actor): Response
     {
         $username = self::field($request, 'username', 256);
+        $nameLimit = null;
+        if (null !== $password) {
+            // The limit of directory sign-ins per tenant and name (TenantLoginAuthenticator::askDirectory).
+            $nameLimit = $this->nameLimiter->create(($this->tenants->find($this->context->current())?->prefix()->value ?? '?').'|'.hash('sha256', Account::canonical($username)));
+            if (!$nameLimit->consume()->isAccepted()) {
+                return $this->page($request, $account, ['username' => $username, 'error' => 'settings.directory.error.throttled_name'], Response::HTTP_TOO_MANY_REQUESTS);
+            }
+        }
         try {
             $preview = $this->inspector->previewUser($username, $password, $actor);
         } catch (\InvalidArgumentException) {
@@ -135,6 +148,9 @@ final class DirectorySettingsController extends AbstractController
         }
         if (null === $preview) {
             return $this->page($request, $account, ['username' => $username, 'error' => 'settings.directory.error.no_user'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if (true === $preview->passwordAccepted) {
+            $nameLimit?->reset();
         }
         $names = [];
         foreach ($this->mappings->all() as $mapping) {

@@ -37,5 +37,5 @@ deptrac:
     Send:      [Shared, Tenancy, Identity, Audit]
     Backup:    [Shared, Crypto, Tenancy, Audit]
     Metrics:   [Shared, Backup]
-    Maintenance: [Shared, Directory, Send, Vault, Backup]
+    Maintenance: [Shared, Directory, Send, Vault, Backup, Import]
     Admin:     [Shared, Tenancy, Identity, Access, Directory, Vault, Crypto, Audit, Import, Update, Send]

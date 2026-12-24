@@ -8,6 +8,8 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '1 minute'
+        # Failed sign-ins (and activation attempts) per address; successful
+        # sign-ins do not count, so many people behind one address can sign in.
         keystead_login_address:
             policy: sliding_window
             limit: 50
@@ -32,6 +34,13 @@ framework:
         keystead_reveal:
             policy: sliding_window
             limit: 120
+            interval: '10 minutes'
+        # Changing requests in the vault and Secure Send per person
+        # (Keystead\Shared\Http\WriteThrottle): far above what a person
+        # clicks, low enough to stop a flooding script.
+        keystead_vault_write:
+            policy: sliding_window
+            limit: 300
             interval: '10 minutes'
         # Activation attempts per account and address (codes have 140 bits, so
         # guessing stays hopeless from many addresses; per account alone,

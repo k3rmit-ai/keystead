@@ -35,7 +35,9 @@ algorithm or certificate, and reviewed with every minor release.
 - **Key separation:** subkeys of the root key are derived per purpose with
   `crypto_kdf` (BLAKE2b) and an 8-character context
   (`src/Crypto/KeyDerivation.php::derive`): `KSTenant` wraps tenant keys,
-  `KSPlatfm` encrypts platform secrets. No key serves two purposes.
+  `KSPlatfm` encrypts platform secrets, `KSReuse_` keys the reuse
+  fingerprints of vault passwords, `KSBackup` wraps the file keys of tenant
+  backups. No key serves two purposes.
 - **No oversharing:** every private key belongs to exactly one principal
   (the server opens it on that principal's behalf); shared secrets (Entra
   client secret, LDAP bind password) are shared only between Keystead and
@@ -45,7 +47,7 @@ algorithm or certificate, and reviewed with every minor release.
 
 | # | Key or secret | Algorithm, size, library | Stored | Readable by | May protect / used for | Must not be used for |
 |---|---|---|---|---|---|---|
-| 1 | Root key | 256-bit random; subkeys via `crypto_kdf` (BLAKE2b); key id: keyed BLAKE2b of a constant, 64 bits shown (`src/Crypto/RootKey/RootKey.php`) | file outside web root and database, one `ks-root-v1:` line per key, primary first: `/etc/keystead/root.key` (VM, root:keystead 0640) or Compose secret `root_key` (Docker, uid 10001, 0400). Refused if others can read it, anyone but the owner can write it, or it belongs to anyone but root or the process user (`src/Crypto/RootKey/RootKeyProvider.php`). Never in a database backup | root, `keystead-web` and `keystead-deploy` (VM; accepted in ADR 0014); the container user (Docker) | deriving the tenant-key wrapping key and the platform-secrets key | direct encryption of any data |
+| 1 | Root key | 256-bit random; subkeys via `crypto_kdf` (BLAKE2b); key id: keyed BLAKE2b of a constant, 64 bits shown (`src/Crypto/RootKey/RootKey.php`) | file outside web root and database, one `ks-root-v1:` line per key, primary first: `/etc/keystead/root.key` (VM, root:keystead 0640) or Compose secret `root_key` (Docker, uid 10001, 0400). Refused if others can read it, anyone but the owner can write it, or it belongs to anyone but root or the process user (`src/Crypto/RootKey/RootKeyProvider.php`). Never in a database backup | root, `keystead-web` and `keystead-deploy` (VM; accepted in ADR 0014); the container user (Docker) | deriving the tenant-key wrapping key, the platform-secrets key, the reuse-fingerprint key and the tenant-backup wrapping key | direct encryption of any data |
 | 2 | Tenant keys | 256-bit random, XChaCha20-Poly1305-IETF, random 192-bit nonces | `tenant_keys`, one row per version, wrapped with the `KSTenant` subkey of a root key and bound to tenant and version | the application with the root key; database readers see only the wrapped key | principal private keys, user TOTP secrets, LDAP bind passwords and Entra credentials of the same tenant (`src/Tenancy/Key/TenantKeys.php`) | item contents (those use item data keys); data of another tenant (the tenant id is in the associated data) |
 | 3 | Item data keys | 256-bit random per item and data key version, XChaCha20 with Poly1305 (AEAD) | never stored in the clear; sealed per principal in `item_key_shares` | the application, by opening a share of a principal who currently has access | the secret fields of that one item (`item_fields`), bound to tenant, item, version, data key version and field (`src/Vault/Crypto/ItemCrypto.php`) | any other item; searchable metadata (title, user name, URL and tags are stored unencrypted, ADR 0010) |
 | 4 | Item key shares | `crypto_box_seal`: X25519 with an ephemeral sender key, XSalsa20 with Poly1305; context sealed inside and compared on opening (`src/Crypto/Box/SealedBox.php`) | `item_key_shares` | the holder of the principal's private key | one item data key for one principal | — |
@@ -69,7 +71,8 @@ algorithm or certificate, and reviewed with every minor release.
 | 22 | Release verification keys | Ed25519 public keys, embedded in the application and in `keys/` | repository, application | public | verifying update packages (`src/Update/Verification/MinisignVerifier.php`) | — |
 | 23 | Container image signature | cosign keyless (Sigstore) with the release workflow's GitHub OIDC identity (`.github/workflows/publish-release.yml`) | no long-lived key | — | image provenance | — |
 | 24 | TLS server certificate and key | operator's choice; the shipped web server configurations allow TLS 1.2 and 1.3 with the Mozilla "intermediate" ciphers (`deploy/nginx/keystead-vm.conf`, `deploy/apache/keystead.conf`) | web server or reverse proxy | root, the web server | browser ↔ Keystead | — |
-| 25 | Database password | static password in `DATABASE_URL` | `.env.local` (VM) or `.env` (Docker) | the application users; root | database login | — |
+| 25 | Database passwords | static passwords in `DATABASE_URL` (runtime) and, optionally, `KEYSTEAD_MIGRATION_DATABASE_URL` (migrations, ADR 0041) | `.env.local` (VM) or `.env` (Docker); the migration URL in `shared/config/migration.env` (0600, deploy user) | the application users; root; the migration URL only the deploy user and root | database login | — |
+| 26 | Tenant backup file keys | 256-bit random per backup; the file is a libsodium secretstream (XChaCha20-Poly1305) of messages whose first one authenticates the header and whose last carries the FINAL tag (`src/Crypto/SecretStream.php`, `src/Backup/BackupFile.php`) | in the backup header, wrapped with the `KSBackup` subkey of the primary root key (XChaCha20-Poly1305), bound to tenant and time (`src/Backup/BackupKey.php`, ADR 0042) | the application with the root key | one tenant backup | — |
 
 Data types per key, in short: item secrets only under item data keys;
 authentication and integration secrets of a tenant only under its tenant

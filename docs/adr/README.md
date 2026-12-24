@@ -47,3 +47,4 @@ that supersedes the old one.
 | [0039](0039-password-policies.md) | Password policies for vault items | Accepted |
 | [0040](0040-password-health.md) | Password health | Accepted |
 | [0041](0041-separate-database-accounts.md) | Separate database accounts for the runtime and for migrations | Accepted |
+| [0042](0042-tenant-backups.md) | Encrypted backups per tenant with a restore test | Accepted |

@@ -64,3 +64,13 @@ updater and pipeline (minisign verification, tar and path policy, privilege
 separation, pinned actions, gated signing); injection and input handling
 (SQL, KeePass XML, CSV and JSON limits, no user-controlled URLs, logs
 without secrets).
+
+## Release candidate
+
+`v1.0.0-rc.1` was published on 2026-12-24 with every job of the release
+pipeline green, including the verification of the published release and of
+the signed image. Checked again by hand in a clean Debian 13 container:
+the minisign signature of `SHA256SUMS` against `keys/keystead-release.pub`,
+the checksums of the package, the SBOM (CycloneDX 1.6, 106 components) and
+the release manifest (version `1.0.0-rc.1`, channel `rc`). The candidate
+needed no fix, so 1.0.0 is built from the same code.

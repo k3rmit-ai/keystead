@@ -94,7 +94,18 @@ services:
       - keystead-db:/var/lib/mysql
     restart: unless-stopped
 
+  # Malware scanning of attachments (profile clamav, ADR 0046): add "clamav"
+  # to COMPOSE_PROFILES and set KEYSTEAD_CLAMAV=tcp://clamav:3310 in .env.
+  # The first start downloads the signatures and takes a few minutes.
+  clamav:
+    profiles: [clamav]
+    image: clamav/clamav:stable
+    volumes:
+      - keystead-clamav:/var/lib/clamav
+    restart: unless-stopped
+
 volumes:
+  keystead-clamav:
   keystead-data:
   keystead-db:
 

@@ -51,6 +51,14 @@ class ItemAttachment implements TenantOwned
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    /**
+     * Malware scan (ADR 0046): "clean", "unscanned" (the scanner was not
+     * reachable and the tenant accepts that) or "none" (no scanner
+     * configured, or stored before 0.9).
+     */
+    #[ORM\Column(length: 16, options: ['default' => 'none'])]
+    private string $scanStatus = 'none';
+
     public function __construct(string $id, Item $item, int $dataKeyVersion, string $wrappedKey, string $encryptedName, int $sizeBytes, string $authorId, \DateTimeImmutable $now)
     {
         if (!Uuid::isValid($id)) {
@@ -110,6 +118,19 @@ class ItemAttachment implements TenantOwned
     public function authorId(): string
     {
         return $this->authorId;
+    }
+
+    public function scanStatus(): string
+    {
+        return $this->scanStatus;
+    }
+
+    public function markScan(string $status): void
+    {
+        if (!\in_array($status, ['clean', 'unscanned', 'none'], true)) {
+            throw new \InvalidArgumentException('Unknown scan status.');
+        }
+        $this->scanStatus = $status;
     }
 
     public function createdAt(): \DateTimeImmutable

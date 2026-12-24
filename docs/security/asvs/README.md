@@ -35,7 +35,7 @@ build until the assessment is updated.
 | [V2 Validation and Business Logic](V02-validation-and-business-logic.md) | L2 | 10 | 1 | 0 | 0 | 2 |
 | [V3 Web Frontend Security](V03-web-frontend-security.md) | L2 | 17 | 0 | 0 | 2 | 12 |
 | [V4 API and Web Service](V04-api-and-web-service.md) | L2 | 4 | 0 | 0 | 6 | 6 |
-| [V5 File Handling](V05-file-handling.md) | L2 | 7 | 1 | 1 | 0 | 4 |
+| [V5 File Handling](V05-file-handling.md) | L2 | 8 | 1 | 0 | 0 | 4 |
 | [V6 Authentication](V06-authentication.md) | L3 | 36 | 3 | 0 | 8 | 0 |
 | [V7 Session Management](V07-session-management.md) | L3 | 19 | 0 | 0 | 0 | 0 |
 | [V8 Authorization](V08-authorization.md) | L2 | 7 | 0 | 0 | 0 | 6 |
@@ -48,10 +48,10 @@ build until the assessment is updated.
 | [V15 Secure Coding and Architecture](V15-secure-coding-and-architecture.md) | L3 | 19 | 2 | 0 | 0 | 0 |
 | [V16 Security Logging and Error Handling](V16-security-logging-and-error-handling.md) | L2 | 14 | 1 | 1 | 0 | 1 |
 | [V17 WebRTC](V17-webrtc.md) | L2 | 0 | 0 | 0 | 7 | 5 |
-| **Total (345)** | | **209** | **16** | **2** | **64** | **54** |
+| **Total (345)** | | **210** | **16** | **1** | **64** | **54** |
 
-Of the 227 applicable requirements in scope, 209 (92 %) are met, 16
-partly met and 2 not met (state of 0.9, steps 15.1 to 15.5: request id, audited denials, the security log, separate database accounts, MySQL/MariaDB TLS, retention and personal export; before that 0.7: fixes of 0.5, attachments of 0.6,
+Of the 227 applicable requirements in scope, 210 (93 %) are met, 16
+partly met and 1 not met (state of 0.9, steps 15.1 to 15.6: request id, audited denials, the security log, separate database accounts, MySQL/MariaDB TLS, retention, personal export, import parsing in the worker and malware scanning; before that 0.7: fixes of 0.5, attachments of 0.6,
 which made malware scanning, V5.4.3, applicable, and the notifications,
 session registry, passkeys and password checks of 0.7; the first assessment found 162 met, 51 partial, 13 gaps). The open items and their
 schedule are in the [remediation plan](remediation.md).

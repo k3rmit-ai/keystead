@@ -16,6 +16,10 @@ final class RuleViolation extends \InvalidArgumentException
     public const string TOO_LARGE = 'too_large';
     public const string TOO_MANY = 'too_many';
     public const string QUOTA = 'quota';
+    /** The malware scanner found something in an attachment (ADR 0046). */
+    public const string INFECTED = 'infected';
+    /** The malware scanner is not reachable and the tenant refuses unscanned attachments. */
+    public const string SCANNER_UNAVAILABLE = 'scanner_unavailable';
     public const string TOO_DEEP = 'too_deep';
     public const string PERSONAL_ROOT = 'personal_root';
     public const string NOT_EMPTY = 'not_empty';

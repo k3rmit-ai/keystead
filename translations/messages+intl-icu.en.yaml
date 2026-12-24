@@ -570,7 +570,10 @@ vault:
     delete_confirm: Delete this attachment? This cannot be undone.
     deleted: The attachment was deleted.
     unreadable: (cannot be opened)
+    unscanned: not checked for malware
     error:
+      infected: The file was refused because the malware scanner found something in it.
+      scanner_unavailable: The malware scanner cannot be reached, so the file was not attached. Try again later.
       upload: The file could not be uploaded. Please try again.
       too_large: The file is too large.
       too_many: This item already has the most attachments allowed.
@@ -722,6 +725,10 @@ settings:
     keep_days: Keep older versions for (days)
     keep_days_hint: 30 to 3650; empty keeps them for ever. Older versions are deleted every night by the worker, and cannot be restored afterwards.
     export_title: Personal export
+    scan_title: Malware scan of attachments
+    scan_intro: Every new attachment is checked for malware first. When the scanner cannot be reached,
+    scan_reject: refuse the attachment (recommended)
+    scan_accept: attach it and mark it "not checked for malware"
     plaintext_export: Allow unencrypted personal exports
     plaintext_export_hint: Users can always export their personal entries as a password-protected file. With this, they may also download an unencrypted file, which anyone who finds it can read.
     error:

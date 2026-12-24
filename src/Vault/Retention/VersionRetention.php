@@ -83,6 +83,33 @@ final readonly class VersionRetention
     }
 
     /**
+     * Whether attachments are accepted unscanned while the malware scanner
+     * is unreachable (ADR 0046).
+     *
+     * @return bool false when nothing changed
+     */
+    public function changeAcceptUnscanned(Tenant $tenant, bool $accept, Actor $actor): bool
+    {
+        $tenantId = $tenant->id();
+
+        return $this->context->runAs($tenantId, fn (): bool => $this->entityManager->wrapInTransaction(function () use ($tenantId, $accept, $actor): bool {
+            $tenant = $this->entityManager->find(Tenant::class, $tenantId->value);
+            if (!$tenant instanceof Tenant) {
+                return false;
+            }
+            $this->entityManager->refresh($tenant, LockMode::PESSIMISTIC_WRITE);
+            if ($tenant->acceptUnscanned() === $accept) {
+                return false;
+            }
+            $tenant->changeAcceptUnscanned($accept);
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('tenant.malware_scan_changed', $actor, ['accept_unscanned' => $accept], 'tenant', $tenantId->value);
+
+            return true;
+        }));
+    }
+
+    /**
      * Applies the tenant's rule; returns the number of deleted versions.
      */
     public function prune(TenantId $tenantId): int

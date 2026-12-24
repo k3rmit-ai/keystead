@@ -3,15 +3,20 @@
 Keystead is a self-hosted, multi-tenant enterprise password manager for teams.
 It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 
-> **Status: early development.** Phase 0 (foundation: signed releases, verified
-> in-app updater with automatic rollback, VM and Docker deployment) is in place;
-> the password manager itself follows in Phase 1. Keystead is not ready for
-> production use. Do not store real credentials in it yet.
+> **Status: 1.0.** Shared and personal vaults with per-item encryption,
+> access rules for users and groups, sign-in with passwords, TOTP, passkeys,
+> Active Directory/LDAP and Microsoft Entra ID, Secure Send, import and
+> export, audit log, tenant backups and a signed in-app updater. From 1.0.0
+> on Keystead follows semantic versioning ([stability](docs/stability.md));
+> only the latest release receives security fixes ([SECURITY.md](SECURITY.md)).
+> Active Directory and Entra ID sign-in are marked beta until they have been
+> tested against more real directories; screen readers have not been tested
+> by people yet ([accessibility](docs/accessibility.md)).
 
 ## Goals
 
-- At least the feature set of [TeamPass](https://teampass.net/features.html),
-  plus enterprise features such as SCIM, just-in-time access, four-eyes
+- At least the feature set of [TeamPass](https://teampass.net/features.html);
+  after 1.0 enterprise features such as SCIM, just-in-time access, four-eyes
   approval and break-glass access.
 - Login against on-premises Active Directory and generic LDAP, with group
   mapping and scheduled synchronisation, per tenant.
@@ -28,7 +33,7 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 - No protection against a malicious root administrator of the server itself.
   See [ADR 0002](docs/adr/0002-server-side-envelope-encryption.md).
 
-## Requirements (planned)
+## Requirements
 
 - PHP 8.4 or newer with `sodium`, `ldap`, `intl`, `pdo_mysql` or `pdo_pgsql`
 - MariaDB 11.4+, MySQL 8.4+ or PostgreSQL 16+
@@ -44,6 +49,7 @@ It is built with PHP and Symfony and runs on a Linux VM or in Docker.
 - [Architecture decision records](docs/adr/)
 - [Threat model](docs/security/threat-model.md) and [OWASP ASVS 5.0 assessment](docs/security/asvs/README.md)
 - [Accessibility](docs/accessibility.md) (WCAG 2.1 AA: what is checked, known limitations)
+- [Stability and versioning](docs/stability.md) and [security policy](SECURITY.md)
 - Security documents: [cryptography](docs/security/cryptography.md), [authentication](docs/security/authentication.md), [dependencies](docs/security/dependencies.md), [input and limits](docs/security/input-and-limits.md), [data classification](docs/security/data-classification.md); operations: [network](docs/ops/network.md), [logging](docs/ops/logging.md), [metrics](docs/ops/metrics.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)

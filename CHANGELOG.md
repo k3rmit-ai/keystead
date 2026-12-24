@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.0.0-rc.1](https://github.com/k3rmit-ai/keystead/compare/v0.9.0-alpha.1...v1.0.0-rc.1) (2026-12-24)
+
+
+### Features
+
+* **a11y:** WCAG 2.1 AA checks on every page, fixes, conformance statement ([#89](https://github.com/k3rmit-ai/keystead/issues/89)) ([e355556](https://github.com/k3rmit-ai/keystead/commit/e3555566a753c386f142e9f55012e68b41617f64))
+
+
+### Bug Fixes
+
+* **security:** findings of the 1.0 security review ([#91](https://github.com/k3rmit-ai/keystead/issues/91)) ([fa8236a](https://github.com/k3rmit-ai/keystead/commit/fa8236ab340435e2b32081eb825dbbea924c53bc))
+
+
+### Documentation
+
+* security policy, stability promise and README status for 1.0 ([#92](https://github.com/k3rmit-ai/keystead/issues/92)) ([107bd9b](https://github.com/k3rmit-ai/keystead/commit/107bd9bbc54137edad9e149a942b4545332d4fa3))
+
 ## [0.9.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.8.0-alpha.1...v0.9.0-alpha.1) (2026-12-24)
 
 

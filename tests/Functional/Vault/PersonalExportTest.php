@@ -137,6 +137,7 @@ final class PersonalExportTest extends WebTestCase
             self::assertInstanceOf(FileFormField::class, $upload);
             $upload->upload($copy);
             $this->client->submit($form);
+            \Keystead\Tests\Support\ImportWorker::finish($this->client, self::getContainer());
             if (null !== $error) {
                 self::assertResponseStatusCodeSame(422);
                 self::assertSelectorTextContains('main', $error);

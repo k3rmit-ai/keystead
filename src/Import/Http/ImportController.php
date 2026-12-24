@@ -112,39 +112,52 @@ final class ImportController extends VaultHttp
                 if (ImportFormat::BitwardenJson === $format) {
                     $content = $this->openPasswordProtected($content, (string) $request->request->get('file_password', ''));
                 }
-                $parsed = $format->read($content);
+                $keepFolders = '1' === self::field($request, 'keep_folders', 1) && $this->mayManage($folder, $user);
+                // Parsed by the worker, not by the web server (ADR 0045).
+                $ticket = $this->staging->queue($format, $keepFolders, $content, $user, $folder);
             } catch (UnreadableFile $e) {
                 return $this->formPage($folder, $user, 'import.unreadable.'.$e->reason, Response::HTTP_UNPROCESSABLE_ENTITY, $format);
             } finally {
                 sodium_memzero($content);
             }
 
-            $keepFolders = '1' === self::field($request, 'keep_folders', 1) && $this->mayManage($folder, $user);
-            $plan = $this->planner->plan($parsed, $keepFolders);
-            $ticket = $plan->hasErrors() ? null : $this->staging->stage(new StagedImport($format, $keepFolders, $parsed), $user, $folder);
-            // Imports are never refused for the policy (ADR 0039), only reported.
-            $rules = $this->policies->effective($folder);
-            $breaking = 0;
-            foreach (null === $rules ? [] : $parsed->entries as $entry) {
-                if (null !== $rules && '' !== $entry->password() && [] !== $rules->problems($entry->password())) {
-                    ++$breaking;
-                }
-            }
-
-            return $this->page('vault/import_preview.html.twig', [
-                'folder' => $folder,
-                'format' => $format,
-                'keep_folders' => $keepFolders,
-                'plan' => $plan,
-                'rows' => \array_slice($plan->entries, 0, self::PREVIEW_ROWS),
-                'ticket' => $ticket,
-                'lifetime_minutes' => intdiv(Staging::LIFETIME, 60),
-                'policy_breaking' => $breaking,
-            ], $plan->hasErrors() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
+            return $this->waitingPage($folder, $ticket, 0);
         } finally {
             // Normally gone already; PHP would delete it at the end of the request anyway.
             self::remove($path);
         }
+    }
+
+    /**
+     * Asked again by the waiting page (automatically, or with its button)
+     * until the worker has parsed the upload.
+     */
+    #[Route('/vault/folders/{id}/import/ready', name: 'vault_import_ready', methods: ['POST'])]
+    public function ready(Request $request, string $id): Response
+    {
+        $user = $this->currentUser();
+        $folder = $this->writableFolder($id, $user);
+        if (!$this->validCsrf($request, self::CSRF)) {
+            return $this->formPage($folder, $user, 'vault.error.expired', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $ticket = self::field($request, 'ticket', 200);
+        $status = $this->staging->status($ticket, $user, $folder);
+        if (null === $status) {
+            return $this->formPage($folder, $user, 'import.error.expired', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        [$state, $reason, $age, $format] = $status;
+        if (Staging::FAILED === $state) {
+            $this->staging->discard();
+            $key = \in_array($reason, ['failed', 'crashed', 'damaged'], true) ? 'import.error.parse_'.$reason : 'import.unreadable.'.$reason;
+
+            return $this->formPage($folder, $user, $key, Response::HTTP_UNPROCESSABLE_ENTITY, $format);
+        }
+        $staged = Staging::READY === $state ? $this->staging->peek($ticket, $user, $folder) : null;
+        if (null === $staged) {
+            return $this->waitingPage($folder, $ticket, $age);
+        }
+
+        return $this->previewPage($folder, $user, $staged, $ticket);
     }
 
     #[Route('/vault/folders/{id}/import/confirm', name: 'vault_import_confirm', methods: ['POST'])]
@@ -265,6 +278,39 @@ final class ImportController extends VaultHttp
         if (null !== $path && is_file($path)) {
             unlink($path);
         }
+    }
+
+    private function waitingPage(Folder $folder, string $ticket, int $age): Response
+    {
+        return $this->page('vault/import_waiting.html.twig', [
+            'folder' => $folder,
+            'ticket' => $ticket,
+            'slow' => $age > 30,
+        ], Response::HTTP_ACCEPTED);
+    }
+
+    private function previewPage(Folder $folder, TenantUser $user, StagedImport $staged, string $ticket): Response
+    {
+        $plan = $this->planner->plan($staged->file, $staged->keepFolders);
+        // Imports are never refused for the policy (ADR 0039), only reported.
+        $rules = $this->policies->effective($folder);
+        $breaking = 0;
+        foreach (null === $rules ? [] : $staged->file->entries as $entry) {
+            if (null !== $rules && '' !== $entry->password() && [] !== $rules->problems($entry->password())) {
+                ++$breaking;
+            }
+        }
+
+        return $this->page('vault/import_preview.html.twig', [
+            'folder' => $folder,
+            'format' => $staged->format,
+            'keep_folders' => $staged->keepFolders,
+            'plan' => $plan,
+            'rows' => \array_slice($plan->entries, 0, self::PREVIEW_ROWS),
+            'ticket' => $plan->hasErrors() ? null : $ticket,
+            'lifetime_minutes' => intdiv(Staging::LIFETIME, 60),
+            'policy_breaking' => $breaking,
+        ], $plan->hasErrors() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
     /**

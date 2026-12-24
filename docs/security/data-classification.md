@@ -40,7 +40,7 @@ anyone holding it) carry the class of what they contain.
 | Directory bind passwords, Entra client secrets and certificate keys | `directory_connections`, `entra_connections` | encrypted with the tenant key (ADR 0024, 0026) | entered on the console; to the directory only over LDAPS/StartTLS or HTTPS ([network](../ops/network.md)) |
 | `APP_SECRET`, database password | `shared/config/.env.local` (0640, deploy user, group `keystead`), Docker `.env` | file permissions; a secrets manager is planned for phase 3 | — |
 | Session ids, CSRF tokens, Entra flow state (state, nonce, PKCE verifier) | cookie `__Host-keystead_session`; session files in `shared/var/sessions` (VM) or `/data/sessions` (Docker) | file permissions (web server user and group); sessions end after 30 minutes idle or 12 hours | TLS; Secure, HttpOnly, SameSite=Lax cookie |
-| Import staging | `KEYSTEAD_IMPORT_STAGING_DIR` (tmpfs recommended) | encrypted with a key that exists only in the preview page's confirmation form; 15 minutes (`src/Import/Staging.php`, ADR 0027) | TLS |
+| Import staging | table `import_jobs` (excluded from tenant backups) | the upload, then the parsed entries, encrypted with a key that exists only in the page's ticket and, while the worker parses, in its queue message; 15 minutes (`src/Import/Staging.php`, ADR 0027, ADR 0045) | TLS |
 | Graph access tokens, Entra ID tokens | process memory only | not stored | TLS |
 | Maintenance bypass token, update token (`KEYSTEAD_UPDATE_TOKEN`) | update state (deploy user only), `.env.local` | file permissions | to the own health URL / to the GitHub API only |
 

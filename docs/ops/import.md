@@ -32,19 +32,22 @@ preview, confirm. Design and rules: [ADR 0027](../adr/0027-import.md).
 
 ## Operations
 
-- **Temporary files:** the upload is deleted right after reading. PHP
+- **Parsing in the worker (since 0.9, [ADR 0045](../adr/0045-import-parsing-in-the-worker.md)):**
+  the web server does not parse uploads. It stores the upload encrypted as
+  an import job in the database and the background worker parses it, in
+  its own process with a memory limit of 512 MiB; the preview page waits
+  and refreshes itself. **The worker must run** for imports
+  (`keystead-worker` on a VM, the `worker` service in Docker); otherwise
+  the page says that it is taking unusually long.
+- **Temporary data:** the upload is deleted right after reading. PHP
   writes uploads to `upload_tmp_dir` (default: the system temp directory).
-  Between preview and confirmation (at most 15 minutes) the parsed entries
-  are kept **encrypted** in `KEYSTEAD_IMPORT_STAGING_DIR` (default
-  `/tmp/keystead-import`); the key exists only in the user's browser.
-  - Docker: `/tmp` is a tmpfs in the shipped `compose.yaml`; nothing to do.
-  - VM: put both on a tmpfs, for example `PrivateTmp=yes` for the PHP-FPM
-    service (the default on RHEL-like systems) or a tmpfs mounted on
-    `/tmp`. Set `KEYSTEAD_IMPORT_STAGING_DIR` in `.env.local` to use
-    another tmpfs directory; it must be writable for the PHP-FPM user.
-- **Several application hosts:** the staging directory is host-local, like
-  sessions. Use sticky sessions, otherwise a confirmation that reaches
-  another host reports an expired preview.
+  Until confirmed (at most 15 minutes) the upload and then the parsed
+  entries are kept **encrypted** in the table `import_jobs`; the key is in
+  the worker's queue message only while parsing (seconds) and otherwise
+  only in the user's browser. `KEYSTEAD_IMPORT_STAGING_DIR` is no longer
+  used. Jobs older than 15 minutes are deleted with the next upload.
+- **Several application hosts:** jobs are in the database, so any host and
+  any worker can serve them.
 - **Time:** an import of 1000 entries takes a few seconds; the
   confirmation allows itself 120 seconds. Keep `fastcgi_read_timeout`
   (nginx) or `ProxyTimeout` (Apache) at 120 seconds or more.

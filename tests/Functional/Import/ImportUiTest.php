@@ -16,6 +16,7 @@ use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
 use Keystead\Tenancy\TenantDataEraser;
 use Keystead\Tests\Support\AccountFixtures;
+use Keystead\Tests\Support\ImportWorker;
 use Keystead\Vault\Domain\ImportedItem;
 use Keystead\Vault\Vault;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -168,6 +169,39 @@ final class ImportUiTest extends WebTestCase
         self::assertSame(0, $this->itemCount());
     }
 
+    public function testTheWorkerParsesAndACrashedParseFails(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'carol'));
+        $folderUrl = $this->personalFolderUrl();
+        $connection = self::getContainer()->get(Connection::class);
+
+        // The upload answers with the waiting page; nothing is parsed in the web server.
+        $form = $this->uploadForm($this->client->request('GET', $folderUrl.'/import'), 'bitwarden.json', 'bitwarden_json');
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(202);
+        self::assertSelectorTextContains('h1', 'Reading the file');
+        self::assertEquals('pending', $connection->fetchOne('SELECT state FROM import_jobs WHERE user_id = ?', [$this->userId('carol')]));
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(\Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport::class, $transport);
+        $messages = array_values(array_map(static fn ($envelope): object => $envelope->getMessage(), $transport->getSent()));
+        self::assertCount(1, $messages);
+        self::assertInstanceOf(\Keystead\Import\ParseImport::class, $messages[0]);
+
+        // Still waiting after a while: the page points at the worker.
+        $connection->executeStatement('UPDATE import_jobs SET created_at = ? WHERE user_id = ?', [gmdate('Y-m-d H:i:s', time() - 45), $this->userId('carol')]);
+        $this->client->submit($this->client->getCrawler()->filter('form[action$="/import/ready"]')->form());
+        self::assertResponseStatusCodeSame(202);
+        self::assertSelectorTextContains('main', 'background worker may not be running');
+
+        // A worker that died while parsing leaves the job in "parsing": the next delivery fails it.
+        $connection->executeStatement("UPDATE import_jobs SET state = 'parsing' WHERE user_id = ?", [$this->userId('carol')]);
+        self::getContainer()->get(\Keystead\Import\ParseImportHandler::class)($messages[0]);
+        $this->client->submit($this->client->getCrawler()->filter('form[action$="/import/ready"]')->form());
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.flash-error', 'stopped the background worker');
+        self::assertEquals(0, $connection->fetchOne('SELECT COUNT(*) FROM import_jobs WHERE user_id = ?', [$this->userId('carol')]));
+    }
+
     public function testUnreadableFilesAreExplainedInTheUserLanguage(): void
     {
         $this->signIn($this->fixtures->user($this->tenant, 'alice'));
@@ -228,6 +262,13 @@ final class ImportUiTest extends WebTestCase
 
     private function upload(Crawler $crawler, string $fixture, string $format, bool $inline = false): Crawler
     {
+        $this->client->submit($this->uploadForm($crawler, $fixture, $format, $inline));
+
+        return ImportWorker::finish($this->client, self::getContainer());
+    }
+
+    private function uploadForm(Crawler $crawler, string $fixture, string $format, bool $inline = false): \Symfony\Component\DomCrawler\Form
+    {
         // The controller deletes the uploaded file: hand it a copy.
         $path = (string) tempnam(sys_get_temp_dir(), 'kimp');
         $this->uploads[] = $path;
@@ -238,12 +279,20 @@ final class ImportUiTest extends WebTestCase
         self::assertInstanceOf(FileFormField::class, $file);
         $file->upload($path);
 
-        return $this->client->submit($form);
+        return $form;
     }
 
     private static function ticket(Crawler $crawler): string
     {
         return $crawler->filter('input[name="ticket"]')->attr('value') ?? self::fail('No ticket.');
+    }
+
+    private function userId(string $username): string
+    {
+        $id = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM users WHERE tenant_id = ? AND username = ?', [$this->tenant->id()->value, $username]);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     private function csrfToken(string $folderUrl): string

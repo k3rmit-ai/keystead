@@ -18,14 +18,15 @@ use Keystead\Tenancy\TenantDataEraser;
  * restore can insert them in this order.
  *
  * Left out: user_sessions (sign-ins are not restored; everyone signs in
- * again after a restore).
+ * again after a restore) and import_jobs (previews of at most 15 minutes,
+ * unreadable without their key).
  */
 final readonly class TenantSchema
 {
     public const string TENANTS = 'tenants';
 
     /** Tables with tenant rows that are not backed up. */
-    public const array EXCLUDED = ['user_sessions'];
+    public const array EXCLUDED = ['user_sessions', 'import_jobs'];
 
     public function __construct(
         private Connection $connection,

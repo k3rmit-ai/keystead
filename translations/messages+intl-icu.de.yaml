@@ -997,6 +997,10 @@ settings:
       code_invalid: Der Code ist ungültig. Geben Sie den aktuellen Code aus Ihrer Authenticator-App ein.
       code_throttled: Zu viele Versuche. Bitte eine Minute warten.
 import:
+  waiting_title: Datei wird gelesen
+  waiting: Keystead liest die Datei im Hintergrund. Die Vorschau erscheint gleich.
+  waiting_slow: Das dauert länger als üblich. Passiert innerhalb einer Minute nichts, läuft der Hintergrund-Worker vielleicht nicht; wenden Sie sich an Ihre Administration.
+  waiting_check: Erneut prüfen
   file_password: Passwort der Datei
   file_password_hint: Nur für passwortgeschützte Bitwarden-JSON-Dateien.
   policy_breaking: '{count, plural, one {Ein Passwort erfüllt die Passwortrichtlinie nicht; es wird trotzdem importiert.} other {# Passwörter erfüllen die Passwortrichtlinie nicht; sie werden trotzdem importiert.}}'
@@ -1064,6 +1068,9 @@ import:
     blocked: Der Import kann nicht laufen. Laden Sie die korrigierte Datei erneut hoch.
     denied: Sie dürfen nicht mehr in diesen Ordner importieren.
     busy: In diesem Mandanten läuft gerade ein anderer Import. Versuchen Sie es gleich noch einmal.
+    parse_failed: Die Datei konnte nicht gelesen werden. Prüfen Sie, ob sie im gewählten Format ist, und versuchen Sie es erneut.
+    parse_crashed: Beim Lesen der Datei ist der Hintergrund-Worker abgebrochen, vermutlich weil die Datei zu komplex ist. Teilen Sie sie und versuchen Sie es erneut.
+    parse_damaged: Der Import konnte nicht gelesen werden. Laden Sie die Datei erneut hoch.
     failed: Der Import ist fehlgeschlagen; es wurde nichts importiert. Versuchen Sie es erneut oder wenden Sie sich an Ihre Administration.
     gone: Der Ordner existiert nicht mehr.
   unreadable:

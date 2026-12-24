@@ -37,6 +37,8 @@ fi
 "${compose[@]}" exec -T -u www-data php sh tools/browser/seed.sh
 # php-fpm keeps compiled code in opcache: restart after seeding the cache.
 "${compose[@]}" restart php >/dev/null
+# The background worker: imports are parsed there (ADR 0045).
+"${compose[@]}" exec -d -T -u www-data php php bin/console messenger:consume async --sleep=1 --no-interaction
 
 for _ in $(seq 1 30); do
   curl -fsS -o /dev/null "http://127.0.0.1:${KEYSTEAD_BROWSER_PORT:-8190}/login" && break

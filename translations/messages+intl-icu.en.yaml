@@ -997,6 +997,10 @@ settings:
       code_invalid: The code is not valid. Enter the current code from your authenticator app.
       code_throttled: Too many attempts. Please wait a minute.
 import:
+  waiting_title: Reading the file
+  waiting: Keystead is reading the file in the background. The preview appears in a moment.
+  waiting_slow: This is taking longer than usual. If nothing happens within a minute, the background worker may not be running; tell your administrator.
+  waiting_check: Check again
   file_password: Password of the file
   file_password_hint: Only for password-protected Bitwarden JSON files.
   policy_breaking: '{count, plural, one {One password does not meet the password policy; it is imported anyway.} other {# passwords do not meet the password policy; they are imported anyway.}}'
@@ -1064,6 +1068,9 @@ import:
     blocked: The import cannot run. Upload the corrected file again.
     denied: You may no longer import into this folder.
     busy: Another import is running in this tenant. Try again in a moment.
+    parse_failed: The file could not be read. Check that it is in the chosen format and try again.
+    parse_crashed: Reading the file stopped the background worker, probably because the file is too complex. Split it and try again.
+    parse_damaged: The import could not be read. Upload the file again.
     failed: The import failed; nothing was imported. Try again or contact your administrator.
     gone: The folder no longer exists.
   unreadable:

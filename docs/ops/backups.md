@@ -19,7 +19,28 @@ installation. Keep the root key separately from the backups, and when you
 rotate the root key keep the old one as long as you keep backups made with
 it ([keys.md](keys.md#rotating-the-root-key)).
 
-## Making backups
+## Daily backups
+
+The background worker backs up every tenant once a day and checks each
+backup. Nothing needs to be set up beyond the worker itself
+([install-vm.md](install-vm.md), [docker.md](docker.md)).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `KEYSTEAD_BACKUP_SCHEDULE` | `daily` | `off` stops the daily backups (the commands below still work) |
+| `KEYSTEAD_BACKUP_TIME` | `03:30` | time of day in UTC (`HH:MM`) |
+| `KEYSTEAD_OPERATOR_EMAIL` | empty | address that gets a mail when a backup fails; needs `MAILER_DSN` ([mail.md](mail.md)) |
+
+The platform administration shows the last backup of each tenant on the
+tenant's page (time and size, or why it failed); tenant administrators see
+on their overview when their tenant was last backed up. Failures are also in
+the platform audit log and the worker's log.
+
+Plan the disk space: each backup is about as large as the tenant's data,
+attachments included, and `KEYSTEAD_BACKUP_KEEP` of them are kept per
+tenant.
+
+## Making backups by hand
 
 Run as the deploy user (VM) or in the app container (Docker):
 

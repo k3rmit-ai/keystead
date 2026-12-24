@@ -47,6 +47,8 @@ framework:
             'Keystead\Directory\Sync\SynchroniseDirectory': async
             # Password health (ADR 0040): per tenant, after secrets change and hourly.
             'Keystead\Vault\Health\RefreshPasswordHealth': async
+            # Tenant backups (ADR 0042): one message per tenant, daily.
+            'Keystead\Backup\BackUpTenant': async
             # Security notifications (ADR 0033): queued in the transaction
             # of the audited change, sent by the worker.
             'Symfony\Component\Mailer\Messenger\SendEmailMessage': async
@@ -62,4 +64,5 @@ when@test:
                 'Keystead\Vault\Message\ResealVault': async
                 'Keystead\Directory\Sync\SynchroniseDirectory': async
                 'Keystead\Vault\Health\RefreshPasswordHealth': async
+                'Keystead\Backup\BackUpTenant': async
                 'Symfony\Component\Mailer\Messenger\SendEmailMessage': async

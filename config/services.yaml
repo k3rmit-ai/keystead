@@ -35,6 +35,10 @@ parameters:
     # Tenant backups (ADR 0042): directory and how many backups per tenant are kept.
     env(KEYSTEAD_BACKUP_DIR): '%kernel.share_dir%/tenant-backups'
     env(KEYSTEAD_BACKUP_KEEP): '14'
+    # Daily backups by the worker: "daily" or "off", time in UTC; failure mails to KEYSTEAD_OPERATOR_EMAIL.
+    env(KEYSTEAD_BACKUP_SCHEDULE): 'daily'
+    env(KEYSTEAD_BACKUP_TIME): '03:30'
+    env(KEYSTEAD_OPERATOR_EMAIL): ''
     # TLS to MySQL/MariaDB with certificate verification: path of the CA certificate (docs/ops/network.md).
     env(KEYSTEAD_DATABASE_TLS_CA): ''
     env(KEYSTEAD_ATTACHMENT_MAX_BYTES): '10485760'

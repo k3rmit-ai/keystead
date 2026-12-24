@@ -57,7 +57,18 @@ because the tenant keys in the backup are wrapped with it.
   under a temporary name and renamed when complete; the newest
   `KEYSTEAD_BACKUP_KEEP` (14) per tenant are kept. Outcomes are recorded in
   the platform chain (`tenant.backup_created`, `tenant.backup_failed`).
-- **Schedule and status** for administrators follow in a second step.
+- **Schedule.** The worker backs up every tenant daily at
+  `KEYSTEAD_BACKUP_TIME` (UTC, default 03:30) unless
+  `KEYSTEAD_BACKUP_SCHEDULE=off`: `BackUpAllTenants` queues one
+  `BackUpTenant` message per tenant (disabled tenants included), so one
+  failure does not hold up the others. Failures are not retried (the next
+  day is the retry); they go to the platform chain, the application log
+  and, if `KEYSTEAD_OPERATOR_EMAIL` is set, to the operator by mail
+  (platform administrators have no address).
+- **Status.** The newest outcome per tenant is read from the platform
+  chain (`BackupStatus`), no extra table: the platform's tenant page shows
+  time, size or failure reason; the tenant administration's overview shows
+  when the tenant was last backed up and checked.
 
 ## Consequences
 

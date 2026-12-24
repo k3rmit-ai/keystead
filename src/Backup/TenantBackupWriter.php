@@ -37,8 +37,12 @@ final readonly class TenantBackupWriter
 
     public function create(TenantId $tenant, string $directory): BackupResult
     {
-        if (!is_dir($directory) && !@mkdir($directory, 0o750, true) && !is_dir($directory)) {
-            throw new \RuntimeException(\sprintf('Cannot create %s.', $directory));
+        // Group-writable: the worker (web user) and the deploy user's commands both write here.
+        if (!is_dir($directory)) {
+            if (!@mkdir($directory, 0o770, true) && !is_dir($directory)) {
+                throw new \RuntimeException(\sprintf('Cannot create %s.', $directory));
+            }
+            @chmod($directory, 0o2770);
         }
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
         $createdAt = $now->format('Y-m-d\TH:i:s\Z');

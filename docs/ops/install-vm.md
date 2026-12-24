@@ -4,8 +4,6 @@ This guide installs Keystead with nginx (recommended) or Apache and PHP-FPM.
 Updates afterwards are done by Keystead itself (`keystead:update`), see
 [Updating](#updating).
 
-> Keystead is in early development. Do not store real credentials yet.
-
 ## How the installation is laid out
 
 ```

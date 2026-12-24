@@ -8,7 +8,8 @@
 #
 # The build context is the build/ directory with keystead-<VERSION>.tar.gz.
 
-ARG PHP_IMAGE=php:8.5-fpm-trixie
+# Pinned by digest (supply chain); Dependabot proposes updates.
+ARG PHP_IMAGE=php:8.5-fpm-trixie@sha256:e4a0ce80fc551507e3cd4181d23bb29f6fcc7dd1e03421126abe57a5603320a2
 
 FROM ${PHP_IMAGE}
 

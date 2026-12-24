@@ -67,7 +67,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 | 2 | Breached-password check: done in 0.7 (ADR 0036) | V6.2.12 |
 | 2 | Separate database accounts for the web server (DML) and the updater (DDL): done in 0.9, optional (ADR 0041) | V13.2.2, Review B M5 |
 | 2 | Platform administrators change their password: done in 0.7 (ADR 0036) | V6.2.2 |
-| 2 | Signing key on hardware or KMS; automated commit gate in the signing job; Composer without plugins and a read-only token in the release build | Review B H3, H4 |
+| 2 | Signing key on hardware or KMS (open); automated commit gate before signing and a read-only token for the build: done in 0.9 (`gate` and `attach` jobs); Composer plugins stay on, limited to `allow-plugins` (Symfony Runtime needs its plugin) | Review B H3, H4 |
 | 2 | Audit of denied access in the administration, rate-limit and CSRF failures; request id in logs: done in 0.9 (security log, `access.denied`) | V16.3.2, V16.3.3, V16.2.1 |
 | 2 | Isolated import parsing (done in 0.9, ADR 0045); browser modules in the SBOM | V15.2.5, V15.1.2 |
 | 2 | Malware scanning of attachments through a scanner interface (ClamAV): done in 0.9, ADR 0046 | V5.4.3 |
@@ -80,7 +80,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 |---|---|
 | Tenant administrators can take over a user's account (reset password and second factor) and so read personal items under visibility "deny" | Decision 2026-12-22: documented, not prevented; every reset is audited (ADR 0023) |
 | Active signing key unencrypted in the GitHub environment secret, backup key on the maintainer's workstation | Decision 2026-12-22: documented; protection is the approval-gated environment ([signing](../../ops/signing.md)) |
-| Release build runs Composer with plugins and a write-capable token | Decision 2026-12-22: documented; the signature approval checks the build |
+| Release build runs Composer with plugins (only those in `allow-plugins`) | Decision 2026-12-22, refined in 0.9: the build has a read-only token and none in its environment; the `gate` job and the signature approval check the build |
 | Key shares are a superset of ACL readers (a near deny below a read grant keeps the share) | access is decided by the ACL resolver; documented in ADR 0019 |
 | `/login/entra?tenant=…` tells Entra tenants apart from others | limited by rate limits; the alternative needs JavaScript-free POST flows; see ADR 0026 |
 | Admin re-seal after a visibility change relies on the database transport | the shipped transport is Doctrine; other transports are not supported for this message |

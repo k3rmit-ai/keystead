@@ -325,6 +325,8 @@ final class ItemController extends VaultHttp
                     RuleViolation::TOO_LARGE => 'vault.attachment.error.too_large',
                     RuleViolation::TOO_MANY => 'vault.attachment.error.too_many',
                     RuleViolation::QUOTA => 'vault.attachment.error.quota',
+                    RuleViolation::INFECTED => 'vault.attachment.error.infected',
+                    RuleViolation::SCANNER_UNAVAILABLE => 'vault.attachment.error.scanner_unavailable',
                     default => 'vault.attachment.error.upload',
                 });
             }

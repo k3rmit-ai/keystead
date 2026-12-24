@@ -38,6 +38,9 @@ parameters:
     env(KEYSTEAD_OPERATOR_EMAIL): ''
     # Prometheus metrics (ADR 0043): off unless a token of at least 32 characters is set; optional address list.
     env(KEYSTEAD_METRICS_TOKEN): ''
+    # Malware scanning of attachments (ADR 0046): tcp://host:port or unix:///path of clamd; empty is off.
+    env(KEYSTEAD_CLAMAV): ''
+    env(KEYSTEAD_CLAMAV_TIMEOUT): '30'
     env(KEYSTEAD_METRICS_ALLOW): ''
     # TLS to MySQL/MariaDB with certificate verification: path of the CA certificate (docs/ops/network.md).
     env(KEYSTEAD_DATABASE_TLS_CA): ''

@@ -70,7 +70,7 @@ Still partly met or open in the ASVS matrix, with their schedule:
 | 2 | Signing key on hardware or KMS (open); automated commit gate before signing and a read-only token for the build: done in 0.9 (`gate` and `attach` jobs); Composer plugins stay on, limited to `allow-plugins` (Symfony Runtime needs its plugin) | Review B H3, H4 |
 | 2 | Audit of denied access in the administration, rate-limit and CSRF failures; request id in logs: done in 0.9 (security log, `access.denied`) | V16.3.2, V16.3.3, V16.2.1 |
 | 2 | Isolated import parsing (done in 0.9, ADR 0045); browser modules in the SBOM | V15.2.5, V15.1.2 |
-| 2 | Malware scanning of attachments through a scanner interface (for example ClamAV) | V5.4.3 |
+| 2 | Malware scanning of attachments through a scanner interface (ClamAV): done in 0.9, ADR 0046 | V5.4.3 |
 | 3 | Forwarding of logs and audit events to a SIEM; external chain anchors | V16.4.3, ADR 0015 |
 | 3 | Secrets manager / KMS for `APP_SECRET`, database and root key | V13.3.1, V13.3.2 |
 

@@ -9,6 +9,7 @@ use Keystead\Identity\Security\StepUp;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\TenantRepository;
 use Keystead\Vault\Retention\VersionRetention;
+use Keystead\Vault\Scan\ClamdScanner;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -28,6 +29,7 @@ final class DataSettingsController extends TenantAdminHttp
         TenantContext $context,
         StepUp $stepUp,
         private readonly VersionRetention $retention,
+        private readonly ClamdScanner $scanner,
     ) {
         parent::__construct($entityManager, $tenants, $context, $stepUp);
     }
@@ -48,6 +50,9 @@ final class DataSettingsController extends TenantAdminHttp
             if (null === $error && false !== $count && false !== $days) {
                 $changed = $this->retention->changeSettings($tenant, $count, $days, self::actor($account));
                 $changed = $this->retention->changePlaintextExport($tenant, '1' === $request->request->get('plaintext_export'), self::actor($account)) || $changed;
+                if ($this->scanner->enabled()) {
+                    $changed = $this->retention->changeAcceptUnscanned($tenant, 'accept' === $request->request->get('unscanned'), self::actor($account)) || $changed;
+                }
                 $this->addFlash('success', $changed ? 'settings.sign_in.saved' : 'settings.sign_in.unchanged');
 
                 return $this->redirectToRoute('settings_data', status: Response::HTTP_SEE_OTHER);
@@ -56,6 +61,7 @@ final class DataSettingsController extends TenantAdminHttp
 
         return $this->noStore($this->render('settings/data.html.twig', [
             'tenant' => $tenant,
+            'scanner' => $this->scanner->enabled(),
             'error' => $error,
             'step_up_needed' => !$this->stepUp->isRecent($request->getSession(), $account->accountId),
         ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY)));

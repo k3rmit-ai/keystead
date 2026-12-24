@@ -25,6 +25,14 @@
             <label><input type="checkbox" name="plaintext_export" value="1"{% if tenant.plaintextExport %} checked{% endif %} aria-describedby="plaintext-export-hint"> {{ 'settings.data.plaintext_export'|trans }}</label>
             <span class="hint" id="plaintext-export-hint">{{ 'settings.data.plaintext_export_hint'|trans }}</span>
         </p>
+        {% if scanner %}
+            <fieldset>
+                <legend>{{ 'settings.data.scan_title'|trans }}</legend>
+                <p class="hint">{{ 'settings.data.scan_intro'|trans }}</p>
+                <p><label><input type="radio" name="unscanned" value="reject"{% if not tenant.acceptUnscanned %} checked{% endif %}> {{ 'settings.data.scan_reject'|trans }}</label></p>
+                <p><label><input type="radio" name="unscanned" value="accept"{% if tenant.acceptUnscanned %} checked{% endif %}> {{ 'settings.data.scan_accept'|trans }}</label></p>
+            </fieldset>
+        {% endif %}
         {% include 'settings/_step_up.html.twig' %}
         <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
     </form>

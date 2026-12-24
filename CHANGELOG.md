@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/k3rmit-ai/keystead/compare/v1.0.0-rc.1...v1.0.0) (2026-12-24)
+
+
+### Documentation
+
+* record the verified 1.0.0 release candidate ([#94](https://github.com/k3rmit-ai/keystead/issues/94)) ([9d9591c](https://github.com/k3rmit-ai/keystead/commit/9d9591c02e40e6756abddb872d3fb13631f93c6e))
+
 ## [1.0.0-rc.1](https://github.com/k3rmit-ai/keystead/compare/v0.9.0-alpha.1...v1.0.0-rc.1) (2026-12-24)
 
 

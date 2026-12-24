@@ -23,6 +23,8 @@ of a user, the tenant administration and the platform administration.
 | Visible focus | 2.4.7 | every element that gets focus shows a focus ring |
 | Reflow | 1.4.10 | no horizontal scrolling at 320 CSS pixels (wide tables scroll inside their own box) |
 | Text spacing | 1.4.12 | no horizontal scrolling with line height 1.5, letter spacing 0.12, word spacing 0.16 and paragraph spacing 2 |
+| Bypass blocks | 2.4.1 | a "Skip to content" link is the first stop and moves the focus to `main` |
+| Navigation on narrow screens | 2.1.1, 2.4.3, 4.1.2 | the menu button (`aria-expanded`) opens the left sidebar, moves the focus into it, and Escape closes it and returns the focus to the button |
 
 Further properties built in by design:
 
@@ -34,7 +36,16 @@ Further properties built in by design:
   shown again with the keyboard; nothing else is time-limited without a way
   to continue;
 - colour is never the only carrier of information (badges carry text);
-- light and dark colour schemes follow the system setting;
+- light and dark colour schemes follow the system setting; text on the
+  translucent ("glass") navigation keeps at least 4.5:1 against the
+  brightest and darkest part of the background behind it;
+- "reduce transparency" and "increase contrast" in the operating system
+  replace the glass with opaque surfaces; in forced-colours mode (Windows
+  High Contrast) the navigation, the current page and the focus get system
+  colours and borders; "reduce motion" turns transitions off;
+- the navigation sits in a left sidebar in the same order on every page:
+  main navigation, then the pages of the current area; without JavaScript
+  the sidebar is shown above the content on narrow screens;
 - no content flashes, moves on its own or plays sound.
 
 ## Known limitations

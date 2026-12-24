@@ -29,8 +29,10 @@ test('another key, a changed payload or another format fail', async () => {
   const sealed = await seal('secret', '', webcrypto);
   const other = await seal('secret', '', webcrypto);
   await assert.rejects(open(other.key, sealed.salt, '', sealed.payload, subtle));
-  const last = sealed.payload.at(-1) === 'A' ? 'B' : 'A';
-  await assert.rejects(open(sealed.key, sealed.salt, '', sealed.payload.slice(0, -1) + last, subtle));
+  // A character in the middle: all its bits count (the last one may carry only padding bits).
+  const middle = Math.floor(sealed.payload.length / 2);
+  const changed = sealed.payload[middle] === 'A' ? 'B' : 'A';
+  await assert.rejects(open(sealed.key, sealed.salt, '', sealed.payload.slice(0, middle) + changed + sealed.payload.slice(middle + 1), subtle));
   await assert.rejects(open(sealed.key, sealed.salt, '', 'Ag' + sealed.payload.slice(2), subtle), /unknown format/);
   assert.notEqual(sealed.payload, other.payload, 'random key, salt and nonce');
 });

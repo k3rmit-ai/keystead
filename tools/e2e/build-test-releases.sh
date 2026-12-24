@@ -113,6 +113,7 @@ echo "built tampered (9.0.1, modified after signing)"
 #   from-0.5 8.5.0 = v0.5.0-alpha.1, the last release before 0.6
 #   from-0.6 8.6.0 = v0.6.0-alpha.1, the last release before 0.7
 #   from-0.7 8.7.0 = v0.7.0-alpha.1, the last release before 0.8
+#   from-0.8 8.8.0 = v0.8.0-alpha.1, the last release before 0.9
 build_tag() { # tag version name
   local tag="$1" version="$2" name="$3" dir
   dir="$(mktemp -d)"
@@ -138,3 +139,4 @@ build_tag v0.4.0-alpha.1 8.4.0 from-0.4
 build_tag v0.5.0-alpha.1 8.5.0 from-0.5
 build_tag v0.6.0-alpha.1 8.6.0 from-0.6
 build_tag v0.7.0-alpha.1 8.7.0 from-0.7
+build_tag v0.8.0-alpha.1 8.8.0 from-0.8

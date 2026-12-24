@@ -3,8 +3,6 @@
 Keystead publishes a container image for every release:
 `ghcr.io/k3rmit-ai/keystead:<version>` (linux/amd64 and linux/arm64).
 
-> Keystead is in early development. Do not store real credentials yet.
-
 ## What the image is
 
 - Built from **the same signed release package** as the VM installation

@@ -91,11 +91,33 @@ final class AccountFixtures
         return [$secret, $codes];
     }
 
+    /** @var array<string, list<int>> time steps already handed out per secret */
+    private static array $issued = [];
+
+    /**
+     * A code for the step $offsetSteps away from now. Each step is accepted
+     * once: when the clock crossed a 30-second boundary since an earlier
+     * call, the asked step may already have been handed out, so the next
+     * free step in the accepted window (now - 1 .. now + 1) is used instead.
+     * To test a replay, keep the returned code and send it again.
+     */
     public static function code(string $secret, int $offsetSteps = 0): string
     {
         \assert('' !== $secret);
+        $now = intdiv(time(), 30);
+        $issued = self::$issued[$secret] ?? [];
+        $step = $now + $offsetSteps;
+        if (\in_array($step, $issued, true)) {
+            foreach ([$now + 1, $now, $now - 1] as $candidate) {
+                if (!\in_array($candidate, $issued, true)) {
+                    $step = $candidate;
+                    break;
+                }
+            }
+        }
+        self::$issued[$secret][] = $step;
 
-        return TOTP::createFromSecret($secret, new NativeClock())->at(max(0, time() + 30 * $offsetSteps));
+        return TOTP::createFromSecret($secret, new NativeClock())->at(max(0, 30 * $step));
     }
 
     public function cleanUp(): void

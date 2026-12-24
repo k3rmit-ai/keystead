@@ -127,9 +127,10 @@ runs as a separate operating-system user (ADR 0006).
   real installations.
 - The **release signing key** is stored unencrypted in the approval-gated
   GitHub environment secret, the backup key on the maintainer's
-  workstation, and the release build runs Composer with plugins and a
-  write-capable token (decision 2026-12-22; hardening planned for phase 2,
-  [remediation plan](asvs/remediation.md)).
+  workstation, and the release build runs Composer with the allowed
+  plugins (decision 2026-12-22; since 0.9 the build has a read-only token
+  and a gate job checks commit, pull request and checks before the
+  signing approval, [remediation plan](asvs/remediation.md)).
 - **Tenant administrators** can reset a user's password and second factor
   and so take the account over, also under administrator visibility
   "deny"; every reset is audited and, since 0.7, announced to the owner by

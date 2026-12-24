@@ -77,8 +77,8 @@ Target level: **L3**. Status values and evidence rules: [README](README.md).
 
 | ID | L | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| V6.7.1 | 3 | Verify that the certificates used to verify cryptographic authentication assertions are stored in a way protects them from modification. | N/A | No cryptographic authenticators (smart cards, FIDO) yet; WebAuthn planned for phase 2 (ADR 0016) |
-| V6.7.2 | 3 | Verify that the challenge nonce is at least 64 bits in length, and statistically unique or unique over the lifetime of the cryptographic device. | N/A | No cryptographic authenticators yet; WebAuthn planned for phase 2 (ADR 0016) |
+| V6.7.1 | 3 | Verify that the certificates used to verify cryptographic authentication assertions are stored in a way protects them from modification. | Met | Passkeys (WebAuthn, ADR 0035): the credential public keys that verify assertions are stored per account in `passkey_credentials` (`src/Identity/Passkey/PasskeyCredential.php`), written only after a verified registration ceremony that needs a fresh authenticator code, and removed the same way (`src/Identity/Passkey/Passkeys.php::register`, `src/Identity/Passkey/Passkeys.php::remove`); no attestation certificates are used or trusted; changes are audited |
+| V6.7.2 | 3 | Verify that the challenge nonce is at least 64 bits in length, and statistically unique or unique over the lifetime of the cryptographic device. | Met | `src/Identity/Passkey/Passkeys.php::creationOptions`, `src/Identity/Passkey/Passkeys.php::requestOptions`: every WebAuthn challenge is 256 bits from `random_bytes(32)`, kept in the session for one answer (ADR 0035, 0037) |
 
 ## V6.8 Authentication with an Identity Provider
 

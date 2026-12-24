@@ -957,6 +957,7 @@ settings:
       action: Diese Aktion ist nicht verfügbar.
       expired: Das Formular ist abgelaufen. Bitte erneut versuchen.
       throttled: Zu viele Verzeichnisanfragen. Bitte eine Minute warten.
+      throttled_name: Zu viele Passwortprüfungen für diesen Namen. Versuchen Sie es in 15 Minuten erneut.
       unavailable: Das Verzeichnis war nicht erreichbar.
       no_user: Im Verzeichnis hat nicht genau ein Benutzer diesen Anmeldenamen.
       no_group: Die Gruppe ist nicht mehr im Verzeichnis.
@@ -1081,6 +1082,7 @@ import:
     failed: Der Import ist fehlgeschlagen; es wurde nichts importiert. Versuchen Sie es erneut oder wenden Sie sich an Ihre Administration.
     gone: Der Ordner existiert nicht mehr.
   unreadable:
+    extension: Der Dateiname endet nicht auf die Endung des gewählten Formats (.xml, .csv oder .json). Prüfen Sie das Format.
     not_utf8: Die Datei ist nicht UTF-8-kodiert.
     too_large: "Die Datei ist größer als {megabytes} MiB."
     empty: Die Datei enthält keine Einträge.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Keystead\Identity\Security;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Identity\Account\Account;
 use Keystead\Identity\Account\AccountSecrets;
@@ -240,6 +241,9 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
         if ($exception instanceof SecondFactorRequired) {
             return new RedirectResponse($this->urls->generate($this->route('second_factor')));
         }
+        // Only failures count against the address: a company behind one
+        // address must not lock itself out by signing in (review 1.0, #8).
+        $this->addressLimiter->create((string) $request->getClientIp())->consume();
         $session = $request->getSession();
         if ($session instanceof FlashBagAwareSessionInterface) {
             $session->getFlashBag()->set('login_error', [$exception->getMessageKey()]);
@@ -464,6 +468,9 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     {
         $locked = false;
         $this->entityManager->wrapInTransaction(function () use ($account, $reason, &$locked): void {
+            // Locked and re-read: parallel failures must each be counted, or
+            // the lockout would trail behind distributed guessing.
+            $this->entityManager->refresh($account, LockMode::PESSIMISTIC_WRITE);
             $locked = $account->registerFailure($this->clock->now());
             $this->entityManager->flush();
             $this->audit('login.failed', $account, ['reason' => $reason, 'failed_logins' => $account->failedLogins()]);
@@ -508,8 +515,9 @@ abstract class TwoStepLoginAuthenticator extends AbstractAuthenticator implement
     {
         $address = (string) $request->getClientIp();
         $perLogin = $this->loginLimiter->create($address.'|'.hash('sha256', $key))->consume();
-        $perAddress = $this->addressLimiter->create($address)->consume();
-        if (!$perLogin->isAccepted() || !$perAddress->isAccepted()) {
+        // Looked at, not used up: failures are counted in onAuthenticationFailure().
+        $failuresLeft = $this->addressLimiter->create($address)->consume(0)->getRemainingTokens();
+        if (!$perLogin->isAccepted() || $failuresLeft < 1) {
             throw new LoginFailed('login.error.throttled');
         }
     }

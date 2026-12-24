@@ -134,7 +134,9 @@ final class PasswordPolicyTest extends WebTestCase
         $this->signIn($this->admin);
         $this->savePolicy('tenant', ['min_length' => '40', 'mode' => 'block', 'max_age_days' => '']);
         $crawler = $this->client->request('GET', $this->personalFolderUrl().'/import');
-        $path = (string) tempnam(sys_get_temp_dir(), 'kpol');
+        $temp = (string) tempnam(sys_get_temp_dir(), 'kpol');
+        @unlink($temp);
+        $path = $temp.'.json';
         copy(__DIR__.'/../../Fixtures/Import/bitwarden.json', $path);
         $form = $crawler->filter('form[enctype="multipart/form-data"]')->form();
         $form->setValues(['format' => 'bitwarden_json']);

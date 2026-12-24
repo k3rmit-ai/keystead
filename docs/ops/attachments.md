@@ -33,6 +33,13 @@ On RHEL-like systems install `clamd` and `clamav-update` from EPEL and set
 `TCPSocket` and `TCPAddr` in `/etc/clamd.d/scan.conf`. A unix socket works
 too if you add its directory to `open_basedir` in the PHP-FPM pool.
 
+**Keep clamd local.** Keystead sends the attachment's plaintext to clamd,
+and clamd speaks neither TLS nor authentication: on another host the file
+crosses the network in clear, and anyone on the path could answer "clean".
+Use a unix socket, `127.0.0.1`, or the Compose network; if clamd must run
+elsewhere, tunnel it (for example stunnel or WireGuard) and point
+`KEYSTEAD_CLAMAV` at the local end of the tunnel.
+
 **Docker:** add `clamav` to `COMPOSE_PROFILES` in `.env` and set
 `KEYSTEAD_CLAMAV=tcp://clamav:3310`, then `docker compose up -d`. The first
 start downloads the signatures and takes a few minutes; until then uploads

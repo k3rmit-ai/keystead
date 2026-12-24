@@ -34,6 +34,11 @@ parse in the worker.
   (seconds; the Doctrine transport deletes handled messages) and otherwise
   only in the page's ticket. The server alone can read a job only while it
   is parsed, as it always could during parsing.
+  While the worker is stopped, key (message) and ciphertext (job) are both
+  in the database. Since 1.0 (security review #4) the worker drops a
+  message whose job is older than 15 minutes without decrypting it, and an
+  hourly schedule deletes expired jobs, so the window is at most 15
+  minutes plus the time until the worker runs again.
 - **Preview.** The waiting page asks again (Stimulus, or a button without
   JavaScript) until the job is ready, then shows the preview as before;
   confirming takes the job once. After 30 seconds it says the worker may

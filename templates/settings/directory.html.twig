@@ -62,7 +62,8 @@
                     <input id="test-password" name="password" type="password" autocomplete="new-password" aria-describedby="test-password-hint">
                     <span class="hint" id="test-password-hint">{{ 'settings.directory.password_hint'|trans }}</span>
                 </p>
-                {% include 'settings/_step_up.html.twig' with {id: 'test-code', optional: true} %}
+                {# A password check always needs a fresh code (review 1.0). #}
+                {% include 'settings/_step_up.html.twig' with {id: 'test-code', optional: true, step_up_needed: true} %}
                 {% endif %}
                 <p><button type="submit" name="action" value="test_user">{{ 'settings.directory.test_user_submit'|trans }}</button></p>
             </form>

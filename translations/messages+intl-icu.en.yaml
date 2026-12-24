@@ -414,6 +414,8 @@ audit:
     cli: command line
     system: system
 nav:
+  skip: Skip to content
+  menu: Menu
   label: Main navigation
   vault: Vault
   generator: Password generator

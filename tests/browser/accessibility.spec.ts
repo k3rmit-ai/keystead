@@ -112,3 +112,49 @@ for (const role of ['user', 'admin', 'platform'] as const) {
     }
   });
 }
+
+// Left sidebar layout: skip link (2.4.1) and the menu button that collapses
+// the sidebar on narrow screens (2.1.1, 2.4.3, 4.1.2).
+for (const role of ['user', 'platform'] as const) {
+  test.describe(`${role} sidebar`, () => {
+    test.use({ storageState: statePath(role) });
+    keepSession(role);
+    const start = role === 'user' ? '/vault' : '/platform/tenants';
+
+    test('the skip link is the first stop and moves the focus to the content', async ({ page }) => {
+      await page.goto(start);
+      await page.keyboard.press('Tab');
+      const skip = page.locator('a.skip-link');
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main#main')).toBeFocused();
+    });
+
+    test('on a narrow screen the menu button opens and closes the sidebar', async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(start);
+      const sidebar = page.locator('#sidebar');
+      const toggle = page.locator('button.menu-toggle');
+      await expect(sidebar).toBeHidden();
+      await expect(toggle).toBeVisible();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      await expect(sidebar).toBeVisible();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(sidebar.locator('a[href]').first()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(sidebar).toBeHidden();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(toggle).toBeFocused();
+    });
+
+    test('on a wide screen the sidebar is always shown and the menu button is not', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(start);
+      await expect(page.locator('#sidebar')).toBeVisible();
+      await expect(page.locator('button.menu-toggle')).toBeHidden();
+    });
+  });
+}

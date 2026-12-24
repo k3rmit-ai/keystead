@@ -1,11 +1,15 @@
-<header class="site-header">
+{# Left sidebar of the platform administration. #}
+{% set route = app.request.attributes.get('_route') %}
+<header class="site-header" id="sidebar" data-sidebar-target="panel">
     <a class="brand" href="{{ path('platform_home') }}">{{ 'app.name'|trans }}</a>
-    <nav aria-label="{{ 'nav.label'|trans }}">
-        {% set route = app.request.attributes.get('_route') %}
+    <nav aria-label="{{ 'nav.label'|trans }}" class="main-nav">
         <a href="{{ path('platform_tenants') }}"{% if route starts with 'platform_tenant' %} aria-current="page"{% endif %}>{{ 'platform.nav.tenants'|trans }}</a>
         <a href="{{ path('platform_updates') }}"{% if route starts with 'platform_updates' %} aria-current="page"{% endif %}>{{ 'platform.nav.updates'|trans }}</a>
         <a href="{{ path('platform_audit') }}"{% if route starts with 'platform_audit' %} aria-current="page"{% endif %}>{{ 'platform.nav.audit'|trans }}</a>
         <a href="{{ path('platform_account_second_factor') }}"{% if route starts with 'platform_account' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>
     </nav>
+    {% if route starts with 'platform_account' %}
+        {% include 'account/_platform_nav.html.twig' %}
+    {% endif %}
     {% include 'account/_logout.html.twig' %}
 </header>

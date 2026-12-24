@@ -5,7 +5,6 @@
 {% block body_class %}settings{% endblock %}
 
 {% block body %}
-    {% include 'settings/_nav.html.twig' %}
     <h1>{{ ('settings.users.code_title_' ~ kind)|trans }}</h1>
     <p role="status">{{ ('settings.users.code_intro_' ~ kind)|trans({account: prefix ~ '\\' ~ user.username}) }}</p>
     <p><code class="secret">{{ code }}</code></p>

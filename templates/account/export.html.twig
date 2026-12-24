@@ -3,7 +3,6 @@
 {% block title %}{{ 'export.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
 
 {% block body %}
-    {% include 'account/_nav.html.twig' %}
     <h1>{{ 'export.title'|trans }}</h1>
     <p class="hint">{{ 'export.intro'|trans }}</p>
     {% if error %}<p role="alert" class="flash flash-error">{{ error|trans({min: 12}) }}</p>{% endif %}

@@ -50,3 +50,4 @@ that supersedes the old one.
 | [0042](0042-tenant-backups.md) | Encrypted backups per tenant with a restore test | Accepted |
 | [0043](0043-metrics.md) | Prometheus metrics computed at scrape time | Accepted |
 | [0044](0044-personal-export.md) | Personal export in Bitwarden's JSON formats | Accepted |
+| [0045](0045-import-parsing-in-the-worker.md) | Import files are parsed by the worker | Accepted |

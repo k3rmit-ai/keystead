@@ -155,7 +155,8 @@ test.describe('as tenant administrator', () => {
     await page.locator('#file').setInputFiles('tests/Fixtures/Import/bitwarden.json');
     await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();
 
-    await expect(page.locator('table.import-preview tbody tr')).toHaveCount(3);
+    // The worker parses the upload; the waiting page asks again until the preview is there (ADR 0045).
+    await expect(page.locator('table.import-preview tbody tr')).toHaveCount(3, { timeout: 20_000 });
     await expect(page.locator('body')).not.toContainText('jump-pw');
     await checkAccessibility(page, testInfo, 'import preview');
     await page.locator('form[action$="/import/confirm"] button[type="submit"]').click();

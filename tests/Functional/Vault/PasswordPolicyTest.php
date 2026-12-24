@@ -142,6 +142,7 @@ final class PasswordPolicyTest extends WebTestCase
         self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\FileFormField::class, $file);
         $file->upload($path);
         $this->client->submit($form);
+        \Keystead\Tests\Support\ImportWorker::finish($this->client, self::getContainer());
         @unlink($path);
         self::assertResponseIsSuccessful('never refused for the policy');
         self::assertSelectorTextContains('main', 'One password does not meet the password policy');

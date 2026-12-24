@@ -1,0 +1,16 @@
+{% extends 'vault/_layout.html.twig' %}
+{% import 'vault/_macros.html.twig' as ui %}
+
+{% block title %}{{ 'import.waiting_title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'import.waiting_title'|trans }}</h1>
+    <p role="status">{{ 'import.waiting'|trans }}</p>
+    {% if slow %}<p class="flash flash-warn">{{ 'import.waiting_slow'|trans }}</p>{% endif %}
+    {# Full page loads: Turbo would drop the 200 preview response to a form post. #}
+    <form method="post" action="{{ path('vault_import_ready', {id: folder.id}) }}" class="item-form" data-turbo="false" data-controller="import-wait" data-import-wait-delay-value="{{ slow ? 5000 : 1500 }}">
+        {{ ui.csrf('vault_import') }}
+        <input type="hidden" name="ticket" value="{{ ticket }}">
+        <p><button type="submit" class="secondary">{{ 'import.waiting_check'|trans }}</button></p>
+    </form>
+{% endblock %}

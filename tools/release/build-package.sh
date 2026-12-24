@@ -35,7 +35,7 @@ mkdir -p "$stage"
 composer CycloneDX:make-sbom --no-interaction --omit=dev --spec-version=1.6 --output-reproducible \
   --output-format=JSON --mc-version="$version" --output-file="$out/$name.sbom.json"
 # Browser modules of the importmap (assets/vendor) are shipped too.
-php tools/release/sbom-importmap.php . "$out/$name.sbom.json"
+php tools/release/sbom-importmap.php
 
 # 2. Source as committed (export-ignore in .gitattributes strips dev files).
 git -c tar.umask=0022 archive --format=tar HEAD | tar -x -C "$stage"

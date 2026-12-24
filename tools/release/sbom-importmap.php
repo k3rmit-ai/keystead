@@ -7,16 +7,16 @@ declare(strict_types=1);
  * shipped in the package) to the CycloneDX SBOM that Composer's plugin
  * wrote for the PHP dependencies (ASVS V15.1.2).
  *
- * Usage: php tools/release/sbom-importmap.php <project dir> <sbom.json>
+ * Usage (after the SBOM was written to build/): php tools/release/sbom-importmap.php
  */
 
-$arguments = $_SERVER['argv'] ?? [];
-$project = is_array($arguments) ? ($arguments[1] ?? null) : null;
-$sbomFile = is_array($arguments) ? ($arguments[2] ?? null) : null;
-if (!is_string($project) || !is_string($sbomFile) || !is_file($sbomFile)) {
-    fwrite(\STDERR, "usage: sbom-importmap.php <project dir> <sbom.json>\n");
+$project = dirname(__DIR__, 2);
+$found = glob($project.'/build/*.sbom.json');
+if (false === $found || 1 !== count($found)) {
+    fwrite(\STDERR, "expected exactly one build/*.sbom.json\n");
     exit(2);
 }
+$sbomFile = $found[0];
 
 $importmap = require $project.'/importmap.php';
 $sbom = json_decode((string) file_get_contents($sbomFile), true, 512, \JSON_THROW_ON_ERROR);

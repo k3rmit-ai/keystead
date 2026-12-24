@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.9.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.8.0-alpha.1...v0.9.0-alpha.1) (2026-12-24)
+
+
+### Features
+
+* **attachments:** scan new attachments for malware with ClamAV ([#86](https://github.com/k3rmit-ai/keystead/issues/86)) ([c083735](https://github.com/k3rmit-ai/keystead/commit/c0837356840ed24269bbbb11a7a0d3c22126d276))
+* **backup:** daily tenant backups in the worker, status and failure mails ([#81](https://github.com/k3rmit-ai/keystead/issues/81)) ([01c0d45](https://github.com/k3rmit-ai/keystead/commit/01c0d450f78b3a5c44e7dee7b457f47ed2b37665))
+* **backup:** encrypted tenant backups with a restore test and restore ([#80](https://github.com/k3rmit-ai/keystead/issues/80)) ([e7d1ab0](https://github.com/k3rmit-ai/keystead/commit/e7d1ab078e62ece4bdea1b56f8c047a2509ad2ff))
+* **database:** separate accounts for the runtime and for migrations ([#78](https://github.com/k3rmit-ai/keystead/issues/78)) ([d78fe99](https://github.com/k3rmit-ai/keystead/commit/d78fe990bec849479501f3d91d8584ee8863b356))
+* **database:** TLS with certificate verification for MySQL/MariaDB ([#79](https://github.com/k3rmit-ai/keystead/issues/79)) ([a031f59](https://github.com/k3rmit-ai/keystead/commit/a031f5923bf257334f27ee67c10a0a0d964feb6f))
+* **export:** personal export in Bitwarden's JSON formats ([#84](https://github.com/k3rmit-ai/keystead/issues/84)) ([197e86a](https://github.com/k3rmit-ai/keystead/commit/197e86a28cea87f5e975cb7cab5307034c02a097))
+* **import:** parse uploaded files in the worker, not in PHP-FPM ([#85](https://github.com/k3rmit-ai/keystead/issues/85)) ([45ac407](https://github.com/k3rmit-ai/keystead/commit/45ac407cabc22ac19985a3db7b868755c29062b4))
+* **logging:** request ids, audited access denials and a security log ([#75](https://github.com/k3rmit-ai/keystead/issues/75)) ([af36b44](https://github.com/k3rmit-ai/keystead/commit/af36b444b66850b0e5831e3d5fbd7af4691d9373))
+* **metrics:** Prometheus metrics computed at scrape time ([#82](https://github.com/k3rmit-ai/keystead/issues/82)) ([06234e4](https://github.com/k3rmit-ai/keystead/commit/06234e438ef0d8422778e5c44106474446b9a262))
+* **retention:** delete disabled accounts and prune old item versions ([#83](https://github.com/k3rmit-ai/keystead/issues/83)) ([f3acc96](https://github.com/k3rmit-ai/keystead/commit/f3acc96d7b86d7982bd791f4b8760fa1fe38b43e))
+
+
+### Bug Fixes
+
+* **deps:** update spomky-labs/pki-framework to 1.6.5 ([#76](https://github.com/k3rmit-ai/keystead/issues/76)) ([a279a9f](https://github.com/k3rmit-ai/keystead/commit/a279a9f188b2f4c28d05b1be15a9bad898bb95b1))
+
+
+### Tests
+
+* **e2e:** upgrade from 0.8, upgrade note for 0.9 ([#88](https://github.com/k3rmit-ai/keystead/issues/88)) ([c4f8f8e](https://github.com/k3rmit-ai/keystead/commit/c4f8f8efeb83421973527b031dabc1f4f036b80b))
+
 ## [0.8.0-alpha.1](https://github.com/k3rmit-ai/keystead/compare/v0.7.0-alpha.1...v0.8.0-alpha.1) (2026-12-23)
 
 

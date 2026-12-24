@@ -8,6 +8,7 @@ use Keystead\Backup\BackUpAllTenants;
 use Keystead\Directory\Sync\SynchroniseDirectories;
 use Keystead\Send\PurgeSecureSends;
 use Keystead\Vault\Health\RefreshAllPasswordHealth;
+use Keystead\Vault\Retention\PruneAllItemVersions;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
@@ -20,7 +21,8 @@ use Symfony\Component\Scheduler\ScheduleProviderInterface;
  * every 15 minutes (ADR 0025), removal of expired Secure Sends every
  * hour (ADR 0038), the hourly password health refresh (ADR 0040) and,
  * unless KEYSTEAD_BACKUP_SCHEDULE is "off", the daily tenant backups at
- * KEYSTEAD_BACKUP_TIME (UTC, ADR 0042). The schedule keeps the name "directory" from 0.4: the
+ * KEYSTEAD_BACKUP_TIME (UTC, ADR 0042), and the daily item version
+ * retention at 04:30 UTC. The schedule keeps the name "directory" from 0.4: the
  * worker units consume `async scheduler_directory`, and existing
  * installations should not have to change them. The lock keeps several
  * workers from starting a job twice.
@@ -48,6 +50,8 @@ final readonly class WorkerSchedule implements ScheduleProviderInterface
             ->add(RecurringMessage::every(self::DIRECTORY_INTERVAL, new SynchroniseDirectories()))
             ->add(RecurringMessage::every(self::SEND_PURGE_INTERVAL, new PurgeSecureSends()))
             ->add(RecurringMessage::every(self::HEALTH_INTERVAL, new RefreshAllPasswordHealth()))
+            // Version retention (ASVS V14.2.4): daily, after the backups.
+            ->add(RecurringMessage::every('1 day', new PruneAllItemVersions(), new \DateTimeImmutable('04:30', new \DateTimeZone('UTC'))))
             ->lock($this->locks->createLock('keystead.directory_schedule'));
         if ('off' !== strtolower(trim($this->backupSchedule))) {
             $schedule->add(RecurringMessage::every('1 day', new BackUpAllTenants(), self::backupStart($this->backupTime)));

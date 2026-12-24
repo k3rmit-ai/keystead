@@ -13,9 +13,11 @@ use Keystead\Identity\Group\AdministratorGroup;
 use Keystead\Identity\Notification\SecurityNotifications;
 use Keystead\Identity\Password\PasswordHasher;
 use Keystead\Identity\Principal\PrincipalKeys;
+use Keystead\Identity\Principal\PrincipalType;
 use Keystead\Tenancy\Context\TenantContext;
 use Keystead\Tenancy\Domain\Tenant;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * What a tenant administrator does with the tenant's accounts: create local
@@ -45,6 +47,7 @@ final readonly class UserAdministration
         private AuditTrail $trail,
         private ClockInterface $clock,
         private SecurityNotifications $notifications,
+        private EventDispatcherInterface $events,
     ) {
     }
 
@@ -120,6 +123,52 @@ final readonly class UserAdministration
 
             return 'account.disabled';
         });
+    }
+
+    /**
+     * Deletes a disabled account (ASVS V14.2.4): its personal folders and
+     * items, access rules, key shares and key pair, group memberships,
+     * passkeys, sessions, marks and Secure Sends. Shared items stay with
+     * their other readers; the deletion is refused when items would be left
+     * that nobody can read or a top-level folder without a manager. Audit
+     * events keep the account's id and name.
+     *
+     * @throws UserAdministrationRefused
+     */
+    public function delete(string $userId, TenantUser $by, Actor $actor): void
+    {
+        if ($userId === $by->id()) {
+            throw new UserAdministrationRefused(UserAdministrationRefused::SELF);
+        }
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($userId, $actor): string {
+            $tenant = $this->lockedTenant();
+            $user = $this->entityManager->find(TenantUser::class, $userId);
+            if (null === $tenant || null === $user) {
+                return UserAdministrationRefused::GONE;
+            }
+            $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
+            if ($user->isActive()) {
+                return UserAdministrationRefused::ACTIVE;
+            }
+            $event = new UserDeleting($user, $actor);
+            $this->events->dispatch($event);
+            if (null !== $event->refusal()) {
+                return $event->refusal();
+            }
+            $username = $user->username();
+            $connection = $this->entityManager->getConnection();
+            foreach (['group_members' => 'user_id', 'passkey_credentials' => 'user_id', 'user_sessions' => 'user_id', 'item_marks' => 'user_id', 'secure_sends' => 'sender_id'] as $table => $column) {
+                $connection->delete($table, [$column => $userId]);
+            }
+            $this->principalKeys->remove(PrincipalType::User, $userId);
+            $this->entityManager->remove($user);
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('account.deleted', $actor, ['username' => $username], 'user', $userId);
+
+            return 'ok';
+        });
+        self::check($outcome);
+        $this->administrators->synchronise();
     }
 
     /**

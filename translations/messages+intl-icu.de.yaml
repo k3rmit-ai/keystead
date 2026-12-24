@@ -713,6 +713,17 @@ settings:
     error:
       values: Prüfen Sie die Werte (Länge 8 bis 128, Höchstalter 1 bis 3650 Tage).
       folder: Richtlinien gibt es nur für gemeinsame Ordner der obersten Ebene.
+  data:
+    title: Daten und Aufbewahrung
+    intro: Wie lange Keystead ältere Daten dieses Mandanten aufbewahrt. Leere Felder behalten alles, wie bisher.
+    versions_title: Ältere Versionen von Einträgen
+    keep_versions: Aufbewahrte ältere Versionen je Eintrag
+    keep_versions_hint: 1 bis 1000; leer behält alle. Die aktuelle Version bleibt immer erhalten.
+    keep_days: Ältere Versionen aufbewahren (Tage)
+    keep_days_hint: 30 bis 3650; leer behält sie unbegrenzt. Ältere Versionen löscht der Worker jede Nacht; danach lassen sie sich nicht wiederherstellen.
+    error:
+      versions: Geben Sie eine Zahl von 1 bis 1000 ein oder lassen Sie das Feld leer.
+      days: Geben Sie eine Anzahl Tage von 30 bis 3650 ein oder lassen Sie das Feld leer.
   secure_send:
     title: Secure Send
     intro: Benutzer schicken einen Text (zum Beispiel ein Passwort) über einen Link an Personen ohne Keystead-Konto. Der Text wird im Browser des Absenders verschlüsselt; der Server kann ihn nicht lesen. Jeder Link gilt nur begrenzt lange und für begrenzt viele Abrufe.
@@ -778,6 +789,9 @@ settings:
     change_role: Rolle ändern
     disable: Konto deaktivieren
     enable: Konto aktivieren
+    delete: Konto löschen
+    delete_hint: Löscht das Konto endgültig, mit seinen persönlichen Ordnern und Einträgen, Passkeys und Secure Sends. Geteilte Einträge bleiben bei ihren anderen Lesern. Das Audit-Log behält den Namen des Kontos. Dafür ist ein neuer Code nötig.
+    delete_confirm: 'Geben Sie zur Bestätigung den Benutzernamen ein: {name}'
     origin:
       local: Lokal
       directory: Verzeichnis
@@ -804,6 +818,7 @@ settings:
       end_sessions: Alle Sitzungen des Kontos wurden beendet.
       disable: Das Konto wurde deaktiviert; seine Sitzungen sind beendet.
       enable: Das Konto wurde aktiviert.
+      delete: Das Konto wurde gelöscht.
       unlock: Das Konto wurde entsperrt.
       reset_second_factor: Die zweistufige Anmeldung wurde zurückgesetzt; die Sitzungen des Kontos sind beendet.
       role: Die Rolle wurde geändert.
@@ -820,6 +835,10 @@ settings:
       exists: Ein Konto mit diesem Benutzernamen gibt es schon.
       gone: Das Konto gibt es nicht mehr.
       email: Geben Sie eine gültige E-Mail-Adresse ein oder lassen Sie das Feld leer.
+      active: Deaktivieren Sie das Konto zuerst; nur deaktivierte Konten können gelöscht werden.
+      orphan: Es blieben Einträge übrig, die niemand lesen kann. Geben Sie zuerst jemand anderem Zugriff.
+      last_manager: Das Konto ist der einzige Verwalter eines geteilten Hauptordners. Geben Sie zuerst jemand anderem Verwaltungsrechte.
+      confirm_username: Der eingegebene Benutzername stimmt nicht überein.
   directory:
     title: Verzeichnis
     none: Dieser Mandant hat keine Verzeichnisverbindung.

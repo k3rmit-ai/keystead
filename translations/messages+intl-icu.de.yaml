@@ -1099,3 +1099,10 @@ error:
     '500': Ein unerwarteter Fehler ist aufgetreten. Versuchen Sie es später erneut; bleibt der Fehler, nennen Sie Ihrer Administration die Anfrage-ID unten.
   request_id: 'Anfrage-ID:'
   home: Startseite
+backup:
+  title: Backup
+  never: Noch kein Backup.
+  ok: 'Letztes Backup {at} UTC, geprüft'
+  failed: 'Letztes Backup fehlgeschlagen ({at} UTC)'
+  platform_hint: Täglich durch den Worker; keystead:tenant:backup und keystead:tenant:restore auf dem Server (docs/ops/backups.md).
+  tenant_hint: Der Betreiber dieser Installation sichert Ihren Mandanten täglich und kann ihn als Ganzes wiederherstellen.

@@ -37,6 +37,11 @@
                 <p>{{ 'settings.home.never_synced'|trans }}</p>
             {% endif %}
         </section>
+        <section class="tile" aria-labelledby="tile-backup">
+            <h2 id="tile-backup">{{ 'backup.title'|trans }}</h2>
+            <p class="backup-status">{% include '_backup_status.html.twig' with {status: tenant_backup_status(app.user.tenantId)} only %}</p>
+            <p class="hint">{{ 'backup.tenant_hint'|trans }}</p>
+        </section>
         <section class="tile" aria-labelledby="tile-audit">
             <h2 id="tile-audit"><a href="{{ path('settings_audit') }}">{{ 'settings.audit.title'|trans }}</a></h2>
             <p>{{ 'settings.home.audit'|trans }}</p>

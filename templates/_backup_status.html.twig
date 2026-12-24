@@ -1,0 +1,8 @@
+{# The newest tenant backup (ADR 0042); `status` from tenant_backup_status(). #}
+{% if status is null %}
+    {{ 'backup.never'|trans }}
+{% elseif status.ok %}
+    {{ 'backup.ok'|trans({at: status.at}) }}{% if status.bytes is not null %} ({{ (status.bytes / 1048576)|number_format(1) }} MiB){% endif %}
+{% else %}
+    <strong>{{ 'backup.failed'|trans({at: status.at}) }}</strong>{% if status.reason %}<br><span class="hint">{{ status.reason }}</span>{% endif %}
+{% endif %}

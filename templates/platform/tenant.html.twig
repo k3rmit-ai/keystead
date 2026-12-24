@@ -20,6 +20,8 @@
         <dd>{{ users }}</dd>
         <dt>{{ 'platform.tenants.admin_visibility'|trans }}</dt>
         <dd>{{ ('platform.tenants.visibility.' ~ tenant.adminVisibility.value)|trans }}<br><span class="hint">{{ 'platform.tenants.visibility_cli'|trans }}</span></dd>
+        <dt>{{ 'backup.title'|trans }}</dt>
+        <dd class="backup-status">{% include '_backup_status.html.twig' with {status: tenant_backup_status(tenant.id.value)} only %}<br><span class="hint">{{ 'backup.platform_hint'|trans }}</span></dd>
     </dl>
 
     <h2>{{ 'platform.tenants.administrators'|trans }}</h2>

@@ -11,6 +11,7 @@ Recorded so far:
 |---|---|
 | platform | `tenant.created`, `tenant.disabled`, `tenant.enabled`, `tenant.deleted` |
 | platform | `platform_admin.created`, `platform_admin.login.succeeded`, `platform_admin.login.failed`, `platform_admin.account.locked`, `platform_admin.second_factor.enabled`, `platform_admin.logout`, … |
+| platform | `tenant.backup_created`, `tenant.backup_failed` (file, size, rows, check result or reason), `tenant.restored` (also in the tenant's chain, after the restored events) (since 0.9, [backups.md](backups.md)) |
 | platform and tenant | `access.denied`: a signed-in account was refused a page (HTTP 403) in the administration or platform area, with route and method; at most one per account and route per minute; platform administrators in the platform chain, everyone else in their tenant's chain (since 0.9) |
 | tenant | `tenant.created`, `tenant_key.rotated`, `tenant_key.deleted`, `tenant_key.rewrapped`, `account.created`, `login.succeeded`, `login.failed`, `account.locked`, `recovery_code.used`, `second_factor.enabled`, `account.unlocked`, `account.second_factor.reset`, `session.logout` |
 

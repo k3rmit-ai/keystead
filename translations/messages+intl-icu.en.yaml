@@ -1099,3 +1099,10 @@ error:
     '500': An unexpected error occurred. Try again later; if it persists, give your administrator the request id below.
   request_id: 'Request id:'
   home: Start page
+backup:
+  title: Backup
+  never: No backup yet.
+  ok: 'Last backup {at} UTC, checked'
+  failed: 'Last backup failed ({at} UTC)'
+  platform_hint: Daily by the worker; keystead:tenant:backup and keystead:tenant:restore on the server (docs/ops/backups.md).
+  tenant_hint: The operator of this installation backs up your tenant daily and can restore it as a whole.

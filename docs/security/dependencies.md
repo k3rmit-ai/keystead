@@ -14,7 +14,7 @@ V15.2.1; the assessment is in [asvs/V15-secure-coding-and-architecture.md](asvs/
 | Browser modules (Stimulus, Turbo) | `importmap.php` | committed files in `assets/vendor` | yes, as static files |
 | Node packages (build, lint, browser tests) | `package.json` | `package-lock.json` | no (the compiled JavaScript in `assets/build` is committed and checked in CI) |
 | PHP extensions (`ext-sodium`, `ext-ldap`, `ext-intl`, `ext-dom`, `ext-posix`, …) | `composer.json` | the PHP build of the host or image | from the operating system (VM) or the base image (Docker) |
-| Container base image | `deploy/docker/Dockerfile` (`PHP_IMAGE`, default `php:8.5-fpm-trixie`) | tag only, not a digest | the published image |
+| Container base image | `deploy/docker/Dockerfile` (`PHP_IMAGE`) and the development `Dockerfile` | tag **and digest** (since 0.9), updated by Dependabot | the published image |
 | GitHub Actions | `.github/workflows/*.yml` | full commit SHA per action | no (build and release pipeline) |
 
 The platform baseline (PHP 8.4+, Symfony 7.4 LTS, databases) and its
@@ -81,13 +81,13 @@ Not in place:
   policy does not rely on them.
 - No container image scanner (such as Trivy or Grype) runs on the
   published image.
-- The browser modules in `assets/vendor` are not in the SBOM (planned for
-  phase 2, [remediation plan](asvs/remediation.md)). The same versions are
-  pinned in `package.json`, so `npm audit` covers them.
-- Dependabot's Docker entry watches the repository root (the `Dockerfile`
-  of the development image). The production `deploy/docker/Dockerfile`
-  takes its base image from a build argument; it is refreshed only when an
-  image is built, that is, with each release.
+- The browser modules in `assets/vendor` are in the SBOM since 0.9
+  (`tools/release/sbom-importmap.php`: npm package URL, version and SHA-256
+  of the shipped file). The same versions are pinned in `package.json`, so
+  `npm audit` covers them.
+- Dependabot's Docker entry watches the repository root and
+  `deploy/docker`; both Dockerfiles pin the base image by digest, so a new
+  Debian or PHP patch level arrives as a pull request.
 
 ## Components with elevated risk
 
@@ -122,9 +122,9 @@ unreachable in Keystead.
   `package-lock.json`; used only for building, linting and tests. CI checks
   that the committed JavaScript matches the TypeScript sources.
 - **Container image:** built in `.github/workflows/publish-release.yml`
-  from the verified release package. The base image is referenced by tag
-  (`php:8.5-fpm-trixie`), not by digest, so each build picks up the current
-  Debian and PHP patch level but two builds of one version may differ. The
+  from the verified release package. The base image is pinned by digest
+  (since 0.9), so two builds of one version use the same base; Dependabot
+  proposes new digests weekly. The
   image is published by digest, with SBOM, provenance and a cosign
   signature. The bundled database in `deploy/docker/compose.yaml` is
   referenced by tag.

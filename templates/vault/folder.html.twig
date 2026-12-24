@@ -116,29 +116,31 @@
         {% if items is empty %}
             <p class="muted">{{ 'vault.folder.no_items'|trans }}</p>
         {% else %}
-            <table class="items">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'vault.item.title'|trans }}</th>
-                        <th scope="col">{{ 'vault.item.username'|trans }}</th>
-                        <th scope="col">{{ 'vault.item.tags'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for entry in items %}
-                        {% set item = entry.item %}
+            <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+                <table class="items">
+                    <thead>
                         <tr>
-                            <td>
-                                <a href="{{ path('vault_item', {id: item.id}) }}">{{ item.metadata.title }}</a>
-                                <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span>
-                                {% if item.rotationRecommended %}<span class="badge badge-warn">{{ 'vault.item.rotate_badge'|trans }}</span>{% endif %}
-                            </td>
-                            <td>{{ item.metadata.username }}</td>
-                            <td>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
+                            <th scope="col">{{ 'vault.item.title'|trans }}</th>
+                            <th scope="col">{{ 'vault.item.username'|trans }}</th>
+                            <th scope="col">{{ 'vault.item.tags'|trans }}</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for entry in items %}
+                            {% set item = entry.item %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('vault_item', {id: item.id}) }}">{{ item.metadata.title }}</a>
+                                    <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span>
+                                    {% if item.rotationRecommended %}<span class="badge badge-warn">{{ 'vault.item.rotate_badge'|trans }}</span>{% endif %}
+                                </td>
+                                <td>{{ item.metadata.username }}</td>
+                                <td>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% endif %}
     </section>
 </div>

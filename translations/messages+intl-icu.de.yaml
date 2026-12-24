@@ -1167,3 +1167,5 @@ export:
     plaintext_off: Ihr Mandant erlaubt keine unverschlüsselten Exporte.
     format: Wählen Sie ein Format.
     throttled: Zu viele Exporte. Versuchen Sie es in einer Stunde erneut.
+ui:
+  table_scroll: Tabelle, seitlich scrollbar

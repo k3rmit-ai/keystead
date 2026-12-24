@@ -98,7 +98,7 @@ docker compose up -d</code></pre>
 
     {% if recent is not empty %}
         <h2>{{ 'platform.updates.history'|trans }}</h2>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
             <table class="audit">
                 <thead>
                     <tr>

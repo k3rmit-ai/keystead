@@ -91,24 +91,26 @@
             {% if mappings is empty %}
                 <p>{{ 'settings.directory.mappings_none'|trans }}</p>
             {% else %}
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ 'settings.directory.directory_group'|trans }}</th>
-                            <th scope="col">{{ 'settings.directory.role'|trans }}</th>
-                            <th scope="col">{{ 'settings.directory.keystead_group'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for mapping in mappings %}
+                <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+                    <table>
+                        <thead>
                             <tr>
-                                <td>{{ mapping.directoryGroupName }}<br><span class="hint"><code>{{ mapping.directoryGroupDn }}</code></span></td>
-                                <td class="nowrap">{{ mapping.role is null ? '–' : ('settings.users.roles.' ~ mapping.role.value)|trans }}</td>
-                                <td>{{ mapping.group is null ? '–' : mapping.group.name }}</td>
+                                <th scope="col">{{ 'settings.directory.directory_group'|trans }}</th>
+                                <th scope="col">{{ 'settings.directory.role'|trans }}</th>
+                                <th scope="col">{{ 'settings.directory.keystead_group'|trans }}</th>
                             </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {% for mapping in mappings %}
+                                <tr>
+                                    <td>{{ mapping.directoryGroupName }}<br><span class="hint"><code>{{ mapping.directoryGroupDn }}</code></span></td>
+                                    <td class="nowrap">{{ mapping.role is null ? '–' : ('settings.users.roles.' ~ mapping.role.value)|trans }}</td>
+                                    <td>{{ mapping.group is null ? '–' : mapping.group.name }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
                 <form method="post" data-turbo="false" class="item-form">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
                     <p>
@@ -133,41 +135,43 @@
                 {% if found is empty %}
                     <p>{{ 'settings.directory.search_none'|trans }}</p>
                 {% else %}
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">{{ 'settings.directory.directory_group'|trans }}</th>
-                                <th scope="col">{{ 'settings.directory.map'|trans }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for group in found %}
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+                        <table>
+                            <thead>
                                 <tr>
-                                    <td>{{ group.name }}<br><span class="hint"><code>{{ group.dn }}</code></span></td>
-                                    <td>
-                                        <form method="post" data-turbo="false" class="item-form">
-                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
-                                            <input type="hidden" name="group_id" value="{{ group.id }}">
-                                            <p>
-                                                <label for="role-{{ loop.index }}">{{ 'settings.directory.role'|trans }}</label>
-                                                <select id="role-{{ loop.index }}" name="role">
-                                                    <option value="">{{ 'settings.directory.no_role'|trans }}</option>
-                                                    {% for role in roles %}<option value="{{ role.value }}">{{ ('settings.users.roles.' ~ role.value)|trans }}</option>{% endfor %}
-                                                </select>
-                                            </p>
-                                            <p><label><input type="checkbox" name="import" value="1"> {{ 'settings.directory.import'|trans }}</label></p>
-                                            <p>
-                                                <label for="name-{{ loop.index }}">{{ 'settings.directory.group_name'|trans }}</label>
-                                                <input id="name-{{ loop.index }}" name="group_name" maxlength="190" placeholder="{{ group.name }}">
-                                            </p>
-                                            {% include 'settings/_step_up.html.twig' with {id: 'map-code-' ~ loop.index} %}
-                                            <p><button type="submit" name="action" value="map">{{ 'settings.directory.map'|trans }}</button></p>
-                                        </form>
-                                    </td>
+                                    <th scope="col">{{ 'settings.directory.directory_group'|trans }}</th>
+                                    <th scope="col">{{ 'settings.directory.map'|trans }}</th>
                                 </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {% for group in found %}
+                                    <tr>
+                                        <td>{{ group.name }}<br><span class="hint"><code>{{ group.dn }}</code></span></td>
+                                        <td>
+                                            <form method="post" data-turbo="false" class="item-form">
+                                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
+                                                <input type="hidden" name="group_id" value="{{ group.id }}">
+                                                <p>
+                                                    <label for="role-{{ loop.index }}">{{ 'settings.directory.role'|trans }}</label>
+                                                    <select id="role-{{ loop.index }}" name="role">
+                                                        <option value="">{{ 'settings.directory.no_role'|trans }}</option>
+                                                        {% for role in roles %}<option value="{{ role.value }}">{{ ('settings.users.roles.' ~ role.value)|trans }}</option>{% endfor %}
+                                                    </select>
+                                                </p>
+                                                <p><label><input type="checkbox" name="import" value="1"> {{ 'settings.directory.import'|trans }}</label></p>
+                                                <p>
+                                                    <label for="name-{{ loop.index }}">{{ 'settings.directory.group_name'|trans }}</label>
+                                                    <input id="name-{{ loop.index }}" name="group_name" maxlength="190" placeholder="{{ group.name }}">
+                                                </p>
+                                                {% include 'settings/_step_up.html.twig' with {id: 'map-code-' ~ loop.index} %}
+                                                <p><button type="submit" name="action" value="map">{{ 'settings.directory.map'|trans }}</button></p>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 {% endif %}
             {% endif %}
         </section>

@@ -17,38 +17,40 @@
         {% if rules is empty %}
             <p class="muted">{{ 'vault.access.none'|trans }}</p>
         {% else %}
-            <table class="rules">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'vault.access.principal'|trans }}</th>
-                        <th scope="col">{{ 'vault.access.level'|trans }}</th>
-                        <th scope="col"><span class="visually-hidden">{{ 'vault.access.actions'|trans }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for rule in rules %}
+            <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+                <table class="rules">
+                    <thead>
                         <tr>
-                            <td>{{ ('vault.access.type.' ~ rule.type)|trans }}: {{ rule.name }}</td>
-                            <td>{{ ('vault.access.levels.' ~ rule.level)|trans }}</td>
-                            <td>
-                                <form method="post" class="inline-form">
-                                    {{ ui.csrf('vault_access') }}
-                                    <input type="hidden" name="principal_type" value="{{ rule.type }}">
-                                    <input type="hidden" name="principal" value="{{ rule.name }}">
-                                    <label class="visually-hidden" for="level-{{ loop.index }}">{{ 'vault.access.level'|trans }}</label>
-                                    <select id="level-{{ loop.index }}" name="level">
-                                        {% for level in ['read', 'write', 'manage', 'deny'] %}
-                                            <option value="{{ level }}"{% if level == rule.level %} selected{% endif %}>{{ ('vault.access.levels.' ~ level)|trans }}</option>
-                                        {% endfor %}
-                                        <option value="remove">{{ 'vault.access.remove'|trans }}</option>
-                                    </select>
-                                    <button type="submit" class="secondary">{{ 'vault.access.change'|trans }}</button>
-                                </form>
-                            </td>
+                            <th scope="col">{{ 'vault.access.principal'|trans }}</th>
+                            <th scope="col">{{ 'vault.access.level'|trans }}</th>
+                            <th scope="col"><span class="visually-hidden">{{ 'vault.access.actions'|trans }}</span></th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for rule in rules %}
+                            <tr>
+                                <td>{{ ('vault.access.type.' ~ rule.type)|trans }}: {{ rule.name }}</td>
+                                <td>{{ ('vault.access.levels.' ~ rule.level)|trans }}</td>
+                                <td>
+                                    <form method="post" class="inline-form">
+                                        {{ ui.csrf('vault_access') }}
+                                        <input type="hidden" name="principal_type" value="{{ rule.type }}">
+                                        <input type="hidden" name="principal" value="{{ rule.name }}">
+                                        <label class="visually-hidden" for="level-{{ loop.index }}">{{ 'vault.access.level'|trans }}</label>
+                                        <select id="level-{{ loop.index }}" name="level">
+                                            {% for level in ['read', 'write', 'manage', 'deny'] %}
+                                                <option value="{{ level }}"{% if level == rule.level %} selected{% endif %}>{{ ('vault.access.levels.' ~ level)|trans }}</option>
+                                            {% endfor %}
+                                            <option value="remove">{{ 'vault.access.remove'|trans }}</option>
+                                        </select>
+                                        <button type="submit" class="secondary">{{ 'vault.access.change'|trans }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% endif %}
 
         <h2>{{ 'vault.access.add'|trans }}</h2>
@@ -82,34 +84,36 @@
         {% if effective is empty and not admins_see_all %}
             <p class="muted">{{ 'vault.access.effective_none'|trans }}</p>
         {% else %}
-            <table class="rules effective">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'vault.access.principal'|trans }}</th>
-                        <th scope="col">{{ 'vault.access.level'|trans }}</th>
-                        <th scope="col">{{ 'vault.access.set_on'|trans }}</th>
-                        <th scope="col">{{ 'vault.access.counts'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in effective %}
-                        <tr{% if not row.decides %} class="muted"{% endif %}>
-                            <td>{{ ('vault.access.type.' ~ row.type)|trans }}: {{ row.name }}</td>
-                            <td>{{ ('vault.access.levels.' ~ row.level)|trans }}</td>
-                            <td>{{ row.here ? 'vault.access.here'|trans : 'vault.access.inherited'|trans({folder: row.where}) }}</td>
-                            <td>{{ (row.decides ? 'vault.access.decides' : 'vault.access.overridden')|trans }}</td>
-                        </tr>
-                    {% endfor %}
-                    {% if admins_see_all %}
+            <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+                <table class="rules effective">
+                    <thead>
                         <tr>
-                            <td>{{ 'vault.access.administrators'|trans }}</td>
-                            <td>{{ 'vault.access.levels.read'|trans }}</td>
-                            <td>{{ 'vault.access.admin_visibility'|trans }}</td>
-                            <td>{{ 'vault.access.decides'|trans }}</td>
+                            <th scope="col">{{ 'vault.access.principal'|trans }}</th>
+                            <th scope="col">{{ 'vault.access.level'|trans }}</th>
+                            <th scope="col">{{ 'vault.access.set_on'|trans }}</th>
+                            <th scope="col">{{ 'vault.access.counts'|trans }}</th>
                         </tr>
-                    {% endif %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for row in effective %}
+                            <tr{% if not row.decides %} class="muted"{% endif %}>
+                                <td>{{ ('vault.access.type.' ~ row.type)|trans }}: {{ row.name }}</td>
+                                <td>{{ ('vault.access.levels.' ~ row.level)|trans }}</td>
+                                <td>{{ row.here ? 'vault.access.here'|trans : 'vault.access.inherited'|trans({folder: row.where}) }}</td>
+                                <td>{{ (row.decides ? 'vault.access.decides' : 'vault.access.overridden')|trans }}</td>
+                            </tr>
+                        {% endfor %}
+                        {% if admins_see_all %}
+                            <tr>
+                                <td>{{ 'vault.access.administrators'|trans }}</td>
+                                <td>{{ 'vault.access.levels.read'|trans }}</td>
+                                <td>{{ 'vault.access.admin_visibility'|trans }}</td>
+                                <td>{{ 'vault.access.decides'|trans }}</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
         {% endif %}
     {% endif %}
 {% endblock %}

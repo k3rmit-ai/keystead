@@ -146,21 +146,20 @@ export function unique(testInfo: TestInfo, base: string): string {
 // ------------------------------------------------------- Accessibility ----
 
 /**
- * Runs axe (WCAG 2.1 A and AA rules) on the current page. Critical
- * violations fail the test; all results are attached to the report.
+ * Runs axe (WCAG 2.1 A and AA rules) on the current page. Critical and
+ * serious violations fail the test (since 1.0); all results are attached
+ * to the report.
  */
 export async function checkAccessibility(page: Page, testInfo: TestInfo, label: string): Promise<void> {
   // Turbo marks <html aria-busy> while a visit loads: check the settled page.
   await expect(page.locator('html[aria-busy]')).toHaveCount(0);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   await testInfo.attach(`axe ${label}`, { body: JSON.stringify(results.violations, null, 2), contentType: 'application/json' });
-  const serious = results.violations.filter((v) => v.impact === 'serious');
-  for (const violation of serious) {
-    testInfo.annotations.push({ type: 'a11y serious', description: `${label}: ${violation.id} (${violation.nodes.length})` });
-    console.warn(`[a11y serious] ${testInfo.project.name} ${label}: ${violation.id} – ${violation.help} (${violation.nodes.map((n) => n.target.join(' ')).join(', ')})`);
+  for (const violation of results.violations.filter((v) => v.impact === 'moderate' || v.impact === 'minor')) {
+    testInfo.annotations.push({ type: `a11y ${violation.impact}`, description: `${label}: ${violation.id} (${violation.nodes.length})` });
   }
-  const critical = results.violations.filter((v) => v.impact === 'critical');
-  expect(critical.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 200)}`).join(', ')})`), `critical accessibility violations on ${label}`).toEqual([]);
+  const failing = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+  expect(failing.map((v) => `${v.impact} ${v.id}: ${v.help} (${v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 200)}`).join(', ')})`), `critical or serious accessibility violations on ${label}`).toEqual([]);
 }
 
 /**

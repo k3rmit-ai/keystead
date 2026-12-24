@@ -1167,3 +1167,5 @@ export:
     plaintext_off: Your tenant does not allow unencrypted exports.
     format: Choose a format.
     throttled: Too many exports. Try again in an hour.
+ui:
+  table_scroll: Table, scrolls sideways

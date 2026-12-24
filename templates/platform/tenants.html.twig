@@ -11,29 +11,31 @@
     {% if tenants is empty %}
         <p>{{ 'platform.tenants.none'|trans }}</p>
     {% else %}
-        <table class="tenants">
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'platform.tenants.prefix'|trans }}</th>
-                    <th scope="col">{{ 'platform.tenants.name'|trans }}</th>
-                    <th scope="col">{{ 'platform.tenants.status'|trans }}</th>
-                    <th scope="col">{{ 'platform.tenants.sign_in'|trans }}</th>
-                    <th scope="col">{{ 'platform.tenants.users'|trans }}</th>
-                    <th scope="col">{{ 'platform.tenants.admin_visibility'|trans }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for tenant in tenants %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+            <table class="tenants">
+                <thead>
                     <tr>
-                        <td><a href="{{ path('platform_tenant', {id: tenant.id.value}) }}">{{ tenant.prefix.value }}</a></td>
-                        <td>{{ tenant.name }}</td>
-                        <td>{% include 'platform/_tenant_status.html.twig' %}</td>
-                        <td>{{ ('settings.sign_in.source_' ~ tenant.signInPolicy.source.value)|trans }}</td>
-                        <td>{{ users[tenant.id.value] ?? 0 }}</td>
-                        <td>{{ ('platform.tenants.visibility.' ~ tenant.adminVisibility.value)|trans }}</td>
+                        <th scope="col">{{ 'platform.tenants.prefix'|trans }}</th>
+                        <th scope="col">{{ 'platform.tenants.name'|trans }}</th>
+                        <th scope="col">{{ 'platform.tenants.status'|trans }}</th>
+                        <th scope="col">{{ 'platform.tenants.sign_in'|trans }}</th>
+                        <th scope="col">{{ 'platform.tenants.users'|trans }}</th>
+                        <th scope="col">{{ 'platform.tenants.admin_visibility'|trans }}</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for tenant in tenants %}
+                        <tr>
+                            <td><a href="{{ path('platform_tenant', {id: tenant.id.value}) }}">{{ tenant.prefix.value }}</a></td>
+                            <td>{{ tenant.name }}</td>
+                            <td>{% include 'platform/_tenant_status.html.twig' %}</td>
+                            <td>{{ ('settings.sign_in.source_' ~ tenant.signInPolicy.source.value)|trans }}</td>
+                            <td>{{ users[tenant.id.value] ?? 0 }}</td>
+                            <td>{{ ('platform.tenants.visibility.' ~ tenant.adminVisibility.value)|trans }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 {% endblock %}

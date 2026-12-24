@@ -21,6 +21,11 @@ services:
     keystead.entra_http_client:
         alias: Keystead\Tests\Support\FakeEntra
 
+    # The malware scanner, simulated (tests/Support/FakeScanner.php).
+    Keystead\Tests\Support\FakeScanner: ~
+    Keystead\Vault\Scan\AttachmentScanner:
+        alias: Keystead\Tests\Support\FakeScanner
+
 parameters:
     keystead.key_rotation_grace_seconds: 0
     # Fast hashing for tests only.

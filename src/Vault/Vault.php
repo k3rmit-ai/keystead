@@ -45,6 +45,8 @@ use Keystead\Vault\Domain\SecretFields;
 use Keystead\Vault\Domain\Text;
 use Keystead\Vault\Policy\PasswordPolicies;
 use Keystead\Vault\Policy\PolicyViolation;
+use Keystead\Vault\Scan\AttachmentScanner;
+use Keystead\Vault\Scan\ScanResult;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -93,6 +95,7 @@ final readonly class Vault
         private ClockInterface $clock,
         private ItemMarks $marks,
         private PasswordPolicies $policies,
+        private AttachmentScanner $scanner,
         #[Autowire('%keystead.attachment_max_bytes%')]
         private int $attachmentMaxBytes = 10485760,
         #[Autowire('%keystead.attachment_quota_bytes%')]
@@ -744,8 +747,12 @@ final readonly class Vault
      * the item's current data key. Limits per file, per item and per
      * tenant are checked under the locks.
      *
+     * Before that the content is scanned for malware where a scanner is
+     * configured (ADR 0046): a finding refuses the file; an unreachable
+     * scanner refuses it too, unless the tenant accepts unscanned files.
+     *
      * @throws NoAccess
-     * @throws RuleViolation TOO_LARGE, TOO_MANY or QUOTA
+     * @throws RuleViolation TOO_LARGE, TOO_MANY, QUOTA, INFECTED or SCANNER_UNAVAILABLE
      */
     public function addAttachment(Item $item, string $filename, #[\SensitiveParameter] string $content, TenantUser $author): ItemAttachment
     {
@@ -755,7 +762,8 @@ final readonly class Vault
             throw new RuleViolation(RuleViolation::TOO_LARGE, 'The file is too large.');
         }
         $name = self::attachmentName($filename);
-        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $name, $content, $size, $author): ItemAttachment|string {
+        $scanStatus = $this->scanAttachment($item, $content, $author);
+        $outcome = $this->entityManager->wrapInTransaction(function () use ($item, $name, $content, $size, $author, $scanStatus): ItemAttachment|string {
             // The tenant lock serialises the quota check; the item lock and
             // the stored rules decide the permission as it is now.
             $this->lockFolderTree();
@@ -785,10 +793,11 @@ final readonly class Vault
                 $author->id(),
                 $this->clock->now(),
             );
+            $attachment->markScan($scanStatus);
             $this->entityManager->persist($attachment);
             $this->entityManager->persist(new ItemAttachmentContent($attachment, ItemCrypto::encryptAttachment($fileKey, $item, $id, 'content', $content)));
             $this->entityManager->flush();
-            $this->trail->recordTenantEvent('item.attachment_added', $this->actor($author), ['attachment' => $id, 'size' => $size], 'item', $item->id());
+            $this->trail->recordTenantEvent('item.attachment_added', $this->actor($author), ['attachment' => $id, 'size' => $size, 'scan' => $scanStatus], 'item', $item->id());
 
             return $attachment;
         });
@@ -799,6 +808,30 @@ final readonly class Vault
             RuleViolation::QUOTA => throw new RuleViolation(RuleViolation::QUOTA, 'The attachment quota of the tenant is used up.'),
             default => $outcome,
         };
+    }
+
+    /**
+     * The scan status for a new attachment, or a refusal (audited as
+     * item.attachment_rejected, with the signature name for a finding).
+     *
+     * @throws RuleViolation INFECTED or SCANNER_UNAVAILABLE
+     */
+    private function scanAttachment(Item $item, #[\SensitiveParameter] string $content, TenantUser $author): string
+    {
+        $result = $this->scanner->scan($content);
+        if (ScanResult::OFF === $result->outcome) {
+            return 'none';
+        }
+        if (ScanResult::CLEAN === $result->outcome) {
+            return 'clean';
+        }
+        if (ScanResult::UNAVAILABLE === $result->outcome && true === $this->tenants->find($item->tenantId())?->acceptUnscanned()) {
+            return 'unscanned';
+        }
+        $infected = ScanResult::INFECTED === $result->outcome;
+        $this->trail->recordTenantEvent('item.attachment_rejected', $this->actor($author), ['reason' => $infected ? 'infected' : 'scanner_unavailable', 'finding' => $result->detail], 'item', $item->id());
+
+        throw $infected ? new RuleViolation(RuleViolation::INFECTED, 'The file contains malware.') : new RuleViolation(RuleViolation::SCANNER_UNAVAILABLE, 'The malware scanner is not reachable.');
     }
 
     /**

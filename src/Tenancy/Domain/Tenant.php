@@ -72,6 +72,10 @@ class Tenant
     #[ORM\Column(options: ['default' => false])]
     private bool $plaintextExport = false;
 
+    /** Attachments when the malware scanner is unreachable (ADR 0046): refused unless the tenant accepts them unscanned. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $acceptUnscanned = false;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -170,6 +174,16 @@ class Tenant
     public function changeVaultBreachCheck(bool $enabled): void
     {
         $this->vaultBreachCheck = $enabled;
+    }
+
+    public function acceptUnscanned(): bool
+    {
+        return $this->acceptUnscanned;
+    }
+
+    public function changeAcceptUnscanned(bool $accept): void
+    {
+        $this->acceptUnscanned = $accept;
     }
 
     public function plaintextExport(): bool

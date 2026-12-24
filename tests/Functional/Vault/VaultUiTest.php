@@ -67,6 +67,7 @@ final class VaultUiTest extends WebTestCase
 
     protected function tearDown(): void
     {
+        \Keystead\Tests\Support\FakeScanner::$outcome = null;
         // Explicit erase first: MySQL skips some cascades (ADR 0013).
         self::getContainer()->get(TenantDataEraser::class)->erase($this->tenant->id());
         $this->fixtures->cleanUp();
@@ -205,6 +206,43 @@ final class VaultUiTest extends WebTestCase
         self::assertSame(['Router'], $crawler->filter('.vault-nav .item-list')->first()->filter('a')->each(static fn (Crawler $a): string => $a->text()));
         self::assertSelectorTextContains('.vault-nav', 'Recently used');
         self::assertContains('item.version_restored', $this->auditActions());
+    }
+
+    public function testAttachmentsAreScannedForMalware(): void
+    {
+        $this->signIn($this->fixtures->user($this->tenant, 'scanned'));
+        $itemUrl = $this->createLogin('Scanned files');
+        $connection = self::getContainer()->get(Connection::class);
+        $attach = function (string $content) use ($itemUrl): void {
+            $file = (string) tempnam(sys_get_temp_dir(), 'keystead-scan-');
+            file_put_contents($file, $content);
+            $form = $this->client->request('GET', $itemUrl)->filter('form[action$="/attachments"]')->form();
+            $field = $form['file'];
+            self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\FileFormField::class, $field);
+            $field->upload($file);
+            $this->client->submit($form);
+            @unlink($file);
+            self::assertResponseRedirects($itemUrl);
+            $this->client->followRedirect();
+        };
+
+        // A finding refuses the file and is audited with the signature name.
+        \Keystead\Tests\Support\FakeScanner::$outcome = 'clean';
+        $attach('X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
+        self::assertSelectorTextContains('.flash-error', 'malware scanner found something');
+        self::assertEquals(1, $connection->fetchOne("SELECT COUNT(*) FROM audit_events WHERE tenant_id = ? AND action = 'item.attachment_rejected' AND context LIKE '%Eicar-Test-Signature%'", [$this->tenant->id()->value]));
+        $attach('a harmless note');
+        self::assertSelectorTextContains('.flash-success', 'attached');
+        self::assertEquals(['clean'], $connection->fetchFirstColumn('SELECT scan_status FROM item_attachments WHERE tenant_id = ?', [$this->tenant->id()->value]));
+
+        // Scanner down: refused by default, attached and marked when the tenant accepts it.
+        \Keystead\Tests\Support\FakeScanner::$outcome = 'unavailable';
+        $attach('while the scanner is down');
+        self::assertSelectorTextContains('.flash-error', 'cannot be reached');
+        $connection->executeStatement('UPDATE tenants SET accept_unscanned = ? WHERE id = ?', [true, $this->tenant->id()->value], [\Doctrine\DBAL\ParameterType::BOOLEAN]);
+        $attach('while the scanner is down');
+        self::assertSelectorTextContains('.flash-success', 'attached');
+        self::assertSelectorTextContains('.attachments', 'not checked for malware');
     }
 
     public function testAttachUploadDownloadAndDelete(): void

@@ -570,7 +570,10 @@ vault:
     delete_confirm: Diesen Anhang löschen? Das lässt sich nicht rückgängig machen.
     deleted: Der Anhang wurde gelöscht.
     unreadable: (lässt sich nicht öffnen)
+    unscanned: nicht auf Schadsoftware geprüft
     error:
+      infected: Die Datei wurde abgelehnt, weil der Malware-Scanner darin etwas gefunden hat.
+      scanner_unavailable: Der Malware-Scanner ist nicht erreichbar, deshalb wurde die Datei nicht angehängt. Versuchen Sie es später erneut.
       upload: Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.
       too_large: Die Datei ist zu groß.
       too_many: Dieser Eintrag hat bereits die höchste erlaubte Zahl an Anhängen.
@@ -722,6 +725,10 @@ settings:
     keep_days: Ältere Versionen aufbewahren (Tage)
     keep_days_hint: 30 bis 3650; leer behält sie unbegrenzt. Ältere Versionen löscht der Worker jede Nacht; danach lassen sie sich nicht wiederherstellen.
     export_title: Persönlicher Export
+    scan_title: Malware-Prüfung von Anhängen
+    scan_intro: Jeder neue Anhang wird zuerst auf Schadsoftware geprüft. Ist der Scanner nicht erreichbar,
+    scan_reject: wird der Anhang abgelehnt (empfohlen)
+    scan_accept: wird er angehängt und als „nicht auf Schadsoftware geprüft“ markiert
     plaintext_export: Unverschlüsselte persönliche Exporte erlauben
     plaintext_export_hint: Ihre persönlichen Einträge können Benutzer immer als passwortgeschützte Datei exportieren. Damit dürfen sie zusätzlich eine unverschlüsselte Datei herunterladen, die jeder lesen kann, der sie findet.
     error:

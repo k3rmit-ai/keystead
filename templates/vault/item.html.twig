@@ -65,7 +65,7 @@
             {% for entry in attachments %}
                 <li>
                     <span class="attachment-name">{{ entry.name ?? ('vault.attachment.unreadable'|trans) }}</span>
-                    <span class="muted">{{ ui.bytes(entry.attachment.sizeBytes) }} · {{ entry.attachment.createdAt|date('Y-m-d H:i') }}</span>
+                    <span class="muted">{{ ui.bytes(entry.attachment.sizeBytes) }} · {{ entry.attachment.createdAt|date('Y-m-d H:i') }}{% if entry.attachment.scanStatus == 'unscanned' %} · <strong class="unscanned">{{ 'vault.attachment.unscanned'|trans }}</strong>{% endif %}</span>
                     <form method="post" action="{{ path('vault_attachment_download', {id: item.id, attachment: entry.attachment.id}) }}" data-turbo="false">
                         {{ ui.csrf('vault_attachment') }}
                         <button type="submit" class="secondary">{{ 'vault.attachment.download'|trans }}<span class="visually-hidden"> {{ entry.name }}</span></button>

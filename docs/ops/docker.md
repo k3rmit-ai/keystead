@@ -113,6 +113,7 @@ untrusted clients are ignored.
 | `KEYSTEAD_DB_PASSWORD` | with the bundled MariaDB | password of its `keystead` user |
 | `DATABASE_URL` | with your own database | connection URL of `app` and `worker`, see [database.md](database.md) |
 | `KEYSTEAD_BACKUP_SCHEDULE`, `KEYSTEAD_BACKUP_TIME`, `KEYSTEAD_BACKUP_KEEP`, `KEYSTEAD_OPERATOR_EMAIL` | optional | daily tenant backups by the worker into the data volume ([backups.md](backups.md)) |
+| `KEYSTEAD_CLAMAV`, `KEYSTEAD_CLAMAV_TIMEOUT` | optional | malware scanning of attachments; profile `clamav` ([attachments.md](attachments.md)) |
 | `KEYSTEAD_METRICS_TOKEN`, `KEYSTEAD_METRICS_ALLOW` | optional | Prometheus metrics at `/metrics` ([metrics.md](metrics.md)) |
 | `KEYSTEAD_DATABASE_TLS_CA` | optional | MySQL/MariaDB over TLS with certificate verification: path of the CA certificate inside the container; mount it read-only ([network.md](network.md#database-tls)) |
 | `KEYSTEAD_MIGRATION_DATABASE_URL` | recommended with your own database | account for migrations and the pre-migration backup, `migrate` service only |

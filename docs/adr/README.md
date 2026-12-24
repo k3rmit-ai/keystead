@@ -51,3 +51,4 @@ that supersedes the old one.
 | [0043](0043-metrics.md) | Prometheus metrics computed at scrape time | Accepted |
 | [0044](0044-personal-export.md) | Personal export in Bitwarden's JSON formats | Accepted |
 | [0045](0045-import-parsing-in-the-worker.md) | Import files are parsed by the worker | Accepted |
+| [0046](0046-malware-scanning.md) | Malware scanning of attachments with ClamAV | Accepted |

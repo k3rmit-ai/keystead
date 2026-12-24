@@ -57,6 +57,32 @@ final readonly class VersionRetention
     }
 
     /**
+     * Whether users may export their personal items unencrypted (ADR 0044).
+     *
+     * @return bool false when nothing changed
+     */
+    public function changePlaintextExport(Tenant $tenant, bool $allowed, Actor $actor): bool
+    {
+        $tenantId = $tenant->id();
+
+        return $this->context->runAs($tenantId, fn (): bool => $this->entityManager->wrapInTransaction(function () use ($tenantId, $allowed, $actor): bool {
+            $tenant = $this->entityManager->find(Tenant::class, $tenantId->value);
+            if (!$tenant instanceof Tenant) {
+                return false;
+            }
+            $this->entityManager->refresh($tenant, LockMode::PESSIMISTIC_WRITE);
+            if ($tenant->plaintextExport() === $allowed) {
+                return false;
+            }
+            $tenant->changePlaintextExport($allowed);
+            $this->entityManager->flush();
+            $this->trail->recordTenantEvent('tenant.plaintext_export_changed', $actor, ['allowed' => $allowed], 'tenant', $tenantId->value);
+
+            return true;
+        }));
+    }
+
+    /**
      * Applies the tenant's rule; returns the number of deleted versions.
      */
     public function prune(TenantId $tenantId): int

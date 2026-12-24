@@ -19,6 +19,10 @@ final class UnreadableFile extends \RuntimeException
     public const string DOCTYPE = 'doctype';
     public const string WRONG_FORMAT = 'wrong_format';
     public const string ENCRYPTED = 'encrypted';
+    /** A password-protected Bitwarden export without its password (ADR 0044). */
+    public const string PASSWORD_NEEDED = 'file_password';
+    public const string PASSWORD_WRONG = 'file_password_wrong';
+    public const string ARGON2 = 'argon2';
     public const string COLUMNS = 'columns';
 
     public function __construct(public readonly string $reason, ?int $line = null)

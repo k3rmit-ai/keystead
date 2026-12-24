@@ -41,7 +41,7 @@ readonly KEYS=(
   "RWQB3AEKa6JXyK+csfpNHUwwFZ8yBRVlE0XjVSp1V8nCucumb/9ID7+X"  # active, C857A26B0A01DC01
   "RWT6IX5bBn3OkuGwCpfSKVYJv1QLk9qsu8TdgPmk/w+MYi+4C4MuSsSK"  # backup, 92CE7D065B7E21FA
 )
-readonly REQUIRED_EXTENSIONS=(ctype dom iconv intl sodium)
+readonly REQUIRED_EXTENSIONS=(ctype dom iconv intl openssl sodium)
 
 BASE=/srv/keystead
 DEPLOY_USER=keystead-deploy

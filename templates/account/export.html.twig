@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'export.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    {% include 'account/_nav.html.twig' %}
+    <h1>{{ 'export.title'|trans }}</h1>
+    <p class="hint">{{ 'export.intro'|trans }}</p>
+    {% if error %}<p role="alert" class="flash flash-error">{{ error|trans({min: 12}) }}</p>{% endif %}
+    {% if not has_second_factor %}
+        <p>{{ 'export.needs_second_factor'|trans }} <a href="{{ path('account_second_factor') }}">{{ 'second_factor.title'|trans }}</a></p>
+    {% else %}
+        {# A download, not a page: Turbo must not handle the response. #}
+        <form method="post" class="item-form" autocomplete="off" data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_export') }}">
+            <fieldset>
+                <legend>{{ 'export.format'|trans }}</legend>
+                <p><label><input type="radio" name="format" value="encrypted" checked> {{ 'export.encrypted'|trans }}</label><br><span class="hint">{{ 'export.encrypted_hint'|trans }}</span></p>
+                {% if plaintext_allowed %}
+                    <p><label><input type="radio" name="format" value="plaintext"> {{ 'export.plaintext'|trans }}</label><br><span class="hint">{{ 'export.plaintext_hint'|trans }}</span></p>
+                {% endif %}
+            </fieldset>
+            <p>
+                <label for="export-password">{{ 'export.password'|trans }}</label>
+                <input id="export-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" aria-describedby="export-password-hint">
+                <span class="hint" id="export-password-hint">{{ 'export.password_hint'|trans({min: 12}) }}</span>
+            </p>
+            <p>
+                <label for="export-password-repeat">{{ 'export.password_repeat'|trans }}</label>
+                <input id="export-password-repeat" name="password_repeat" type="password" autocomplete="new-password" minlength="12" maxlength="1024">
+            </p>
+            {% include 'settings/_step_up.html.twig' %}
+            <p><button type="submit">{{ 'export.submit'|trans }}</button></p>
+        </form>
+    {% endif %}
+{% endblock %}

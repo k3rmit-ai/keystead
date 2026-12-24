@@ -6,8 +6,9 @@ namespace Keystead\Import\Source;
 
 /**
  * Unencrypted Bitwarden JSON exports (personal vault or organisation).
- * Encrypted exports are refused: Keystead never asks for the export
- * password.
+ * Password-protected exports are decrypted before (ImportController,
+ * Crypto\PasswordProtectedJson, ADR 0044); exports encrypted with a
+ * Bitwarden account key are refused.
  *
  * Logins and secure notes keep their type; cards, identities and SSH keys
  * become notes whose details are custom fields. Folders ("a/b" nests) or,

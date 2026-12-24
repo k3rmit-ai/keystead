@@ -57,6 +57,11 @@ unlock, reset password or two-step verification, change roles (ADR 0023).
 - Administrators cannot change their own account there, the tenant always
   keeps an active administrator, and a directory tenant keeps an active
   emergency administrator.
+- Users export their **personal** entries at **My account → Export**
+  (`/account/export`): a password-protected Bitwarden JSON file, or, when
+  the tenant allows it at **Administration → Data and retention**, an
+  unencrypted one. It needs two-step verification and is audited
+  (`vault.exported`); shared entries are not included ([ADR 0044](../adr/0044-personal-export.md)).
 - A **disabled** account can be deleted on its page (**Delete account**,
   with a fresh code and the user name typed again). Its personal folders and
   entries, passkeys and Secure Sends are deleted; shared entries stay with

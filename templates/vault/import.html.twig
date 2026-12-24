@@ -30,6 +30,11 @@
             <input type="file" id="file" name="file" required accept=".xml,.csv,.json,text/xml,text/csv,application/json">
         </p>
         <p>
+            <label for="file_password">{{ 'import.file_password'|trans }}</label>
+            <input type="password" id="file_password" name="file_password" autocomplete="off" maxlength="1024" aria-describedby="file-password-hint">
+            <span class="hint" id="file-password-hint">{{ 'import.file_password_hint'|trans }}</span>
+        </p>
+        <p>
             <label><input type="checkbox" id="keep_folders" name="keep_folders" value="1"{% if may_manage %} checked{% else %} disabled aria-describedby="keep-folders-hint"{% endif %}> {{ 'import.keep_folders'|trans }}</label>
             {% if not may_manage %}<br><span class="muted" id="keep-folders-hint">{{ 'import.keep_folders_needs_manage'|trans }}</span>{% endif %}
         </p>

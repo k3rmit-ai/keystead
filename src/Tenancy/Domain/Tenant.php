@@ -68,6 +68,10 @@ class Tenant
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $versionKeepDays = null;
 
+    /** Users may export their personal items unencrypted (ADR 0044); encrypted exports are always allowed. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $plaintextExport = false;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -166,6 +170,16 @@ class Tenant
     public function changeVaultBreachCheck(bool $enabled): void
     {
         $this->vaultBreachCheck = $enabled;
+    }
+
+    public function plaintextExport(): bool
+    {
+        return $this->plaintextExport;
+    }
+
+    public function changePlaintextExport(bool $allowed): void
+    {
+        $this->plaintextExport = $allowed;
     }
 
     public function versionKeepCount(): ?int

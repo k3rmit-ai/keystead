@@ -721,6 +721,9 @@ settings:
     keep_versions_hint: 1 to 1000; empty keeps all. The current version is always kept.
     keep_days: Keep older versions for (days)
     keep_days_hint: 30 to 3650; empty keeps them for ever. Older versions are deleted every night by the worker, and cannot be restored afterwards.
+    export_title: Personal export
+    plaintext_export: Allow unencrypted personal exports
+    plaintext_export_hint: Users can always export their personal entries as a password-protected file. With this, they may also download an unencrypted file, which anyone who finds it can read.
     error:
       versions: Enter a number from 1 to 1000, or leave the field empty.
       days: Enter a number of days from 30 to 3650, or leave the field empty.
@@ -994,6 +997,8 @@ settings:
       code_invalid: The code is not valid. Enter the current code from your authenticator app.
       code_throttled: Too many attempts. Please wait a minute.
 import:
+  file_password: Password of the file
+  file_password_hint: Only for password-protected Bitwarden JSON files.
   policy_breaking: '{count, plural, one {One password does not meet the password policy; it is imported anyway.} other {# passwords do not meet the password policy; they are imported anyway.}}'
   title: Import
   button: Import
@@ -1001,7 +1006,7 @@ import:
   intro: "Import a KeePass or Bitwarden export into “{folder}”. You see a preview first; nothing is saved before you confirm."
   hint:
     limits: "Up to {megabytes} MiB and {entries} entries per file."
-    unencrypted: Export without encryption (KeePass XML or CSV, Bitwarden JSON or CSV). Keystead never asks for an export password.
+    unencrypted: Export without encryption (KeePass XML or CSV, Bitwarden JSON or CSV), or as a password-protected Bitwarden JSON file and enter its password below.
     delete: The file is read and deleted on the server at once. Delete your copy of the export securely afterwards.
   format:
     label: Format
@@ -1069,7 +1074,10 @@ import:
     malformed: The file is damaged or not in the chosen format.
     doctype: The XML file contains a document type declaration, which is not accepted.
     wrong_format: The file is not in the chosen format.
-    encrypted: The export is encrypted. Export again without encryption.
+    encrypted: The export is encrypted with a Bitwarden account key. Export it again as "password protected" or without encryption.
+    argon2: The file was protected with Argon2id, which Keystead does not read. Export it again with PBKDF2 or without encryption.
+    file_password: This Bitwarden file is password protected. Enter its password.
+    file_password_wrong: The password of the file is wrong, or the file was changed.
     columns: The CSV file lacks the expected column headings for the chosen format.
   confirm: "Import {count, plural, one {# entry} other {# entries}}"
   cancel: Discard
@@ -1125,3 +1133,23 @@ backup:
   failed: 'Last backup failed ({at} UTC)'
   platform_hint: Daily by the worker; keystead:tenant:backup and keystead:tenant:restore on the server (docs/ops/backups.md).
   tenant_hint: The operator of this installation backs up your tenant daily and can restore it as a whole.
+export:
+  title: Export
+  intro: Download your personal entries in the Bitwarden JSON format, which Bitwarden, Keystead and many other password managers import. Shared entries belong to your organisation and are not included; neither are attachments and tags.
+  needs_second_factor: Exporting needs two-step verification. Set it up first.
+  format: Format
+  encrypted: Password-protected file
+  encrypted_hint: Bitwarden "encrypted JSON (password protected)". You need the password to import it.
+  plaintext: Unencrypted file
+  plaintext_hint: Anyone who gets the file can read every password in it. Delete it after importing.
+  password: Password for the file
+  password_hint: 'At least {min} characters. Keystead does not keep it: without it the file cannot be opened.'
+  password_repeat: Repeat the password
+  submit: Download export
+  error:
+    expired: The form has expired. Please try again.
+    repeat: The passwords do not match.
+    password: 'Choose a password of at least {min} characters for the file.'
+    plaintext_off: Your tenant does not allow unencrypted exports.
+    format: Choose a format.
+    throttled: Too many exports. Try again in an hour.

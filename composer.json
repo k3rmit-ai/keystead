@@ -12,6 +12,7 @@
         "ext-iconv": "*",
         "ext-intl": "*",
         "ext-ldap": "*",
+        "ext-openssl": "*",
         "ext-posix": "*",
         "ext-sodium": "*",
         "bacon/bacon-qr-code": "^3.0",

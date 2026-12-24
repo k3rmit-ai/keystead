@@ -6,6 +6,8 @@ namespace Keystead\Import\Http;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Access\Permission;
+use Keystead\Crypto\DecryptionFailed;
+use Keystead\Crypto\PasswordProtectedJson;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Import\ImportFormat;
 use Keystead\Import\Planner;
@@ -107,6 +109,9 @@ final class ImportController extends VaultHttp
             $content = (string) file_get_contents($upload->getPathname(), length: ImportFormat::MAX_BYTES + 1);
             self::remove($path);
             try {
+                if (ImportFormat::BitwardenJson === $format) {
+                    $content = $this->openPasswordProtected($content, (string) $request->request->get('file_password', ''));
+                }
                 $parsed = $format->read($content);
             } catch (UnreadableFile $e) {
                 return $this->formPage($folder, $user, 'import.unreadable.'.$e->reason, Response::HTTP_UNPROCESSABLE_ENTITY, $format);
@@ -259,6 +264,37 @@ final class ImportController extends VaultHttp
     {
         if (null !== $path && is_file($path)) {
             unlink($path);
+        }
+    }
+
+    /**
+     * A password-protected Bitwarden export (ADR 0044) is decrypted with the
+     * password the user typed; anything else passes unchanged.
+     *
+     * @throws UnreadableFile
+     */
+    private function openPasswordProtected(#[\SensitiveParameter] string $content, #[\SensitiveParameter] string $password): string
+    {
+        if (!str_contains($content, '"passwordProtected"')) {
+            return $content;
+        }
+        try {
+            $document = json_decode($content, true, 4, \JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new UnreadableFile(UnreadableFile::MALFORMED);
+        }
+        if (!PasswordProtectedJson::isPasswordProtected($document) || !\is_array($document)) {
+            return $content;
+        }
+        if ('' === $password) {
+            throw new UnreadableFile(UnreadableFile::PASSWORD_NEEDED);
+        }
+        try {
+            return PasswordProtectedJson::decrypt($document, $password);
+        } catch (DecryptionFailed) {
+            throw new UnreadableFile(UnreadableFile::PASSWORD_WRONG);
+        } catch (\InvalidArgumentException $e) {
+            throw new UnreadableFile(str_contains($e->getMessage(), 'PBKDF2') ? UnreadableFile::ARGON2 : UnreadableFile::MALFORMED);
         }
     }
 }

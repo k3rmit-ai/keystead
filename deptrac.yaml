@@ -19,6 +19,7 @@ deptrac:
     - { name: Update,    collectors: [{ type: classLike, value: '^Keystead\\Update\\.*' }] }
     - { name: Send,      collectors: [{ type: classLike, value: '^Keystead\\Send\\.*' }] }
     - { name: Backup,    collectors: [{ type: classLike, value: '^Keystead\\Backup\\.*' }] }
+    - { name: Metrics,   collectors: [{ type: classLike, value: '^Keystead\\Metrics\\.*' }] }
     - { name: Maintenance, collectors: [{ type: classLike, value: '^Keystead\\Maintenance\\.*' }] }
     - { name: Admin,     collectors: [{ type: classLike, value: '^Keystead\\Admin\\.*' }] }
   ruleset:
@@ -35,5 +36,6 @@ deptrac:
     Update:    [Shared, Identity, Audit]
     Send:      [Shared, Tenancy, Identity, Audit]
     Backup:    [Shared, Crypto, Tenancy, Audit]
+    Metrics:   [Shared, Backup]
     Maintenance: [Shared, Directory, Send, Vault, Backup]
     Admin:     [Shared, Tenancy, Identity, Access, Directory, Vault, Crypto, Audit, Import, Update, Send]

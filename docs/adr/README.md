@@ -48,3 +48,4 @@ that supersedes the old one.
 | [0040](0040-password-health.md) | Password health | Accepted |
 | [0041](0041-separate-database-accounts.md) | Separate database accounts for the runtime and for migrations | Accepted |
 | [0042](0042-tenant-backups.md) | Encrypted backups per tenant with a restore test | Accepted |
+| [0043](0043-metrics.md) | Prometheus metrics computed at scrape time | Accepted |

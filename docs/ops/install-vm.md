@@ -226,6 +226,7 @@ Settings go into `/srv/keystead/shared/config/.env.local` (owned by
 |---|---|---|
 | `DATABASE_URL` | set by the install script | database connection of the web server and the worker, see [database.md](database.md) |
 | `KEYSTEAD_BACKUP_SCHEDULE`, `KEYSTEAD_BACKUP_TIME`, `KEYSTEAD_BACKUP_DIR`, `KEYSTEAD_BACKUP_KEEP`, `KEYSTEAD_OPERATOR_EMAIL` | optional | daily tenant backups by the worker ([backups.md](backups.md)) |
+| `KEYSTEAD_METRICS_TOKEN`, `KEYSTEAD_METRICS_ALLOW` | optional | Prometheus metrics at `/metrics` ([metrics.md](metrics.md)) |
 | `KEYSTEAD_DATABASE_TLS_CA` | optional | MySQL/MariaDB over TLS with certificate verification: path of the CA certificate ([network.md](network.md#database-tls)) |
 | `KEYSTEAD_MIGRATION_DATABASE_URL` | optional, in `shared/config/migration.env` (mode 0600, `keystead-deploy`), not in `.env.local` | account for migrations, backups and restores, used by the deploy user's commands ([separate accounts](database.md#separate-accounts)) |
 | `KEYSTEAD_UPDATE_MODE` | `notify` | `notify`: timer only reports; `patch`: install patch releases automatically |

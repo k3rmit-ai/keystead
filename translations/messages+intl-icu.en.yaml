@@ -835,6 +835,13 @@ settings:
     last_login: Last sign-in
     actions: Actions
     back: Back to the user list
+    groups: Groups
+    groups_none: The account is not in any group.
+    groups_read_only: Memberships in directory groups follow the directory; Keystead maintains the administrator group itself.
+    groups_no_local: "There are no local groups yet. You create them here:"
+    group_select: Local group
+    group_add: Add to group
+    group_remove_label: "Remove from the group {name}"
     self_hint: You cannot change your own account here. Ask another administrator, or use the server's command line.
     emergency: Emergency access
     disabled: Disabled
@@ -897,6 +904,7 @@ settings:
       orphan: Entries would be left that nobody can read. Give someone else access first.
       last_manager: The account is the only manager of a shared top-level folder. Give someone else manage access first.
       confirm_username: The user name you typed does not match.
+      group: This group does not exist, or it cannot be changed here.
   directory:
     title: Directory
     none: This tenant has no directory connection.

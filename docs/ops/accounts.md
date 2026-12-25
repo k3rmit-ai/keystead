@@ -137,6 +137,9 @@ when items or shared top-level folders would be left without a reader or
 manager. Groups mirrored from the directory and the administrator group are
 shown there read-only.
 
+A user's page under **Settings → Users** lists the user's groups as well;
+there an administrator adds the user to local groups or removes them.
+
 The same is possible on the command line:
 
 ```sh

@@ -25,6 +25,63 @@
         <dt>{{ 'settings.users.last_login'|trans }}</dt><dd>{{ user.lastLoginAt ? user.lastLoginAt|date('Y-m-d H:i') : '–' }}</dd>
     </dl>
 
+    <h2 id="groups-heading">{{ 'settings.users.groups'|trans }}</h2>
+    {% if groups is empty %}
+        <p>{{ 'settings.users.groups_none'|trans }}</p>
+    {% else %}
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="groups-heading">
+            <table class="user-groups">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'settings.groups.name'|trans }}</th>
+                        <th scope="col">{{ 'settings.groups.source'|trans }}</th>
+                        <th scope="col"><span class="visually-hidden">{{ 'settings.users.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in groups %}
+                        <tr>
+                            <td><a href="{{ path('settings_group', {id: group.id}) }}">{{ group.name }}</a></td>
+                            <td>{{ ('settings.groups.sources.' ~ group.source.value)|trans }}</td>
+                            <td>
+                                {% if group.source.value == 'local' %}
+                                    <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="inline-form">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
+                                        <input type="hidden" name="action" value="group_remove">
+                                        <input type="hidden" name="group_id" value="{{ group.id }}">
+                                        {% include 'settings/_step_up.html.twig' with {id: 'code-group-remove-' ~ loop.index} %}
+                                        <button type="submit" class="secondary" aria-label="{{ 'settings.users.group_remove_label'|trans({name: group.name}) }}">{{ 'settings.groups.remove'|trans }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if groups|filter(g => g.source.value != 'local') is not empty %}
+            <p class="hint">{{ 'settings.users.groups_read_only'|trans }}</p>
+        {% endif %}
+    {% endif %}
+    {% if addable_groups is not empty %}
+        <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="item-form" aria-labelledby="groups-heading">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
+            <input type="hidden" name="action" value="group_add">
+            <p>
+                <label for="add-group">{{ 'settings.users.group_select'|trans }}</label>
+                <select id="add-group" name="group_id">
+                    {% for group in addable_groups %}
+                        <option value="{{ group.id }}">{{ group.name }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            {% include 'settings/_step_up.html.twig' with {id: 'code-group-add'} %}
+            <button type="submit" class="secondary">{{ 'settings.users.group_add'|trans }}</button>
+        </form>
+    {% elseif groups|filter(g => g.source.value == 'local') is empty %}
+        <p class="hint">{{ 'settings.users.groups_no_local'|trans }} <a href="{{ path('settings_groups') }}">{{ 'settings.groups.title'|trans }}</a></p>
+    {% endif %}
+
     {% if self %}
         <p class="hint">{{ 'settings.users.self_hint'|trans }}</p>
     {% else %}

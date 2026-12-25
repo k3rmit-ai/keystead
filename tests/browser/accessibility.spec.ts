@@ -123,6 +123,16 @@ test.describe('admin group page', () => {
     expect(href, 'a group is listed').toMatch(/^\/settings\/groups\/[0-9a-f-]{36}$/);
     await audit(page, testInfo, href ?? '');
   });
+
+  // A member of that group: the user page then lists the user's groups.
+  test('WCAG checks /settings/users/{id} with groups', async ({ page }, testInfo) => {
+    await page.goto('/settings/groups');
+    await page.locator('table.groups tbody a').first().click();
+    const href = await page.locator('table.group-members tbody a').first().getAttribute('href');
+    expect(href, 'a member is listed').toMatch(/^\/settings\/users\/[0-9a-f-]{36}$/);
+    await audit(page, testInfo, href ?? '');
+    await expect(page.locator('table.user-groups tbody tr')).not.toHaveCount(0);
+  });
 });
 
 // Left sidebar layout: skip link (2.4.1) and the menu button that collapses

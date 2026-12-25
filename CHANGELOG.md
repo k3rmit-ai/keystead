@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.0](https://github.com/k3rmit-ai/keystead/compare/v1.0.0...v1.1.0) (2026-12-25)
+
+
+### Features
+
+* **settings:** assign groups on a user's page ([#101](https://github.com/k3rmit-ai/keystead/issues/101)) ([2390fcd](https://github.com/k3rmit-ai/keystead/commit/2390fcde947f5aeec84c106b49a791b5119716b3))
+* **settings:** manage local groups in the web administration ([#100](https://github.com/k3rmit-ai/keystead/issues/100)) ([2507f1d](https://github.com/k3rmit-ai/keystead/commit/2507f1dc405cf2902a670189721f71f03a4a7bb3))
+* **ui:** flat design ([#99](https://github.com/k3rmit-ai/keystead/issues/99)) ([f5b287f](https://github.com/k3rmit-ai/keystead/commit/f5b287fc347a5bb0ea804db79627307fd5de182a))
+* **ui:** Liquid Glass design with navigation in a left sidebar ([#97](https://github.com/k3rmit-ai/keystead/issues/97)) ([d59a50d](https://github.com/k3rmit-ai/keystead/commit/d59a50d30767377237964e4e8353c39843d38bcf))
+
+
+### Documentation
+
+* upgrade note for 1.1 ([#102](https://github.com/k3rmit-ai/keystead/issues/102)) ([f85680e](https://github.com/k3rmit-ai/keystead/commit/f85680e0fcf24c398bf909b8368fe8781e660114))
+
 ## [1.0.0](https://github.com/k3rmit-ai/keystead/compare/v1.0.0-rc.1...v1.0.0) (2026-12-24)
 
 

@@ -36,13 +36,14 @@ Further properties built in by design:
   shown again with the keyboard; nothing else is time-limited without a way
   to continue;
 - colour is never the only carrier of information (badges carry text);
-- light and dark colour schemes follow the system setting; text on the
-  translucent ("glass") navigation keeps at least 4.5:1 against the
-  brightest and darkest part of the background behind it;
-- "reduce transparency" and "increase contrast" in the operating system
-  replace the glass with opaque surfaces; in forced-colours mode (Windows
-  High Contrast) the navigation, the current page and the focus get system
-  colours and borders; "reduce motion" turns transitions off;
+- light and dark colour schemes follow the system setting; every text
+  colour pair keeps at least 4.5:1, outlines of form fields and the focus
+  ring at least 3:1 against their background;
+- "increase contrast" in the operating system draws thicker and darker
+  lines; in forced-colours mode (Windows High Contrast) the navigation, the
+  current page and the focus get system colours and borders; "reduce
+  motion" turns transitions off;
+- messages carry a coloured bar and text, never colour alone;
 - the navigation sits in a left sidebar in the same order on every page:
   main navigation, then the pages of the current area; without JavaScript
   the sidebar is shown above the content on narrow screens;

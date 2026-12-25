@@ -835,6 +835,13 @@ settings:
     last_login: Letzte Anmeldung
     actions: Aktionen
     back: Zurück zur Benutzerliste
+    groups: Gruppen
+    groups_none: Das Konto ist in keiner Gruppe.
+    groups_read_only: Mitgliedschaften in Verzeichnisgruppen folgen dem Verzeichnis; die Administratorengruppe pflegt Keystead selbst.
+    groups_no_local: "Es gibt noch keine lokalen Gruppen. Sie legen sie hier an:"
+    group_select: Lokale Gruppe
+    group_add: Zur Gruppe hinzufügen
+    group_remove_label: "Aus der Gruppe {name} entfernen"
     self_hint: Ihr eigenes Konto können Sie hier nicht ändern. Bitten Sie einen anderen Administrator oder nutzen Sie die Kommandozeile des Servers.
     emergency: Notfallzugang
     disabled: Deaktiviert
@@ -897,6 +904,7 @@ settings:
       orphan: Es blieben Einträge übrig, die niemand lesen kann. Geben Sie zuerst jemand anderem Zugriff.
       last_manager: Das Konto ist der einzige Verwalter eines geteilten Hauptordners. Geben Sie zuerst jemand anderem Verwaltungsrechte.
       confirm_username: Der eingegebene Benutzername stimmt nicht überein.
+      group: Diese Gruppe gibt es nicht, oder sie lässt sich hier nicht ändern.
   directory:
     title: Verzeichnis
     none: Dieser Mandant hat keine Verzeichnisverbindung.

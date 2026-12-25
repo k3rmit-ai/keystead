@@ -6,11 +6,15 @@ namespace Keystead\Admin\Http;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Audit\Actor;
+use Keystead\Audit\ActorProvider;
 use Keystead\Audit\ActorType;
 use Keystead\Identity\Account\TenantRole;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Account\UserAdministration;
 use Keystead\Identity\Account\UserAdministrationRefused;
+use Keystead\Identity\Group\Group;
+use Keystead\Identity\Group\Groups;
+use Keystead\Identity\Group\GroupSource;
 use Keystead\Identity\Security\AuthenticatedAccount;
 use Keystead\Identity\Security\StepUp;
 use Keystead\Tenancy\Context\TenantContext;
@@ -28,7 +32,8 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Tenant administrators manage the tenant's accounts (ADR 0023): list,
  * create local accounts with an activation code, disable and enable,
- * unlock, reset password or second factor, change the role.
+ * unlock, reset password or second factor, change the role, add the
+ * account to local groups or remove it from them.
  *
  * Every change needs a recent second-factor confirmation (StepUp). Codes
  * are shown once, in the response to the change, never stored in a page
@@ -38,7 +43,7 @@ use Symfony\Component\Uid\Uuid;
 final class UserAdministrationController extends AbstractController
 {
     private const int LIST_LIMIT = 500;
-    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role', 'email', 'end_sessions', 'delete'];
+    private const array ACTIONS = ['disable', 'enable', 'unlock', 'reset_second_factor', 'reset_password', 'role', 'email', 'end_sessions', 'delete', 'group_add', 'group_remove'];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -47,6 +52,8 @@ final class UserAdministrationController extends AbstractController
         private readonly UserAdministration $administration,
         private readonly StepUp $stepUp,
         private readonly ClockInterface $clock,
+        private readonly Groups $groups,
+        private readonly ActorProvider $actors,
     ) {
     }
 
@@ -156,6 +163,10 @@ final class UserAdministrationController extends AbstractController
             return $this->detail($request, $account, $user, 'settings.users.error.confirm_username');
         }
 
+        if ('group_add' === $action || 'group_remove' === $action) {
+            return $this->changeMembership($request, $account, $user, $action);
+        }
+
         $actor = self::actor($account);
         if ('delete' === $action) {
             try {
@@ -225,6 +236,30 @@ final class UserAdministrationController extends AbstractController
     }
 
     /**
+     * Group memberships are changed through Groups, in the administrator's
+     * name, so the audit log shows who did it. Only local groups change
+     * here; directory groups follow the directory, the administrator group
+     * follows the roles.
+     */
+    private function changeMembership(Request $request, AuthenticatedAccount $account, TenantUser $user, string $action): Response
+    {
+        $groupId = self::field($request, 'group_id', 64);
+        $group = Uuid::isValid($groupId) ? $this->groups->get(strtolower($groupId)) : null;
+        if (!$group instanceof Group || GroupSource::Local !== $group->source()) {
+            return $this->detail($request, $account, $user, 'settings.users.error.group');
+        }
+        if ('group_add' === $action) {
+            $added = $this->actors->actingAs(self::actor($account), fn (): bool => $this->groups->addMember($group, $user));
+            $this->addFlash('success', $added ? 'settings.groups.done.add' : 'settings.groups.done.already_member');
+        } else {
+            $removed = $this->actors->actingAs(self::actor($account), fn (): bool => $this->groups->removeMember($group, $user));
+            $this->addFlash('success', $removed ? 'settings.groups.done.remove' : 'settings.groups.done.not_member');
+        }
+
+        return $this->redirectToRoute('settings_user', ['id' => $user->id()], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
      * CSRF first, then the second-factor confirmation.
      */
     private function precheck(Request $request, AuthenticatedAccount $account, TenantUser $admin, string $csrfId, bool $fresh = false): ?string
@@ -241,7 +276,18 @@ final class UserAdministrationController extends AbstractController
 
     private function detail(Request $request, AuthenticatedAccount $account, TenantUser $user, ?string $error): Response
     {
+        $byName = static fn (Group $a, Group $b): int => strcmp($a->canonicalName(), $b->canonicalName());
+        $memberOf = $this->groups->groupsOf($user);
+        usort($memberOf, $byName);
+        $member = array_map(static fn (Group $g): string => $g->id(), $memberOf);
+        $addable = array_values(array_filter(
+            $this->groups->all(),
+            static fn (Group $g): bool => GroupSource::Local === $g->source() && !\in_array($g->id(), $member, true),
+        ));
+
         return $this->page('settings/user.html.twig', [
+            'groups' => $memberOf,
+            'addable_groups' => $addable,
             'user' => $user,
             'prefix' => $this->tenant()->prefix()->value,
             'roles' => TenantRole::cases(),

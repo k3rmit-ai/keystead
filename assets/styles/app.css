@@ -352,9 +352,16 @@ tbody tr:hover > td { background: var(--hover); }
 }
 .tag { margin: 0 0.3rem 0.2rem 0; }
 .badge-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-line); }
-.details { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0; }
+.details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-5); margin: var(--space-4) 0; }
 .details dt { color: var(--muted); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
+/* Long state badges wrap inside the value column instead of widening the page. */
+.details .badge { white-space: normal; max-width: 100%; }
+/* Narrow screens: each value below its label. */
+@media (max-width: 30rem) {
+    .details { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+    .details dd { margin-bottom: var(--space-2); }
+}
 
 /* Secrets */
 .secret { margin: 0 0 var(--space-4); }

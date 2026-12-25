@@ -86,3 +86,15 @@
     {%- else -%}{{ (count / 1073741824)|round(1) }} GiB
     {%- endif -%}
 {% endmacro %}
+
+{# A user name in a list with a button that copies it (clipboard controller). #}
+{% macro username_cell(item) %}
+    {%- if item.metadata.username -%}
+        <span data-controller="clipboard" data-clipboard-clear-after-value="0" class="copy-cell">
+            <span>{{ item.metadata.username }}</span>
+            <input type="hidden" value="{{ item.metadata.username }}" data-clipboard-target="source">
+            <button type="button" class="secondary small" data-action="clipboard#copy" aria-label="{{ 'vault.item.copy_username'|trans({title: item.metadata.title}) }}">{{ 'vault.secret.copy'|trans }}</button>
+            <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
+        </span>
+    {%- endif -%}
+{% endmacro %}

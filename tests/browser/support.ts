@@ -118,11 +118,22 @@ export async function enrolSecondFactor(page: Page, role: string, setupCode: str
   await expect(page.locator('ol.recovery-codes li')).toHaveCount(10);
 }
 
-/** Fills the step-up code field if the page asks for one. */
+/**
+ * Fills the step-up code field if the page asks for one. A page with several
+ * such fields shows one shared field instead (step-up controller).
+ */
 export async function confirmIfAsked(page: Page, role: string, field = 'input[name="code"]'): Promise<void> {
   const input = page.locator(field);
-  if ((await input.count()) > 0 && (await input.first().isVisible())) {
+  if ((await input.count()) === 0) {
+    return;
+  }
+  if (await input.first().isVisible()) {
     await input.first().fill(await freshCode(role));
+    return;
+  }
+  const shared = page.locator('#step-up-shared-code');
+  if ((await shared.count()) > 0 && (await shared.inputValue()) === '') {
+    await shared.fill(await freshCode(role));
   }
 }
 

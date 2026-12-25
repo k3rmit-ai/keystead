@@ -1,6 +1,6 @@
 // Tenant administration and platform administration.
 import { expect, test } from '@playwright/test';
-import { BASE_URL, checkAccessibility, confirmIfAsked, expectLanguage, keepSession, language, statePath } from './support';
+import { BASE_URL, accounts, checkAccessibility, confirmIfAsked, expectLanguage, freshCode, keepSession, language, signIn, statePath } from './support';
 
 test.describe('tenant administration', () => {
   test.use({ storageState: statePath('admin') });
@@ -39,6 +39,46 @@ test.describe('tenant administration', () => {
     await personPage.locator('main form button[type="submit"]').first().click();
     await expect(personPage).toHaveURL(/\/vault\/folders\//);
     await person.close();
+  });
+
+  // A fresh session has no recent confirmation: the user page asks for one code for all its actions.
+  test('one shared code field for all actions on a user page', async ({ page: adminPage, browser }, testInfo) => {
+    // An account of its own: ending the sessions of a seeded account would sign out other tests.
+    const username = `shared${testInfo.project.name}${Date.now().toString(36)}`;
+    await adminPage.goto('/settings/users/new');
+    await adminPage.locator('#username').fill(username);
+    await confirmIfAsked(adminPage, 'admin');
+    await adminPage.locator('main form button[type="submit"]').last().click();
+    await expect(adminPage.locator('code.secret')).toBeVisible();
+
+    const context = await browser.newContext({ locale: testInfo.project.use.locale ?? 'en-US', baseURL: BASE_URL, storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    await signIn(page, '/login', accounts().admin);
+    await page.locator('input[name="_code"]').fill(await freshCode('admin'));
+    await page.locator('main form button[type="submit"]').last().click();
+    await expect(page).toHaveURL(/\/vault/);
+
+    await page.goto('/settings/users');
+    await page.locator('#users-q').fill(username);
+    await page.locator('#users-q').press('Enter');
+    await page.locator('table.users tbody a', { hasText: username }).click();
+    const shared = page.locator('#step-up-shared-code');
+    await expect(shared).toBeVisible();
+    await expect(page.locator('form [data-step-up-target="field"]:visible')).toHaveCount(0);
+    await checkAccessibility(page, testInfo, 'user page with a shared code field');
+
+    // Without a code nothing is sent; the focus goes to the shared field.
+    const endSessions = page.locator('form', { has: page.locator('input[name="action"][value="end_sessions"]') }).locator('button[type="submit"]');
+    await endSessions.click();
+    await expect(shared).toBeFocused();
+    await expect(shared).toHaveAttribute('aria-invalid', 'true');
+
+    await shared.fill(await freshCode('admin'));
+    await endSessions.click();
+    await expect(page.locator('.flash-success')).toBeVisible();
+    // Confirmed for five minutes: no code field any more.
+    await expect(page.locator('#step-up-shared-code')).toHaveCount(0);
+    await context.close();
   });
 
   test('password policy for the organisation, followed by the item form', async ({ page }, testInfo) => {

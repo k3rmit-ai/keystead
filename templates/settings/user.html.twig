@@ -9,7 +9,7 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
         <input type="hidden" name="action" value="{{ name }}">
         {{ extra }}
-        {% include 'settings/_step_up.html.twig' with {step_up_needed: step_up_needed, id: 'code-' ~ name} %}
+        {% include 'settings/_step_up.html.twig' with {step_up_needed: step_up_needed, id: 'code-' ~ name, fresh: name == 'delete'} %}
         <button type="submit" class="{{ class }}">{{ label|trans }}</button>
     </form>
 {% endmacro %}

@@ -7,7 +7,7 @@
     {% set csrf = csrf_token('platform_tenant_' ~ tenant.id.value) %}
     <p><a href="{{ path('platform_tenants') }}">{{ 'platform.tenants.back'|trans }}</a></p>
     <h1>{{ tenant.prefix.value }} – {{ tenant.name }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
 
     <div class="split">
     <div>
@@ -70,7 +70,7 @@
         <section class="panel" aria-labelledby="tenant-add-admin">
         <h2 id="tenant-add-admin">{{ 'platform.tenants.add_admin'|trans }}</h2>
         <p class="hint">{{ 'platform.tenants.add_admin_hint'|trans }}</p>
-        {% if tenant.signInPolicy.source.directory and not tenant.signInPolicy.extraLocalAccounts %}<p class="flash flash-warn">{{ 'platform.tenants.add_admin_directory'|trans({prefix: tenant.prefix.value}) }}</p>{% endif %}
+        {% if tenant.signInPolicy.source.directory and not tenant.signInPolicy.extraLocalAccounts %}<p class="flash flash-warn">{{ icon('triangle-alert') }}{{ 'platform.tenants.add_admin_directory'|trans({prefix: tenant.prefix.value}) }}</p>{% endif %}
         <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" autocomplete="off" data-turbo="false">
             <input type="hidden" name="_csrf_token" value="{{ csrf }}">
             <input type="hidden" name="action" value="create_admin">
@@ -83,7 +83,7 @@
                 <input id="admin-display-name" name="display_name" maxlength="190">
             </p>
             {% include 'settings/_step_up.html.twig' with {id: 'admin-code', step_up_needed: true, fresh: true} %}
-            <p><button type="submit">{{ 'platform.tenants.add_admin_submit'|trans }}</button></p>
+            <p><button type="submit">{{ icon('plus') }}{{ 'platform.tenants.add_admin_submit'|trans }}</button></p>
         </form>
         </section>
     {% endif %}
@@ -96,7 +96,7 @@
             <input type="hidden" name="_csrf_token" value="{{ csrf }}">
             <input type="hidden" name="action" value="disable">
             {% include 'settings/_step_up.html.twig' with {id: 'disable-code'} %}
-            <p><button type="submit" class="danger">{{ 'platform.tenants.disable'|trans }}</button></p>
+            <p><button type="submit" class="danger">{{ icon('lock') }}{{ 'platform.tenants.disable'|trans }}</button></p>
         </form>
     {% else %}
         <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" data-turbo="false">
@@ -110,7 +110,7 @@
     {% if not tenant.active %}
         <section class="panel danger-zone" aria-labelledby="tenant-delete">
         <h2 id="tenant-delete">{{ 'platform.tenants.delete'|trans }}</h2>
-        <p class="flash flash-warn">{{ 'platform.tenants.delete_warning'|trans({prefix: tenant.prefix.value}) }}</p>
+        <p class="flash flash-warn">{{ icon('triangle-alert') }}{{ 'platform.tenants.delete_warning'|trans({prefix: tenant.prefix.value}) }}</p>
         <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" autocomplete="off" data-turbo="false">
             <input type="hidden" name="_csrf_token" value="{{ csrf }}">
             <input type="hidden" name="action" value="delete">
@@ -119,7 +119,7 @@
                 <input id="confirm-prefix" name="confirm_prefix" required maxlength="15" autocapitalize="characters" spellcheck="false">
             </p>
             {% include 'settings/_step_up.html.twig' with {id: 'delete-code', step_up_needed: true, fresh: true} %}
-            <p><button type="submit" class="danger">{{ 'platform.tenants.delete_submit'|trans }}</button></p>
+            <p><button type="submit" class="danger">{{ icon('trash-2') }}{{ 'platform.tenants.delete_submit'|trans }}</button></p>
         </form>
         </section>
     {% endif %}

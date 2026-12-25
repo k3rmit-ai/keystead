@@ -8,7 +8,7 @@
     <h1>{{ item.metadata.title }}</h1>
     <turbo-frame id="{{ frame_id }}">
         {% if error %}
-            <p class="flash flash-error" role="alert">{{ error|trans }}</p>
+            <p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>
         {% else %}
             <div class="revealed" data-controller="secret" data-secret-hide-after-value="60"
                  data-secret-masked-url-value="{{ frame_id == 'secrets' ? path('vault_item', {id: item.id}) : path('vault_item_history', {id: item.id}) }}">

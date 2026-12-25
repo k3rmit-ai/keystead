@@ -43,7 +43,7 @@
                     <input type="hidden" name="parent" value="">
                     <label for="new-top-folder" class="visually-hidden">{{ 'vault.folder.new_shared'|trans }}</label>
                     <input id="new-top-folder" name="name" required maxlength="190" placeholder="{{ 'vault.folder.new_shared'|trans }}">
-                    <button type="submit" class="secondary">{{ 'vault.folder.create'|trans }}</button>
+                    <button type="submit" class="secondary">{{ icon('folder-plus') }}{{ 'vault.folder.create'|trans }}</button>
                 </form>
             {% endif %}
             {% if roots.others is not empty %}
@@ -64,20 +64,20 @@
             <h1>{{ ui.folder_name(folder) }}</h1>
             <div class="actions">
                 {% if may_write %}
-                    <a class="button" href="{{ path('vault_item_new', {id: folder.id, type: 'login'}) }}">{{ 'vault.item.new_login'|trans }}</a>
-                    <a class="button secondary" href="{{ path('vault_item_new', {id: folder.id, type: 'note'}) }}">{{ 'vault.item.new_note'|trans }}</a>
+                    <a class="button" href="{{ path('vault_item_new', {id: folder.id, type: 'login'}) }}">{{ icon('plus') }}{{ 'vault.item.new_login'|trans }}</a>
+                    <a class="button secondary" href="{{ path('vault_item_new', {id: folder.id, type: 'note'}) }}">{{ icon('plus') }}{{ 'vault.item.new_note'|trans }}</a>
                     <details class="menu">
-                        <summary class="button secondary">{{ 'vault.item.new_other'|trans }}</summary>
+                        <summary class="button secondary">{{ icon('plus') }}{{ 'vault.item.new_other'|trans }}</summary>
                         <ul>
                             {% for type in ['card', 'bank', 'ssh_key', 'api_key', 'server', 'database', 'wifi', 'license', 'identity'] %}
                                 <li><a href="{{ path('vault_item_new', {id: folder.id, type: type}) }}">{{ ('vault.type.' ~ type)|trans }}</a></li>
                             {% endfor %}
                         </ul>
                     </details>
-                    <a class="button secondary" href="{{ path('vault_import', {id: folder.id}) }}">{{ 'import.button'|trans }}</a>
+                    <a class="button secondary" href="{{ path('vault_import', {id: folder.id}) }}">{{ icon('file-up') }}{{ 'import.button'|trans }}</a>
                 {% endif %}
                 {% if may_manage and shared %}
-                    <a class="button secondary" href="{{ path('vault_access', {kind: 'folders', id: folder.id}) }}">{{ 'vault.access.title'|trans }}</a>
+                    <a class="button secondary" href="{{ path('vault_access', {kind: 'folders', id: folder.id}) }}">{{ icon('share-2') }}{{ 'vault.access.title'|trans }}</a>
                 {% endif %}
                 {% if may_manage and not folder.personalRoot %}
                     <form method="post" action="{{ path('vault_folder_delete', {id: folder.id}) }}" data-turbo-confirm="{{ 'vault.folder.delete_confirm'|trans }}">
@@ -108,7 +108,7 @@
                     <input type="hidden" name="parent" value="{{ folder.id }}">
                     <label for="new-folder" class="visually-hidden">{{ 'vault.folder.new'|trans }}</label>
                     <input id="new-folder" name="name" required maxlength="190" placeholder="{{ 'vault.folder.new'|trans }}">
-                    <button type="submit" class="secondary">{{ 'vault.folder.create'|trans }}</button>
+                    <button type="submit" class="secondary">{{ icon('folder-plus') }}{{ 'vault.folder.create'|trans }}</button>
                 </form>
             {% endif %}
             </section>

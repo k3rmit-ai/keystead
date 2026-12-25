@@ -39,7 +39,7 @@
 
     <section class="panel" aria-labelledby="new-group">
     <h2 id="new-group">{{ 'settings.groups.new'|trans }}</h2>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
     <form method="post" class="item-form" aria-labelledby="new-group">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_new') }}">
         <p>
@@ -52,7 +52,7 @@
             <span class="hint" id="group-description-hint">{{ 'settings.groups.description_hint'|trans }}</span>
         </p>
         {% include 'settings/_step_up.html.twig' %}
-        <p><button type="submit">{{ 'settings.groups.create'|trans }}</button></p>
+        <p><button type="submit">{{ icon('plus') }}{{ 'settings.groups.create'|trans }}</button></p>
     </form>
     </section>
     </div>

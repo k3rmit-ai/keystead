@@ -198,6 +198,11 @@ h1 { font-size: var(--font-size-xl); font-weight: 700; letter-spacing: -0.01em; 
 h2 { font-size: var(--font-size-lg); font-weight: 650; margin: 1.75rem 0 var(--space-2); }
 code, .mono, .secret input, .secret textarea { font-family: var(--font-mono); }
 .muted { color: var(--muted); }
+/* Icons (Lucide, inline SVG via icon()): decorative, sized to the text, in its colour. */
+.icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; stroke-width: 2; }
+button .icon, .button .icon { margin-right: 0.45em; }
+.flash > .icon:first-child, .error > .icon:first-child { margin-right: 0.5em; }
+h2 > .icon { margin-right: 0.4em; vertical-align: -0.15em; }
 .visually-hidden {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap;
@@ -218,7 +223,7 @@ code, .mono, .secret input, .secret textarea { font-family: var(--font-mono); }
 }
 .site-header nav { display: flex; flex-direction: column; gap: 2px; }
 .site-header nav a {
-    display: block; padding: var(--space-2) var(--space-3); border-radius: var(--radius);
+    display: flex; gap: 0.7em; align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius);
     color: var(--sidebar-text); text-decoration: none; font-weight: 500;
     transition: background-color var(--transition), color var(--transition);
 }
@@ -229,6 +234,8 @@ code, .mono, .secret input, .secret textarea { font-family: var(--font-mono); }
     margin: calc(-1 * var(--space-2)) 0 0 var(--space-3);
     padding-left: var(--space-2); border-left: 2px solid var(--sidebar-line);
 }
+.site-header nav a .icon { width: 1.25em; height: 1.25em; }
+.site-header .subnav a .icon { width: 1.1em; height: 1.1em; opacity: 0.9; }
 .site-header .subnav a { font-size: var(--font-size-sm); padding: var(--space-1) var(--space-3); font-weight: 400; color: var(--sidebar-muted); border-left: 3px solid transparent; border-radius: 0 var(--radius) var(--radius) 0; }
 .site-header .subnav a:hover { color: var(--sidebar-text); }
 .site-header .subnav a[aria-current="page"] { background: var(--sidebar-hover); color: var(--sidebar-text); font-weight: 650; border-left-color: var(--sidebar-current); }

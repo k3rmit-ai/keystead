@@ -8,7 +8,7 @@
 {% block body %}
     <h1>{{ 'vault.access.heading'|trans({title: title}) }}</h1>
     <p><a href="{{ back }}">{{ 'vault.access.back'|trans }}</a></p>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
 
     {% if personal %}
         <p>{{ 'vault.error.personal'|trans }}</p>

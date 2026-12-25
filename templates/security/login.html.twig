@@ -5,7 +5,7 @@
 {% block body %}
     <h1>{{ (area == 'platform' ? 'login.platform_title' : 'login.title')|trans }}</h1>
     {% if error %}
-        <p role="alert" class="error">{{ error|trans }}</p>
+        <p role="alert" class="error">{{ icon('circle-alert') }}{{ error|trans }}</p>
     {% endif %}
     <form method="post" action="{{ path(area == 'platform' ? 'platform_login' : 'login') }}" autocomplete="on">
         <p>

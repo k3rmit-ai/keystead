@@ -4,7 +4,7 @@
 
 {% block body %}
     <h1>{{ 'passkeys.title'|trans }}</h1>
-    {% if error %}<p role="alert" class="flash flash-error">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p role="alert" class="flash flash-error">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
     <p class="hint">{{ 'passkeys.intro'|trans }}</p>
 
     <div class="split">
@@ -65,7 +65,7 @@
                 <input id="passkey-code" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*">
             </p>
             <p class="hint" data-passkey-target="status" role="status" aria-live="polite"></p>
-            <button type="submit">{{ 'passkeys.add'|trans }}</button>
+            <button type="submit">{{ icon('fingerprint') }}{{ 'passkeys.add'|trans }}</button>
         </form>
     {% else %}
         <p class="muted">{{ 'passkeys.limit'|trans({max: max}) }}</p>

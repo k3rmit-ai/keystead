@@ -5,7 +5,7 @@
 
 {% block body %}
     <h1>{{ 'platform.updates.title'|trans }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
 
     <section class="panel" aria-labelledby="updates-installed">
     <h2 id="updates-installed">{{ 'platform.updates.installed_title'|trans }}</h2>
@@ -30,12 +30,12 @@ docker compose up -d</code></pre>
         <p class="hint">{{ 'platform.updates.docker_hint'|trans }}</p>
         </section>
     {% elseif not layout %}
-        <p class="flash flash-warn">{{ 'platform.updates.no_layout'|trans }}</p>
+        <p class="flash flash-warn">{{ icon('triangle-alert') }}{{ 'platform.updates.no_layout'|trans }}</p>
     {% else %}
         {% if active %}
             <section class="panel" aria-labelledby="updates-active">
             <h2 id="updates-active">{{ 'platform.updates.active_title'|trans }}</h2>
-            <div class="flash flash-warn" role="status">
+            <div class="flash flash-warn" role="status">{{ icon('triangle-alert') }}
                 <p>{{ ('platform.updates.active.' ~ active.status.value)|trans({version: active.version, by: active.requestedByLabel, at: active.notBefore|date('Y-m-d H:i', 'UTC')}) }}</p>
                 {% if active.step %}<p>{{ 'platform.updates.step'|trans({step: active.step}) }}</p>{% endif %}
                 {% if stalled %}<p><strong>{{ 'platform.updates.stalled'|trans }}</strong></p>{% endif %}
@@ -57,7 +57,7 @@ docker compose up -d</code></pre>
         <section class="panel" aria-labelledby="updates-available">
         <h2 id="updates-available">{{ 'platform.updates.available_title'|trans }}</h2>
         {% if source_error %}
-            <p class="flash flash-error">{{ 'platform.updates.source_error'|trans }}</p>
+            <p class="flash flash-error">{{ icon('circle-alert') }}{{ 'platform.updates.source_error'|trans }}</p>
         {% elseif not available %}
             <p>{{ 'platform.updates.up_to_date'|trans({version: installed, channel: channel}) }}</p>
         {% else %}
@@ -71,9 +71,9 @@ docker compose up -d</code></pre>
 
             {% if check %}
                 {% if check.verified %}
-                    <p class="flash flash-success" role="status">{{ 'platform.updates.check.verified'|trans({version: check.version.toString}) }}</p>
+                    <p class="flash flash-success" role="status">{{ icon('circle-check') }}{{ 'platform.updates.check.verified'|trans({version: check.version.toString}) }}</p>
                 {% else %}
-                    <p class="flash flash-error" role="alert">{{ 'platform.updates.check.failed'|trans({reason: check.error}) }}</p>
+                    <p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ 'platform.updates.check.failed'|trans({reason: check.error}) }}</p>
                 {% endif %}
             {% endif %}
 
@@ -85,7 +85,7 @@ docker compose up -d</code></pre>
             </form>
 
             {% if not active and not timer %}
-                <p class="flash flash-warn">{{ 'platform.updates.no_timer'|trans }}</p>
+                <p class="flash flash-warn">{{ icon('triangle-alert') }}{{ 'platform.updates.no_timer'|trans }}</p>
             {% elseif not active %}
                 <form method="post" class="item-form" data-turbo="false">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('platform_updates') }}">
@@ -140,7 +140,7 @@ docker compose up -d</code></pre>
     {% if schema_account %}
         <section class="panel" aria-labelledby="updates-database">
         <h2 id="updates-database">{{ 'platform.updates.database_title'|trans }}</h2>
-        <p class="flash flash-warn schema-account">{{ 'platform.updates.schema_account'|trans }}</p>
+        <p class="flash flash-warn schema-account">{{ icon('triangle-alert') }}{{ 'platform.updates.schema_account'|trans }}</p>
         </section>
     {% endif %}
 {% endblock %}

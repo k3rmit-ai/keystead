@@ -3,13 +3,13 @@
 <header class="site-header" id="sidebar" data-sidebar-target="panel">
     <a class="brand" href="{{ path('vault') }}">{{ 'app.name'|trans }}</a>
     <nav aria-label="{{ 'nav.label'|trans }}" class="main-nav">
-        <a href="{{ path('vault') }}"{% if route starts with 'vault' and route not in ['vault_generator', 'vault_health', 'vault_shared'] %} aria-current="page"{% endif %}>{{ 'nav.vault'|trans }}</a>
-        <a href="{{ path('vault_shared') }}"{% if route == 'vault_shared' %} aria-current="page"{% endif %}>{{ 'nav.shared'|trans }}</a>
-        <a href="{{ path('vault_health') }}"{% if route == 'vault_health' %} aria-current="page"{% endif %}>{{ 'nav.health'|trans }}</a>
-        {% if secure_send_enabled() %}<a href="{{ path('send_index') }}"{% if route starts with 'send_' %} aria-current="page"{% endif %}>{{ 'nav.send'|trans }}</a>{% endif %}
-        <a href="{{ path('vault_generator') }}"{% if route == 'vault_generator' %} aria-current="page"{% endif %}>{{ 'nav.generator'|trans }}</a>
-        {% if is_granted('ROLE_TENANT_ADMIN') %}<a href="{{ path('settings') }}"{% if route starts with 'settings' %} aria-current="page"{% endif %}>{{ 'nav.settings'|trans }}</a>{% endif %}
-        <a href="{{ path('account_second_factor') }}"{% if route starts with 'account' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>
+        <a href="{{ path('vault') }}"{% if route starts with 'vault' and route not in ['vault_generator', 'vault_health', 'vault_shared'] %} aria-current="page"{% endif %}>{{ icon('vault') }}<span>{{ 'nav.vault'|trans }}</span></a>
+        <a href="{{ path('vault_shared') }}"{% if route == 'vault_shared' %} aria-current="page"{% endif %}>{{ icon('share-2') }}<span>{{ 'nav.shared'|trans }}</span></a>
+        <a href="{{ path('vault_health') }}"{% if route == 'vault_health' %} aria-current="page"{% endif %}>{{ icon('heart-pulse') }}<span>{{ 'nav.health'|trans }}</span></a>
+        {% if secure_send_enabled() %}<a href="{{ path('send_index') }}"{% if route starts with 'send_' %} aria-current="page"{% endif %}>{{ icon('send') }}<span>{{ 'nav.send'|trans }}</span></a>{% endif %}
+        <a href="{{ path('vault_generator') }}"{% if route == 'vault_generator' %} aria-current="page"{% endif %}>{{ icon('wand-sparkles') }}<span>{{ 'nav.generator'|trans }}</span></a>
+        {% if is_granted('ROLE_TENANT_ADMIN') %}<a href="{{ path('settings') }}"{% if route starts with 'settings' %} aria-current="page"{% endif %}>{{ icon('settings') }}<span>{{ 'nav.settings'|trans }}</span></a>{% endif %}
+        <a href="{{ path('account_second_factor') }}"{% if route starts with 'account' %} aria-current="page"{% endif %}>{{ icon('circle-user') }}<span>{{ 'nav.account'|trans }}</span></a>
     </nav>
     {% if route starts with 'settings' and is_granted('ROLE_TENANT_ADMIN') %}
         {% include 'settings/_nav.html.twig' %}

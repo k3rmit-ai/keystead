@@ -1,13 +1,13 @@
 <nav class="subnav" aria-label="{{ 'settings.nav'|trans }}">
     {% set route = app.request.attributes.get('_route') %}
-    <a href="{{ path('settings') }}"{% if route == 'settings' %} aria-current="page"{% endif %}>{{ 'settings.home.nav'|trans }}</a>
-    <a href="{{ path('settings_users') }}"{% if route starts with 'settings_user' %} aria-current="page"{% endif %}>{{ 'settings.users.title'|trans }}</a>
-    <a href="{{ path('settings_groups') }}"{% if route starts with 'settings_group' %} aria-current="page"{% endif %}>{{ 'settings.groups.title'|trans }}</a>
-    <a href="{{ path('settings_sign_in') }}"{% if route == 'settings_sign_in' %} aria-current="page"{% endif %}>{{ 'settings.sign_in.title'|trans }}</a>
-    <a href="{{ path('settings_health') }}"{% if route == 'settings_health' %} aria-current="page"{% endif %}>{{ 'health.title'|trans }}</a>
-    <a href="{{ path('settings_password_policies') }}"{% if route == 'settings_password_policies' %} aria-current="page"{% endif %}>{{ 'settings.password_policies.title'|trans }}</a>
-    <a href="{{ path('settings_secure_send') }}"{% if route == 'settings_secure_send' %} aria-current="page"{% endif %}>{{ 'settings.secure_send.title'|trans }}</a>
-    <a href="{{ path('settings_data') }}"{% if route == 'settings_data' %} aria-current="page"{% endif %}>{{ 'settings.data.title'|trans }}</a>
-    <a href="{{ path('settings_directory') }}"{% if route starts with 'settings_directory' %} aria-current="page"{% endif %}>{{ 'settings.directory.title'|trans }}</a>
-    <a href="{{ path('settings_audit') }}"{% if route starts with 'settings_audit' %} aria-current="page"{% endif %}>{{ 'settings.audit.title'|trans }}</a>
+    <a href="{{ path('settings') }}"{% if route == 'settings' %} aria-current="page"{% endif %}>{{ icon('layout-dashboard') }}<span>{{ 'settings.home.nav'|trans }}</span></a>
+    <a href="{{ path('settings_users') }}"{% if route starts with 'settings_user' %} aria-current="page"{% endif %}>{{ icon('user') }}<span>{{ 'settings.users.title'|trans }}</span></a>
+    <a href="{{ path('settings_groups') }}"{% if route starts with 'settings_group' %} aria-current="page"{% endif %}>{{ icon('users') }}<span>{{ 'settings.groups.title'|trans }}</span></a>
+    <a href="{{ path('settings_sign_in') }}"{% if route == 'settings_sign_in' %} aria-current="page"{% endif %}>{{ icon('log-in') }}<span>{{ 'settings.sign_in.title'|trans }}</span></a>
+    <a href="{{ path('settings_health') }}"{% if route == 'settings_health' %} aria-current="page"{% endif %}>{{ icon('heart-pulse') }}<span>{{ 'health.title'|trans }}</span></a>
+    <a href="{{ path('settings_password_policies') }}"{% if route == 'settings_password_policies' %} aria-current="page"{% endif %}>{{ icon('list-checks') }}<span>{{ 'settings.password_policies.title'|trans }}</span></a>
+    <a href="{{ path('settings_secure_send') }}"{% if route == 'settings_secure_send' %} aria-current="page"{% endif %}>{{ icon('send') }}<span>{{ 'settings.secure_send.title'|trans }}</span></a>
+    <a href="{{ path('settings_data') }}"{% if route == 'settings_data' %} aria-current="page"{% endif %}>{{ icon('database') }}<span>{{ 'settings.data.title'|trans }}</span></a>
+    <a href="{{ path('settings_directory') }}"{% if route starts with 'settings_directory' %} aria-current="page"{% endif %}>{{ icon('folder-tree') }}<span>{{ 'settings.directory.title'|trans }}</span></a>
+    <a href="{{ path('settings_audit') }}"{% if route starts with 'settings_audit' %} aria-current="page"{% endif %}>{{ icon('scroll-text') }}<span>{{ 'settings.audit.title'|trans }}</span></a>
 </nav>

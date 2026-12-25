@@ -5,7 +5,7 @@
 
 {% block body %}
     <h1>{{ group.name }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
     <div class="split">
     <div>
     <section class="panel" aria-labelledby="details-heading">
@@ -44,7 +44,7 @@
                                         <input type="hidden" name="action" value="remove">
                                         <input type="hidden" name="user_id" value="{{ user.id }}">
                                         {% include 'settings/_step_up.html.twig' with {id: 'code-remove-' ~ loop.index} %}
-                                        <button type="submit" class="secondary" aria-label="{{ 'settings.groups.remove_label'|trans({name: prefix ~ '\\' ~ user.username}) }}">{{ 'settings.groups.remove'|trans }}</button>
+                                        <button type="submit" class="secondary" aria-label="{{ 'settings.groups.remove_label'|trans({name: prefix ~ '\\' ~ user.username}) }}">{{ icon('x') }}{{ 'settings.groups.remove'|trans }}</button>
                                     </form>
                                 </td>
                             {% endif %}
@@ -75,7 +75,7 @@
                 <span class="hint" id="add-username-hint">{{ 'settings.groups.username_hint'|trans({prefix: prefix}) }}</span>
             </p>
             {% include 'settings/_step_up.html.twig' with {id: 'code-add'} %}
-            <p><button type="submit">{{ 'settings.groups.add_button'|trans }}</button></p>
+            <p><button type="submit">{{ icon('plus') }}{{ 'settings.groups.add_button'|trans }}</button></p>
         </form>
         </section>
 
@@ -99,7 +99,7 @@
         </section>
 
         <section class="panel danger-zone" aria-labelledby="delete-heading">
-        <h2 id="delete-heading">{{ 'ui.danger_zone'|trans }}</h2>
+        <h2 id="delete-heading">{{ icon('triangle-alert') }}{{ 'ui.danger_zone'|trans }}</h2>
         <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="item-form" aria-labelledby="delete-heading">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
             <input type="hidden" name="action" value="delete">
@@ -109,7 +109,7 @@
                 <input id="confirm-name" name="confirm_name" required maxlength="190" autocomplete="off" spellcheck="false">
             </p>
             {% include 'settings/_step_up.html.twig' with {step_up_needed: true, id: 'code-delete', fresh: true} %}
-            <p><button type="submit" class="danger">{{ 'settings.groups.delete'|trans }}</button></p>
+            <p><button type="submit" class="danger">{{ icon('trash-2') }}{{ 'settings.groups.delete'|trans }}</button></p>
         </form>
         </section>
     </div>

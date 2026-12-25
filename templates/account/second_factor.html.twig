@@ -15,7 +15,7 @@
         <figure class="qr">{{ qr_svg|raw }}</figure>
         <p>{{ 'second_factor.manual'|trans }} <code class="secret">{{ secret }}</code></p>
         {% if error %}
-            <p role="alert" class="error">{{ error|trans }}</p>
+            <p role="alert" class="error">{{ icon('circle-alert') }}{{ error|trans }}</p>
         {% endif %}
         {# Turbo would drop the 200 response with the recovery codes. #}
         <form method="post" data-turbo="false">

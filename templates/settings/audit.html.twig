@@ -15,7 +15,8 @@
         verify_csrf: 'settings_audit',
     } %}
 
-    <h2>{{ 'settings.audit.export'|trans }}</h2>
+    <section class="panel" aria-labelledby="export-heading">
+    <h2 id="export-heading">{{ 'settings.audit.export'|trans }}</h2>
     <p class="hint">{{ 'settings.audit.export_hint'|trans({max: export_max}) }}</p>
     <form method="post" action="{{ path('settings_audit_export') }}" class="item-form" data-turbo="false">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_audit') }}">
@@ -23,4 +24,5 @@
         {% include 'settings/_step_up.html.twig' with {id: 'export-code', step_up_needed: true} %}
         <p><button type="submit" class="secondary">{{ 'settings.audit.export_button'|trans }}</button></p>
     </form>
+    </section>
 {% endblock %}

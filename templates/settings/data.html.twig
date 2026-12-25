@@ -6,9 +6,11 @@
     <h1>{{ 'settings.data.title'|trans }}</h1>
     <p class="hint">{{ 'settings.data.intro'|trans }}</p>
     {% if error %}<p role="alert" class="error">{{ error|trans }}</p>{% endif %}
-    <form method="post" class="item-form">
+    <form method="post" class="item-form wide">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_data') }}">
-        <h2>{{ 'settings.data.versions_title'|trans }}</h2>
+        <div class="panels">
+        <section class="panel" aria-labelledby="versions-title">
+        <h2 id="versions-title">{{ 'settings.data.versions_title'|trans }}</h2>
         <p>
             <label for="keep_versions">{{ 'settings.data.keep_versions'|trans }}</label>
             <input id="keep_versions" name="keep_versions" type="number" min="1" max="1000" value="{{ tenant.versionKeepCount }}" aria-describedby="keep-versions-hint">
@@ -19,19 +21,26 @@
             <input id="keep_days" name="keep_days" type="number" min="30" max="3650" value="{{ tenant.versionKeepDays }}" aria-describedby="keep-days-hint">
             <span class="hint" id="keep-days-hint">{{ 'settings.data.keep_days_hint'|trans }}</span>
         </p>
-        <h2>{{ 'settings.data.export_title'|trans }}</h2>
+        </section>
+        <section class="panel" aria-labelledby="export-title">
+        <h2 id="export-title">{{ 'settings.data.export_title'|trans }}</h2>
         <p>
             <label><input type="checkbox" name="plaintext_export" value="1"{% if tenant.plaintextExport %} checked{% endif %} aria-describedby="plaintext-export-hint"> {{ 'settings.data.plaintext_export'|trans }}</label>
             <span class="hint" id="plaintext-export-hint">{{ 'settings.data.plaintext_export_hint'|trans }}</span>
         </p>
+        </section>
         {% if scanner %}
+            <section class="panel" aria-labelledby="scan-title">
+            <h2 id="scan-title">{{ 'settings.data.scan_title'|trans }}</h2>
             <fieldset>
-                <legend>{{ 'settings.data.scan_title'|trans }}</legend>
+                <legend class="visually-hidden">{{ 'settings.data.scan_title'|trans }}</legend>
                 <p class="hint">{{ 'settings.data.scan_intro'|trans }}</p>
                 <p><label><input type="radio" name="unscanned" value="reject"{% if not tenant.acceptUnscanned %} checked{% endif %}> {{ 'settings.data.scan_reject'|trans }}</label></p>
                 <p><label><input type="radio" name="unscanned" value="accept"{% if tenant.acceptUnscanned %} checked{% endif %}> {{ 'settings.data.scan_accept'|trans }}</label></p>
             </fieldset>
+            </section>
         {% endif %}
+        </div>
         {% include 'settings/_step_up.html.twig' %}
         <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
     </form>

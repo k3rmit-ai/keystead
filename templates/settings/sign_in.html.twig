@@ -7,13 +7,14 @@
     <h1>{{ 'settings.sign_in.title'|trans }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
 
-    <section aria-labelledby="sign-in-source">
+    <div class="panels">
+    <section class="panel" aria-labelledby="sign-in-source">
         <h2 id="sign-in-source">{{ 'settings.sign_in.source'|trans }}</h2>
         <p><strong>{{ ('settings.sign_in.source_' ~ policy.source.value)|trans }}</strong></p>
         <p class="hint">{{ 'settings.sign_in.source_hint'|trans }}</p>
     </section>
 
-    <section aria-labelledby="sign-in-emergency">
+    <section class="panel" aria-labelledby="sign-in-emergency">
         <h2 id="sign-in-emergency">{{ 'settings.sign_in.emergency'|trans }}</h2>
         <p class="hint">{{ 'settings.sign_in.emergency_hint'|trans }}</p>
         {% if emergency_admins is empty %}
@@ -26,7 +27,10 @@
             </ul>
         {% endif %}
     </section>
+    </div>
 
+    <section class="panel" aria-labelledby="sign-in-options">
+    <h2 id="sign-in-options">{{ 'settings.sign_in.options'|trans }}</h2>
     <form method="post" class="item-form">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_sign_in') }}">
         <fieldset>
@@ -49,4 +53,5 @@
         {% include 'settings/_step_up.html.twig' %}
         <p><button type="submit">{{ 'settings.sign_in.save'|trans }}</button></p>
     </form>
+    </section>
 {% endblock %}

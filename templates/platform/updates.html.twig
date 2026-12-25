@@ -7,6 +7,8 @@
     <h1>{{ 'platform.updates.title'|trans }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
 
+    <section class="panel" aria-labelledby="updates-installed">
+    <h2 id="updates-installed">{{ 'platform.updates.installed_title'|trans }}</h2>
     <dl class="details">
         <dt>{{ 'platform.updates.installed'|trans }}</dt>
         <dd>{{ installed ?? 'platform.updates.unknown'|trans }}</dd>
@@ -17,18 +19,22 @@
             <dd>{{ ('platform.updates.mode.' ~ mode)|trans }}{% if window %} · {{ 'platform.updates.window'|trans({window: window}) }}{% endif %}<br><span class="hint">{{ 'platform.updates.config_hint'|trans }}</span></dd>
         {% endif %}
     </dl>
+    </section>
 
     {% if deployment == 'docker' %}
-        <h2>{{ 'platform.updates.docker_title'|trans }}</h2>
+        <section class="panel" aria-labelledby="updates-docker">
+        <h2 id="updates-docker">{{ 'platform.updates.docker_title'|trans }}</h2>
         <p>{{ 'platform.updates.docker_intro'|trans }}</p>
         <pre><code>docker compose pull
 docker compose up -d</code></pre>
         <p class="hint">{{ 'platform.updates.docker_hint'|trans }}</p>
+        </section>
     {% elseif not layout %}
         <p class="flash flash-warn">{{ 'platform.updates.no_layout'|trans }}</p>
     {% else %}
         {% if active %}
-            <h2>{{ 'platform.updates.active_title'|trans }}</h2>
+            <section class="panel" aria-labelledby="updates-active">
+            <h2 id="updates-active">{{ 'platform.updates.active_title'|trans }}</h2>
             <div class="flash flash-warn" role="status">
                 <p>{{ ('platform.updates.active.' ~ active.status.value)|trans({version: active.version, by: active.requestedByLabel, at: active.notBefore|date('Y-m-d H:i', 'UTC')}) }}</p>
                 {% if active.step %}<p>{{ 'platform.updates.step'|trans({step: active.step}) }}</p>{% endif %}
@@ -45,9 +51,11 @@ docker compose up -d</code></pre>
             {% else %}
                 <p class="hint">{{ 'platform.updates.running_hint'|trans }}</p>
             {% endif %}
+            </section>
         {% endif %}
 
-        <h2>{{ 'platform.updates.available_title'|trans }}</h2>
+        <section class="panel" aria-labelledby="updates-available">
+        <h2 id="updates-available">{{ 'platform.updates.available_title'|trans }}</h2>
         {% if source_error %}
             <p class="flash flash-error">{{ 'platform.updates.source_error'|trans }}</p>
         {% elseif not available %}
@@ -91,13 +99,17 @@ docker compose up -d</code></pre>
                 </form>
             {% endif %}
         {% endif %}
+        </section>
 
-        <h2>{{ 'platform.updates.offline_title'|trans }}</h2>
+        <section class="panel" aria-labelledby="updates-offline">
+        <h2 id="updates-offline">{{ 'platform.updates.offline_title'|trans }}</h2>
         <p class="hint">{{ 'platform.updates.offline'|trans }}</p>
+        </section>
     {% endif %}
 
     {% if recent is not empty %}
-        <h2>{{ 'platform.updates.history'|trans }}</h2>
+        <section class="panel" aria-labelledby="updates-history">
+        <h2 id="updates-history">{{ 'platform.updates.history'|trans }}</h2>
         <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
             <table class="audit">
                 <thead>
@@ -123,9 +135,12 @@ docker compose up -d</code></pre>
             </table>
         </div>
         <p class="hint">{{ 'audit.utc'|trans }}</p>
+        </section>
     {% endif %}
     {% if schema_account %}
-        <h2>{{ 'platform.updates.database_title'|trans }}</h2>
+        <section class="panel" aria-labelledby="updates-database">
+        <h2 id="updates-database">{{ 'platform.updates.database_title'|trans }}</h2>
         <p class="flash flash-warn schema-account">{{ 'platform.updates.schema_account'|trans }}</p>
+        </section>
     {% endif %}
 {% endblock %}

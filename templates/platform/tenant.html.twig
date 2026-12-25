@@ -9,6 +9,10 @@
     <h1>{{ tenant.prefix.value }} – {{ tenant.name }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
 
+    <div class="split">
+    <div>
+    <section class="panel" aria-labelledby="tenant-details">
+    <h2 id="tenant-details">{{ 'platform.tenants.details'|trans }}</h2>
     <dl class="details">
         <dt>{{ 'platform.tenants.status'|trans }}</dt>
         <dd>{% include 'platform/_tenant_status.html.twig' %}{% if tenant.disabledAt %} {{ 'platform.tenants.disabled_at'|trans({at: tenant.disabledAt|date('Y-m-d H:i', 'UTC')}) }}{% endif %}</dd>
@@ -23,8 +27,10 @@
         <dt>{{ 'backup.title'|trans }}</dt>
         <dd class="backup-status">{% include '_backup_status.html.twig' with {status: tenant_backup_status(tenant.id.value)} only %}<br><span class="hint">{{ 'backup.platform_hint'|trans }}</span></dd>
     </dl>
+    </section>
 
-    <h2>{{ 'platform.tenants.administrators'|trans }}</h2>
+    <section class="panel" aria-labelledby="tenant-admins">
+    <h2 id="tenant-admins">{{ 'platform.tenants.administrators'|trans }}</h2>
     {% if administrators is empty %}
         <p>{{ 'platform.tenants.no_administrators'|trans }}</p>
     {% else %}
@@ -53,9 +59,16 @@
             </table>
         </div>
     {% endif %}
+    {% if tenant.active and not may_add_admin %}
+        <p class="hint">{{ 'platform.tenants.add_admin_only_bootstrap'|trans }}</p>
+    {% endif %}
+    </section>
+    </div>
 
+    <div>
     {% if may_add_admin %}
-        <h2>{{ 'platform.tenants.add_admin'|trans }}</h2>
+        <section class="panel" aria-labelledby="tenant-add-admin">
+        <h2 id="tenant-add-admin">{{ 'platform.tenants.add_admin'|trans }}</h2>
         <p class="hint">{{ 'platform.tenants.add_admin_hint'|trans }}</p>
         {% if tenant.signInPolicy.source.directory and not tenant.signInPolicy.extraLocalAccounts %}<p class="flash flash-warn">{{ 'platform.tenants.add_admin_directory'|trans({prefix: tenant.prefix.value}) }}</p>{% endif %}
         <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" autocomplete="off" data-turbo="false">
@@ -72,13 +85,11 @@
             {% include 'settings/_step_up.html.twig' with {id: 'admin-code', step_up_needed: true} %}
             <p><button type="submit">{{ 'platform.tenants.add_admin_submit'|trans }}</button></p>
         </form>
+        </section>
     {% endif %}
 
-    {% if tenant.active and not may_add_admin %}
-        <p class="hint">{{ 'platform.tenants.add_admin_only_bootstrap'|trans }}</p>
-    {% endif %}
-
-    <h2>{{ 'platform.tenants.lifecycle'|trans }}</h2>
+    <section class="panel{% if tenant.active %} danger-zone{% endif %}" aria-labelledby="tenant-lifecycle">
+    <h2 id="tenant-lifecycle">{{ 'platform.tenants.lifecycle'|trans }}</h2>
     {% if tenant.active %}
         <p class="hint">{{ 'platform.tenants.disable_hint'|trans }}</p>
         <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" data-turbo="false">
@@ -94,7 +105,11 @@
             {% include 'settings/_step_up.html.twig' with {id: 'enable-code'} %}
             <p><button type="submit">{{ 'platform.tenants.enable'|trans }}</button></p>
         </form>
-        <h3>{{ 'platform.tenants.delete'|trans }}</h3>
+    {% endif %}
+    </section>
+    {% if not tenant.active %}
+        <section class="panel danger-zone" aria-labelledby="tenant-delete">
+        <h2 id="tenant-delete">{{ 'platform.tenants.delete'|trans }}</h2>
         <p class="flash flash-warn">{{ 'platform.tenants.delete_warning'|trans({prefix: tenant.prefix.value}) }}</p>
         <form method="post" action="{{ path('platform_tenant_action', {id: tenant.id.value}) }}" class="item-form" autocomplete="off" data-turbo="false">
             <input type="hidden" name="_csrf_token" value="{{ csrf }}">
@@ -106,5 +121,8 @@
             {% include 'settings/_step_up.html.twig' with {id: 'delete-code', step_up_needed: true} %}
             <p><button type="submit" class="danger">{{ 'platform.tenants.delete_submit'|trans }}</button></p>
         </form>
+        </section>
     {% endif %}
+    </div>
+    </div>
 {% endblock %}

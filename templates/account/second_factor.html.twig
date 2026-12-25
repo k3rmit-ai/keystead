@@ -5,9 +5,12 @@
 {% block body %}
     <h1>{{ 'second_factor.title'|trans }}</h1>
     {% if enabled %}
+        <section class="panel">
         <p role="status">{{ 'second_factor.enabled'|trans }}</p>
         <p>{{ 'second_factor.remaining'|trans({count: remaining}) }}</p>
+        </section>
     {% else %}
+        <section class="panel">
         <p>{{ 'second_factor.intro'|trans }}</p>
         <figure class="qr">{{ qr_svg|raw }}</figure>
         <p>{{ 'second_factor.manual'|trans }} <code class="secret">{{ secret }}</code></p>
@@ -29,5 +32,6 @@
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('second_factor_setup') }}">
             <button type="submit">{{ 'second_factor.submit'|trans }}</button>
         </form>
+        </section>
     {% endif %}
 {% endblock %}

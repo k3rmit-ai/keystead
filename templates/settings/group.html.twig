@@ -6,13 +6,19 @@
 {% block body %}
     <h1>{{ group.name }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    <div class="split">
+    <div>
+    <section class="panel" aria-labelledby="details-heading">
+    <h2 id="details-heading">{{ 'settings.groups.details'|trans }}</h2>
     <dl class="details">
         <dt>{{ 'settings.groups.source'|trans }}</dt><dd>{{ ('settings.groups.sources.' ~ group.source.value)|trans }}</dd>
         <dt>{{ 'settings.groups.description'|trans }}</dt><dd>{{ group.description ?: '–' }}</dd>
         <dt>{{ 'settings.groups.created'|trans }}</dt><dd>{{ group.createdAt|date('Y-m-d H:i', 'UTC') }}</dd>
     </dl>
     {% if not local %}<p class="hint">{{ ('settings.groups.read_only_' ~ group.source.value)|trans }}</p>{% endif %}
+    </section>
 
+    <section class="panel" aria-labelledby="members-heading">
     <h2 id="members-heading">{{ 'settings.groups.members'|trans }}</h2>
     {% if members is empty %}
         <p>{{ 'settings.groups.no_members'|trans }}</p>
@@ -48,8 +54,12 @@
             </table>
         </div>
     {% endif %}
+    </section>
+    </div>
 
     {% if local %}
+    <div>
+        <section class="panel" aria-labelledby="add-heading">
         <h2 id="add-heading">{{ 'settings.groups.add'|trans }}</h2>
         <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="item-form" aria-labelledby="add-heading">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
@@ -62,7 +72,9 @@
             {% include 'settings/_step_up.html.twig' with {id: 'code-add'} %}
             <p><button type="submit">{{ 'settings.groups.add_button'|trans }}</button></p>
         </form>
+        </section>
 
+        <section class="panel" aria-labelledby="edit-heading">
         <h2 id="edit-heading">{{ 'settings.groups.edit'|trans }}</h2>
         <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="item-form" aria-labelledby="edit-heading">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
@@ -79,8 +91,10 @@
             {% include 'settings/_step_up.html.twig' with {id: 'code-update'} %}
             <p><button type="submit" class="secondary">{{ 'settings.sign_in.save'|trans }}</button></p>
         </form>
+        </section>
 
-        <h2 id="delete-heading">{{ 'settings.groups.delete'|trans }}</h2>
+        <section class="panel danger-zone" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">{{ 'ui.danger_zone'|trans }}</h2>
         <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="item-form" aria-labelledby="delete-heading">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
             <input type="hidden" name="action" value="delete">
@@ -92,6 +106,9 @@
             {% include 'settings/_step_up.html.twig' with {step_up_needed: true, id: 'code-delete'} %}
             <p><button type="submit" class="danger">{{ 'settings.groups.delete'|trans }}</button></p>
         </form>
+        </section>
+    </div>
     {% endif %}
+    </div>
     <p><a href="{{ path('settings_groups') }}">{{ 'settings.groups.back'|trans }}</a></p>
 {% endblock %}

@@ -8,6 +8,7 @@
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
     <p class="hint">{{ 'settings.users.new_hint'|trans }}</p>
     {# Turbo would drop the 200 response with the activation code. #}
+    <section class="panel">
     <form method="post" class="item-form" autocomplete="off" data-turbo="false">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_new') }}">
         <p>
@@ -34,4 +35,5 @@
         {% include 'settings/_step_up.html.twig' %}
         <p><button type="submit">{{ 'settings.users.create'|trans }}</button></p>
     </form>
+    </section>
 {% endblock %}

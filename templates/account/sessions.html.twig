@@ -38,10 +38,13 @@
         </table>
     </div>
     {% if sessions|length > 1 %}
+        <section class="panel danger-zone" aria-labelledby="sessions-danger">
+        <h2 id="sessions-danger">{{ 'ui.danger_zone'|trans }}</h2>
         <form method="post" action="{{ path('account_sessions_end') }}">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_sessions') }}">
             <input type="hidden" name="session" value="others">
             <button type="submit" class="danger">{{ 'sessions.end_others'|trans }}</button>
         </form>
+        </section>
     {% endif %}
 {% endblock %}

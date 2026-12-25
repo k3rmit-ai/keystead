@@ -2,7 +2,7 @@
 {% if step_up_needed %}
     <p>
         <label for="{{ id|default('code') }}">{{ 'settings.sign_in.code'|trans }}</label>
-        <input id="{{ id|default('code') }}" name="code"{% if not optional|default(false) %} required{% endif %} inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" aria-describedby="{{ id|default('code') }}-hint">
+        <input id="{{ id|default('code') }}" class="step-up-code" name="code"{% if not optional|default(false) %} required{% endif %} inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" aria-describedby="{{ id|default('code') }}-hint">
         <span class="hint" id="{{ id|default('code') }}-hint">{{ 'settings.step_up_hint'|trans }}</span>
     </p>
 {% endif %}

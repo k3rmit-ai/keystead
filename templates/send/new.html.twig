@@ -12,6 +12,7 @@
          data-send-create-too-long-label-value="{{ 'send.error.too_long'|trans }}"
          data-send-create-unsupported-label-value="{{ 'send.error.unsupported'|trans }}"
          data-send-create-working-label-value="{{ 'send.working'|trans }}">
+    <section class="panel">
     <form method="post" action="{{ path('send_create') }}" class="item-form" autocomplete="off" data-send-create-target="form" data-action="submit->send-create#create">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('send_create') }}">
         <p>
@@ -44,7 +45,8 @@
         <p><button type="submit" data-send-create-target="submit">{{ 'send.create'|trans }}</button></p>
         <p role="status" data-send-create-target="status"></p>
     </form>
-    <section class="send-result" data-send-create-target="result" hidden aria-labelledby="send-result-title">
+    </section>
+    <section class="send-result panel" data-send-create-target="result" hidden aria-labelledby="send-result-title">
         <h2 id="send-result-title" tabindex="-1">{{ 'send.created_title'|trans }}</h2>
         <div data-controller="clipboard" data-clipboard-clear-after-value="0">
             <p>

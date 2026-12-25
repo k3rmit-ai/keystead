@@ -13,7 +13,8 @@
         <p>{{ 'settings.directory.none'|trans }}</p>
         <p class="hint">{{ 'settings.directory.none_hint'|trans({prefix: tenant.prefix.value}) }}</p>
     {% else %}
-        <section aria-labelledby="directory-connection">
+        <div class="panels">
+        <section class="panel" aria-labelledby="directory-connection">
             <h2 id="directory-connection">{{ 'settings.directory.connection'|trans }}</h2>
             {% if not in_use %}<p class="flash flash-warn">{{ 'settings.directory.not_in_use'|trans }}</p>{% endif %}
             {% if kind == 'entra' or connection.type.value == 'active_directory' %}<p class="flash flash-warn">{{ ('settings.directory.beta_' ~ (kind == 'entra' ? 'entra' : 'ad'))|trans }}</p>{% endif %}
@@ -46,7 +47,7 @@
             {% if tested is defined %}<p class="flash flash-success" role="status">{{ (kind == 'entra' ? 'settings.directory.tested_entra' : 'settings.directory.tested')|trans({server: tested}) }}</p>{% endif %}
         </section>
 
-        <section aria-labelledby="directory-test-user">
+        <section class="panel" aria-labelledby="directory-test-user">
             <h2 id="directory-test-user">{{ 'settings.directory.test_user'|trans }}</h2>
             <p class="hint">{{ (kind == 'entra' ? 'settings.directory.test_user_hint_entra' : 'settings.directory.test_user_hint')|trans }}</p>
             <form method="post" data-turbo="false" class="item-form" autocomplete="off">
@@ -85,7 +86,9 @@
             {% endif %}
         </section>
 
-        <section aria-labelledby="directory-mappings">
+        </div>
+
+        <section class="panel" aria-labelledby="directory-mappings">
             <h2 id="directory-mappings">{{ 'settings.directory.mappings'|trans }}</h2>
             <p class="hint">{{ 'settings.directory.mappings_hint'|trans }}</p>
             {% if mappings is empty %}
@@ -176,7 +179,7 @@
             {% endif %}
         </section>
 
-        <section aria-labelledby="directory-sync">
+        <section class="panel" aria-labelledby="directory-sync">
             <h2 id="directory-sync">{{ 'settings.directory.sync'|trans }}</h2>
             <p class="hint">{{ 'settings.directory.sync_hint'|trans }}</p>
             {% if connection.lastSyncAt %}

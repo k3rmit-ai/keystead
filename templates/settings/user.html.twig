@@ -17,113 +17,138 @@
 {% block body %}
     <h1>{{ prefix }}\{{ user.username }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
-    <dl class="details">
-        <dt>{{ 'settings.users.display_name'|trans }}</dt><dd>{{ user.displayName }}</dd>
-        <dt>{{ 'settings.users.email'|trans }}</dt><dd>{{ user.email ?? '–' }}</dd>
-        <dt>{{ 'settings.users.role'|trans }}</dt><dd>{{ ('settings.users.roles.' ~ user.role.value)|trans }}</dd>
-        <dt>{{ 'settings.users.state'|trans }}</dt><dd>{% include 'settings/_user_badges.html.twig' %}</dd>
-        <dt>{{ 'settings.users.last_login'|trans }}</dt><dd>{{ user.lastLoginAt ? user.lastLoginAt|date('Y-m-d H:i') : '–' }}</dd>
-    </dl>
 
-    <h2 id="groups-heading">{{ 'settings.users.groups'|trans }}</h2>
-    {% if groups is empty %}
-        <p>{{ 'settings.users.groups_none'|trans }}</p>
-    {% else %}
-        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="groups-heading">
-            <table class="user-groups">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'settings.groups.name'|trans }}</th>
-                        <th scope="col">{{ 'settings.groups.source'|trans }}</th>
-                        <th scope="col"><span class="visually-hidden">{{ 'settings.users.actions'|trans }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for group in groups %}
-                        <tr>
-                            <td><a href="{{ path('settings_group', {id: group.id}) }}">{{ group.name }}</a></td>
-                            <td>{{ ('settings.groups.sources.' ~ group.source.value)|trans }}</td>
-                            <td>
-                                {% if group.source.value == 'local' %}
-                                    <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="inline-form">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
-                                        <input type="hidden" name="action" value="group_remove">
-                                        <input type="hidden" name="group_id" value="{{ group.id }}">
-                                        {% include 'settings/_step_up.html.twig' with {id: 'code-group-remove-' ~ loop.index} %}
-                                        <button type="submit" class="secondary" aria-label="{{ 'settings.users.group_remove_label'|trans({name: group.name}) }}">{{ 'settings.groups.remove'|trans }}</button>
-                                    </form>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div class="split">
+        <div>
+            <section class="panel" aria-labelledby="account-heading">
+                <h2 id="account-heading">{{ 'settings.users.account'|trans }}</h2>
+                <dl class="details">
+                    <dt>{{ 'settings.users.display_name'|trans }}</dt><dd>{{ user.displayName }}</dd>
+                    <dt>{{ 'settings.users.email'|trans }}</dt><dd>{{ user.email ?? '–' }}</dd>
+                    <dt>{{ 'settings.users.role'|trans }}</dt><dd>{{ ('settings.users.roles.' ~ user.role.value)|trans }}</dd>
+                    <dt>{{ 'settings.users.state'|trans }}</dt><dd>{% include 'settings/_user_badges.html.twig' %}</dd>
+                    <dt>{{ 'settings.users.last_login'|trans }}</dt><dd>{{ user.lastLoginAt ? user.lastLoginAt|date('Y-m-d H:i') : '–' }}</dd>
+                </dl>
+            </section>
+
+            <section class="panel" aria-labelledby="groups-heading">
+                <h2 id="groups-heading">{{ 'settings.users.groups'|trans }}</h2>
+                {% if groups is empty %}
+                    <p>{{ 'settings.users.groups_none'|trans }}</p>
+                {% else %}
+                    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="groups-heading">
+                        <table class="user-groups">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ 'settings.groups.name'|trans }}</th>
+                                    <th scope="col">{{ 'settings.groups.source'|trans }}</th>
+                                    <th scope="col"><span class="visually-hidden">{{ 'settings.users.actions'|trans }}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for group in groups %}
+                                    <tr>
+                                        <td><a href="{{ path('settings_group', {id: group.id}) }}">{{ group.name }}</a></td>
+                                        <td>{{ ('settings.groups.sources.' ~ group.source.value)|trans }}</td>
+                                        <td>
+                                            {% if group.source.value == 'local' %}
+                                                <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="inline-form">
+                                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
+                                                    <input type="hidden" name="action" value="group_remove">
+                                                    <input type="hidden" name="group_id" value="{{ group.id }}">
+                                                    {% include 'settings/_step_up.html.twig' with {id: 'code-group-remove-' ~ loop.index} %}
+                                                    <button type="submit" class="secondary" aria-label="{{ 'settings.users.group_remove_label'|trans({name: group.name}) }}">{{ 'settings.groups.remove'|trans }}</button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if groups|filter(g => g.source.value != 'local') is not empty %}
+                        <p class="hint">{{ 'settings.users.groups_read_only'|trans }}</p>
+                    {% endif %}
+                {% endif %}
+                {% if addable_groups is not empty %}
+                    <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="item-form" aria-labelledby="groups-heading">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
+                        <input type="hidden" name="action" value="group_add">
+                        <p>
+                            <label for="add-group">{{ 'settings.users.group_select'|trans }}</label>
+                            <select id="add-group" name="group_id">
+                                {% for group in addable_groups %}
+                                    <option value="{{ group.id }}">{{ group.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </p>
+                        {% include 'settings/_step_up.html.twig' with {id: 'code-group-add'} %}
+                        <button type="submit" class="secondary">{{ 'settings.users.group_add'|trans }}</button>
+                    </form>
+                {% elseif groups|filter(g => g.source.value == 'local') is empty %}
+                    <p class="hint">{{ 'settings.users.groups_no_local'|trans }} <a href="{{ path('settings_groups') }}">{{ 'settings.groups.title'|trans }}</a></p>
+                {% endif %}
+            </section>
         </div>
-        {% if groups|filter(g => g.source.value != 'local') is not empty %}
-            <p class="hint">{{ 'settings.users.groups_read_only'|trans }}</p>
-        {% endif %}
-    {% endif %}
-    {% if addable_groups is not empty %}
-        <form method="post" action="{{ path('settings_user_action', {id: user.id}) }}" class="item-form" aria-labelledby="groups-heading">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('user_' ~ user.id) }}">
-            <input type="hidden" name="action" value="group_add">
-            <p>
-                <label for="add-group">{{ 'settings.users.group_select'|trans }}</label>
-                <select id="add-group" name="group_id">
-                    {% for group in addable_groups %}
-                        <option value="{{ group.id }}">{{ group.name }}</option>
-                    {% endfor %}
-                </select>
-            </p>
-            {% include 'settings/_step_up.html.twig' with {id: 'code-group-add'} %}
-            <button type="submit" class="secondary">{{ 'settings.users.group_add'|trans }}</button>
-        </form>
-    {% elseif groups|filter(g => g.source.value == 'local') is empty %}
-        <p class="hint">{{ 'settings.users.groups_no_local'|trans }} <a href="{{ path('settings_groups') }}">{{ 'settings.groups.title'|trans }}</a></p>
-    {% endif %}
 
-    {% if self %}
-        <p class="hint">{{ 'settings.users.self_hint'|trans }}</p>
-    {% else %}
-        <h2>{{ 'settings.users.actions'|trans }}</h2>
-        {% if user.isLocked(now) %}{{ _self.action(user, 'unlock', 'settings.users.unlock', step_up_needed) }}{% endif %}
-        {% if user.isLocal() %}{{ _self.action(user, 'reset_password', 'settings.users.reset_password', step_up_needed) }}{% endif %}
-        {% if user.isLocal() %}
-            {% set email_input %}
-                <p>
-                    <label for="new-email">{{ 'settings.users.email'|trans }}</label>
-                    <input id="new-email" name="email" type="email" value="{{ user.email }}" maxlength="254" autocomplete="off" aria-describedby="new-email-hint">
-                    <span class="hint" id="new-email-hint">{{ 'settings.users.email_change_hint'|trans }}</span>
-                </p>
-            {% endset %}
-            {{ _self.action(user, 'email', 'settings.users.change_email', step_up_needed, email_input) }}
-        {% endif %}
-        {% if user.hasSecondFactor() %}{{ _self.action(user, 'reset_second_factor', 'settings.users.reset_second_factor', step_up_needed) }}{% endif %}
-        {% set role_select %}
-            <p>
-                <label for="new-role">{{ 'settings.users.role'|trans }}</label>
-                <select id="new-role" name="role">
-                    {% for role in roles %}
-                        <option value="{{ role.value }}"{% if role == user.role %} selected{% endif %}>{{ ('settings.users.roles.' ~ role.value)|trans }}</option>
-                    {% endfor %}
-                </select>
-            </p>
-        {% endset %}
-        {{ _self.action(user, 'role', 'settings.users.change_role', step_up_needed, role_select) }}
-        {{ _self.action(user, 'end_sessions', 'settings.users.end_sessions', step_up_needed) }}
-        {% if user.isActive() %}
-            {{ _self.action(user, 'disable', 'settings.users.disable', step_up_needed, '', 'danger') }}
-        {% else %}
-            {{ _self.action(user, 'enable', 'settings.users.enable', step_up_needed) }}
-            {% set delete_input %}
-                <p class="hint">{{ 'settings.users.delete_hint'|trans }}</p>
-                <p>
-                    <label for="confirm-username">{{ 'settings.users.delete_confirm'|trans({name: user.username}) }}</label>
-                    <input id="confirm-username" name="confirm_username" required autocomplete="off" spellcheck="false" maxlength="256">
-                </p>
-            {% endset %}
-            {{ _self.action(user, 'delete', 'settings.users.delete', true, delete_input, 'danger') }}
-        {% endif %}
-    {% endif %}
+        <div>
+            {% if self %}
+                <section class="panel" aria-labelledby="actions-heading">
+                    <h2 id="actions-heading">{{ 'settings.users.actions'|trans }}</h2>
+                    <p class="hint">{{ 'settings.users.self_hint'|trans }}</p>
+                </section>
+            {% else %}
+                <section class="panel" aria-labelledby="actions-heading">
+                    <h2 id="actions-heading">{{ 'settings.users.actions'|trans }}</h2>
+                    <div class="action-grid">
+                        {% if user.isLocked(now) %}{{ _self.action(user, 'unlock', 'settings.users.unlock', step_up_needed) }}{% endif %}
+                        {% set role_select %}
+                            <p>
+                                <label for="new-role">{{ 'settings.users.role'|trans }}</label>
+                                <select id="new-role" name="role">
+                                    {% for role in roles %}
+                                        <option value="{{ role.value }}"{% if role == user.role %} selected{% endif %}>{{ ('settings.users.roles.' ~ role.value)|trans }}</option>
+                                    {% endfor %}
+                                </select>
+                            </p>
+                        {% endset %}
+                        {{ _self.action(user, 'role', 'settings.users.change_role', step_up_needed, role_select) }}
+                        {% if user.isLocal() %}
+                            {% set email_input %}
+                                <p>
+                                    <label for="new-email">{{ 'settings.users.email'|trans }}</label>
+                                    <input id="new-email" name="email" type="email" value="{{ user.email }}" maxlength="254" autocomplete="off" aria-describedby="new-email-hint">
+                                    <span class="hint" id="new-email-hint">{{ 'settings.users.email_change_hint'|trans }}</span>
+                                </p>
+                            {% endset %}
+                            {{ _self.action(user, 'email', 'settings.users.change_email', step_up_needed, email_input) }}
+                        {% endif %}
+                        {% if user.isLocal() %}{{ _self.action(user, 'reset_password', 'settings.users.reset_password', step_up_needed) }}{% endif %}
+                        {% if user.hasSecondFactor() %}{{ _self.action(user, 'reset_second_factor', 'settings.users.reset_second_factor', step_up_needed) }}{% endif %}
+                        {{ _self.action(user, 'end_sessions', 'settings.users.end_sessions', step_up_needed) }}
+                        {% if not user.isActive() %}{{ _self.action(user, 'enable', 'settings.users.enable', step_up_needed) }}{% endif %}
+                    </div>
+                </section>
+
+                <section class="panel danger-zone" aria-labelledby="danger-heading">
+                    <h2 id="danger-heading">{{ 'ui.danger_zone'|trans }}</h2>
+                    <div class="action-grid">
+                        {% if user.isActive() %}
+                            {{ _self.action(user, 'disable', 'settings.users.disable', step_up_needed, '', 'danger') }}
+                        {% else %}
+                            {% set delete_input %}
+                                <p class="hint">{{ 'settings.users.delete_hint'|trans }}</p>
+                                <p>
+                                    <label for="confirm-username">{{ 'settings.users.delete_confirm'|trans({name: user.username}) }}</label>
+                                    <input id="confirm-username" name="confirm_username" required autocomplete="off" spellcheck="false" maxlength="256">
+                                </p>
+                            {% endset %}
+                            {{ _self.action(user, 'delete', 'settings.users.delete', true, delete_input, 'danger') }}
+                        {% endif %}
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    </div>
     <p><a href="{{ path('settings_users') }}">{{ 'settings.users.back'|trans }}</a></p>
 {% endblock %}

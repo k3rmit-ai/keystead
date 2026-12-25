@@ -137,6 +137,7 @@ palette:
   health_admin: Passwort-Gesundheit der Organisation
 passkeys:
   title: Passkeys
+  list: Ihre Passkeys
   intro: "Melden Sie sich mit einem Passkey an, statt einen Code einzugeben: Ihr Gerät oder Sicherheitsschlüssel bestätigt, dass Sie es sind, etwa per Fingerabdruck. Passkeys funktionieren nur bei diesem Keystead und lassen sich nicht abfischen. Der Code aus Ihrer Authenticator-App funktioniert weiterhin, auch für die Administration."
   none: Noch keine Passkeys.
   name: Name
@@ -257,6 +258,7 @@ platform:
     expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
   tenants:
     title: Mandanten
+    details: Angaben
     new: Neuer Mandant
     back: Zurück zu den Mandanten
     none: Noch keine Mandanten.
@@ -323,6 +325,7 @@ platform:
     broken: Die Audit-Kette ist beschädigt. Siehe docs/ops/audit.md und führen Sie keystead:audit:verify auf dem Server aus.
   updates:
     title: Updates
+    installed_title: Installierte Version
     installed: Installierte Version
     unknown: unbekannt
     channel: Kanal
@@ -488,6 +491,7 @@ vault:
     no_items: Keine Einträge in diesem Ordner.
     empty: Dieser Ordner ist leer.
   item:
+    details: Angaben
     title: Titel
     username: Benutzername
     url: URL
@@ -613,6 +617,7 @@ vault:
     version: "Version {version}"
     current: aktuell
   access:
+    rules: Regeln
     title: Zugriff
     heading: "Zugriff auf {title}"
     back: Zurück
@@ -748,6 +753,8 @@ settings:
       days: Wählen Sie 1 bis 7 Tage.
   groups:
     title: Gruppen
+    details: Angaben
+    list: Alle Gruppen
     intro: Rechte an Ordnern und Einträgen können Sie statt einzelnen Benutzern auch Gruppen geben. Hier verwalten Sie die lokalen Gruppen Ihrer Organisation; Gruppen aus dem Verzeichnis und die Administratorengruppe werden angezeigt, aber an anderer Stelle geändert.
     none: Es gibt noch keine Gruppen.
     name: Name
@@ -817,6 +824,7 @@ settings:
   step_up_hint: Die Verwaltung braucht alle fünf Minuten einen aktuellen Code aus Ihrer Authenticator-App, damit eine übernommene Sitzung allein nichts ändern kann.
   users:
     title: Benutzer
+    account: Konto
     new: Neues lokales Konto
     new_hint: Das neue Konto erhält einen einmaligen Aktivierungscode. Geben Sie ihn der Person auf einem getrennten Weg; sie wählt ihr Passwort selbst unter „Konto aktivieren“ auf der Anmeldeseite.
     create: Konto anlegen
@@ -1027,6 +1035,7 @@ settings:
       entra_password: Passwörter von Entra-ID-Konten prüft nur Microsoft.
   sign_in:
     title: Anmeldeeinstellungen
+    options: Einstellungen
     source: Wie sich Benutzer anmelden
     source_local: Nur lokale Konten
     source_active_directory: Active Directory (Beta)
@@ -1226,4 +1235,5 @@ export:
     format: Wählen Sie ein Format.
     throttled: Zu viele Exporte. Versuchen Sie es in einer Stunde erneut.
 ui:
+  danger_zone: Gefahrenzone
   table_scroll: Tabelle, seitlich scrollbar

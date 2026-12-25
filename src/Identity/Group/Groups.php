@@ -174,6 +174,47 @@ final readonly class Groups
     }
 
     /**
+     * Renames a local group and changes its description.
+     *
+     * @return bool false when nothing changed
+     *
+     * @throws GroupExists               another group has the name
+     * @throws \InvalidArgumentException for an invalid name or description
+     */
+    public function update(Group $group, string $name, string $description): bool
+    {
+        self::assertLocal($group);
+        $before = $group->name();
+        $beforeDescription = $group->description();
+        $other = $this->find($name);
+        if ((null !== $other && $other !== $group) || Account::canonical(trim($name)) === Account::canonical(AdministratorGroup::NAME)) {
+            throw new GroupExists();
+        }
+        // Validate both values before changing either.
+        $probe = new Group($group->tenantId(), $name, $description, GroupSource::Local, $this->clock->now());
+        if ($probe->name() === $before && $probe->description() === $beforeDescription) {
+            return false;
+        }
+        $group->rename($name);
+        $group->describe($description);
+        try {
+            $this->entityManager->wrapInTransaction(function () use ($group, $before, $beforeDescription): void {
+                $this->entityManager->flush();
+                if ($group->name() !== $before) {
+                    $this->trail->recordTenantEvent('group.renamed', $this->actors->current(), ['name' => $group->name(), 'previous_name' => $before], 'group', $group->id());
+                }
+                if ($group->description() !== $beforeDescription) {
+                    $this->trail->recordTenantEvent('group.described', $this->actors->current(), ['name' => $group->name()], 'group', $group->id());
+                }
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            throw new GroupExists($e);
+        }
+
+        return true;
+    }
+
+    /**
      * Renames a group that mirrors a directory group after the directory
      * renamed it.
      *

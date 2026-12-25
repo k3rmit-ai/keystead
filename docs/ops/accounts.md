@@ -129,7 +129,15 @@ sessions at their next request.
 ## Groups
 
 Rights on folders and items (milestone 0.3) can be granted to groups.
-Local groups are managed on the command line for now:
+Tenant administrators manage local groups under **Settings → Groups**
+(`/settings/groups`): create, rename, describe and delete groups, add and
+remove members. Every change needs a recent second-factor confirmation;
+deleting needs a fresh code and the group name typed again, and is refused
+when items or shared top-level folders would be left without a reader or
+manager. Groups mirrored from the directory and the administrator group are
+shown there read-only.
+
+The same is possible on the command line:
 
 ```sh
 bin/console keystead:group create ACME "IT Operations" --description="Servers and network"

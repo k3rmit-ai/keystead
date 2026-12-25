@@ -746,6 +746,51 @@ settings:
     'off': 'Aus'
     error:
       days: Wählen Sie 1 bis 7 Tage.
+  groups:
+    title: Gruppen
+    intro: Rechte an Ordnern und Einträgen können Sie statt einzelnen Benutzern auch Gruppen geben. Hier verwalten Sie die lokalen Gruppen Ihrer Organisation; Gruppen aus dem Verzeichnis und die Administratorengruppe werden angezeigt, aber an anderer Stelle geändert.
+    none: Es gibt noch keine Gruppen.
+    name: Name
+    source: Herkunft
+    sources:
+      local: Lokal
+      directory: Verzeichnis
+      system: Keystead
+    members: Mitglieder
+    description: Beschreibung
+    description_hint: Optional, höchstens 500 Zeichen.
+    created: Angelegt
+    new: Neue Gruppe
+    create: Gruppe anlegen
+    no_members: Die Gruppe hat keine Mitglieder.
+    add: Mitglied hinzufügen
+    add_button: Hinzufügen
+    username_hint: "Der Benutzername, mit oder ohne {prefix}\\."
+    remove: Entfernen
+    remove_label: "{name} aus der Gruppe entfernen"
+    edit: Name und Beschreibung
+    delete: Gruppe löschen
+    delete_hint: Die Mitglieder verlieren die Rechte, die sie über die Gruppe hatten. Das Löschen wird abgelehnt, wenn Einträge oder gemeinsame Ordner der obersten Ebene ohne Leser oder Verwalter blieben.
+    delete_confirm: "Geben Sie zur Bestätigung den Gruppennamen {name} ein"
+    back: Zurück zu den Gruppen
+    read_only_directory: Diese Gruppe spiegelt eine Verzeichnisgruppe. Name und Mitglieder folgen dem Verzeichnis; ändern Sie sie dort.
+    read_only_system: Diese Gruppe pflegt Keystead selbst; Mitglieder sind die aktiven Mandantenadministratoren.
+    done:
+      create: Die Gruppe wurde angelegt.
+      update: Die Gruppe wurde gespeichert.
+      add: Der Benutzer wurde hinzugefügt.
+      already_member: Der Benutzer ist bereits Mitglied.
+      remove: Der Benutzer wurde aus der Gruppe entfernt.
+      not_member: Der Benutzer war kein Mitglied.
+      delete: Die Gruppe wurde gelöscht.
+    error:
+      exists: Es gibt bereits eine Gruppe mit diesem Namen.
+      values: "Prüfen Sie die Angaben: ein Name mit 1 bis 190 Zeichen, eine Beschreibung mit höchstens 500, keine Steuerzeichen."
+      no_user: Es gibt keinen Benutzer mit diesem Namen.
+      action: Hier lassen sich nur lokale Gruppen ändern.
+      confirm_name: Der eingegebene Gruppenname stimmt nicht überein.
+      in_use_orphan: Die Gruppe kann nicht gelöscht werden. Es blieben Einträge, die niemand lesen kann; geben Sie ihnen zuerst andere Leser.
+      in_use_last_manager: Die Gruppe kann nicht gelöscht werden. Sie ist der einzige Verwalter eines gemeinsamen Ordners der obersten Ebene; geben Sie dem Ordner zuerst einen anderen Verwalter.
   home:
     nav: Übersicht
     title: Verwaltung
@@ -754,6 +799,7 @@ settings:
     pending: "{count, plural, one {# Aktivierung ausstehend} other {# Aktivierungen ausstehend}}"
     locked: "{count, plural, one {# Konto nach Fehlversuchen gesperrt} other {# Konten nach Fehlversuchen gesperrt}}"
     disabled: "{count, plural, one {# Konto deaktiviert} other {# Konten deaktiviert}}"
+    groups: "{count, plural, one {# Gruppe} other {# Gruppen}}"
     beta: Die Anmeldung über Active Directory oder Microsoft Entra ID ist Beta, bis sie gegen echte Installationen getestet ist; halten Sie einen Notfall-Administrator bereit.
     no_directory: Keine Verzeichnisanbindung.
     last_sync: "Letzte Synchronisation {at} UTC: {status}"

@@ -19,6 +19,7 @@
     {% set actions = actions|merge([
         {label: 'nav.settings'|trans, url: path('settings')},
         {label: 'settings.users.title'|trans, url: path('settings_users')},
+        {label: 'settings.groups.title'|trans, url: path('settings_groups')},
         {label: 'settings.sign_in.title'|trans, url: path('settings_sign_in')},
         {label: 'settings.password_policies.title'|trans, url: path('settings_password_policies')},
         {label: 'palette.health_admin'|trans, url: path('settings_health')},

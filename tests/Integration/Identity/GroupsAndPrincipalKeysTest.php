@@ -88,6 +88,48 @@ final class GroupsAndPrincipalKeysTest extends KernelTestCase
         self::assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM group_members WHERE tenant_id = ?', [$tenant->id()->value]));
     }
 
+    public function testLocalGroupsAreRenamedAndDescribed(): void
+    {
+        $tenant = $this->fixtures->tenant();
+        $this->in($tenant, function (): void {
+            $groups = $this->groupService();
+            $group = $groups->create('Finance', 'Money');
+            $groups->create('Legal');
+
+            self::assertFalse($groups->update($group, ' Finance ', 'Money'), 'unchanged');
+            self::assertTrue($groups->update($group, 'Accounting', 'Money'));
+            self::assertTrue($groups->update($group, 'Accounting', 'Books and money'));
+            self::assertSame('Books and money', $group->description());
+            self::assertSame($group->id(), $groups->find('accounting')?->id());
+
+            foreach (['LEGAL', 'Keystead administrators'] as $taken) {
+                try {
+                    $groups->update($group, $taken, '');
+                    self::fail('A taken name was accepted.');
+                } catch (GroupExists) {
+                }
+            }
+            try {
+                $groups->update($group, 'Valid', str_repeat('x', Group::MAX_DESCRIPTION_LENGTH + 1));
+                self::fail('A long description was accepted.');
+            } catch (\InvalidArgumentException) {
+            }
+            self::assertSame('Accounting', $group->name(), 'a refused update changes nothing');
+
+            $mirrored = $groups->create('Domain Users', '', \Keystead\Identity\Group\GroupSource::Directory);
+            try {
+                $groups->update($mirrored, 'Renamed', '');
+                self::fail('A directory group was changed.');
+            } catch (\LogicException) {
+            }
+        });
+
+        self::assertSame(['group.renamed', 'group.described'], array_values(array_filter(
+            $this->connection->fetchFirstColumn("SELECT action FROM audit_events WHERE tenant_id = ? AND action IN ('group.renamed', 'group.described') ORDER BY sequence", [$tenant->id()->value]),
+            \is_string(...),
+        )));
+    }
+
     public function testGroupNamesAreUniquePerTenantOnly(): void
     {
         [$a, $b] = [$this->fixtures->tenant(), $this->fixtures->tenant()];

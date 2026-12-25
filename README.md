@@ -188,8 +188,8 @@ the database cannot be decrypted, not even from a backup ([keys](docs/ops/keys.m
 
 VM installations update with `keystead:update` or from the platform
 administration page. Docker installations change the image tag. Releases
-with extra steps have an upgrade note; for 1.0 see
-[upgrading from 0.9 to 1.0](docs/ops/upgrade-1.0.md).
+with extra steps have an upgrade note; for 1.1 see
+[upgrading from 1.0 to 1.1](docs/ops/upgrade-1.1.md).
 
 ## Documentation
 
@@ -200,7 +200,7 @@ with extra steps have an upgrade note; for 1.0 see
 - Directories: [Active Directory and LDAP](docs/ops/directory.md), [Microsoft Entra ID](docs/ops/entra.md)
 - [Importing from KeePass and Bitwarden](docs/ops/import.md)
 - Releases: [signing](docs/ops/signing.md), [release keys](docs/security/release-keys.md), [release manifest](docs/ops/release-manifest.md), [stability and versioning](docs/stability.md)
-- Upgrade notes: [0.1 → 0.2](docs/ops/upgrade-0.2.md), [0.4 → 0.5](docs/ops/upgrade-0.5.md), [0.5 → 0.6](docs/ops/upgrade-0.6.md), [0.6 → 0.7](docs/ops/upgrade-0.7.md), [0.7 → 0.8](docs/ops/upgrade-0.8.md), [0.8 → 0.9](docs/ops/upgrade-0.9.md), [0.9 → 1.0](docs/ops/upgrade-1.0.md)
+- Upgrade notes: [0.1 → 0.2](docs/ops/upgrade-0.2.md), [0.4 → 0.5](docs/ops/upgrade-0.5.md), [0.5 → 0.6](docs/ops/upgrade-0.6.md), [0.6 → 0.7](docs/ops/upgrade-0.7.md), [0.7 → 0.8](docs/ops/upgrade-0.8.md), [0.8 → 0.9](docs/ops/upgrade-0.9.md), [0.9 → 1.0](docs/ops/upgrade-1.0.md), [1.0 → 1.1](docs/ops/upgrade-1.1.md)
 
 **Security**
 

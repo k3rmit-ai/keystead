@@ -48,6 +48,8 @@ English and German.
   deny entries.
 - **"Who has access"** view on every item, showing the effective permission
   of each person and where it comes from.
+- **Local groups** that tenant administrators create and fill in the web
+  administration.
 - **Groups from the directory**: map AD, LDAP or Entra ID groups to Keystead
   groups and roles; membership is synchronised every 15 minutes.
 - **Secure Send**: share a text once with someone outside Keystead through a

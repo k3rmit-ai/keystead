@@ -746,6 +746,51 @@ settings:
     'off': 'Off'
     error:
       days: Choose between 1 and 7 days.
+  groups:
+    title: Groups
+    intro: Rights on folders and items can be given to groups instead of single users. Here you manage the local groups of your organisation; groups from the directory and the administrator group are shown but changed elsewhere.
+    none: There are no groups yet.
+    name: Name
+    source: Source
+    sources:
+      local: Local
+      directory: Directory
+      system: Keystead
+    members: Members
+    description: Description
+    description_hint: Optional, at most 500 characters.
+    created: Created
+    new: New group
+    create: Create group
+    no_members: The group has no members.
+    add: Add a member
+    add_button: Add
+    username_hint: "The user name, with or without {prefix}\\."
+    remove: Remove
+    remove_label: "Remove {name} from the group"
+    edit: Name and description
+    delete: Delete group
+    delete_hint: Members lose the rights they had through the group. Deleting is refused when items or shared top-level folders would be left without a reader or manager.
+    delete_confirm: "Type the group name {name} to confirm"
+    back: Back to the groups
+    read_only_directory: This group mirrors a directory group. Its name and members follow the directory; change them there.
+    read_only_system: Keystead maintains this group itself; its members are the active tenant administrators.
+    done:
+      create: The group was created.
+      update: The group was saved.
+      add: The user was added.
+      already_member: The user already is a member.
+      remove: The user was removed from the group.
+      not_member: The user was not a member.
+      delete: The group was deleted.
+    error:
+      exists: A group with this name already exists.
+      values: "Check the values: a name of 1 to 190 characters, a description of at most 500, no control characters."
+      no_user: There is no user with that name.
+      action: Only local groups can be changed here.
+      confirm_name: The group name you typed does not match.
+      in_use_orphan: The group cannot be deleted. Items would be left that nobody can read; give them other readers first.
+      in_use_last_manager: The group cannot be deleted. It is the only manager of a shared top-level folder; give the folder another manager first.
   home:
     nav: Overview
     title: Administration
@@ -754,6 +799,7 @@ settings:
     pending: "{count, plural, one {# activation pending} other {# activations pending}}"
     locked: "{count, plural, one {# account locked after failed sign-ins} other {# accounts locked after failed sign-ins}}"
     disabled: "{count, plural, one {# account disabled} other {# accounts disabled}}"
+    groups: "{count, plural, one {# group} other {# groups}}"
     beta: Signing in through Active Directory or Microsoft Entra ID is beta until tested against real installations; keep an emergency administrator.
     no_directory: No directory connection.
     last_sync: "Last synchronisation {at} UTC: {status}"

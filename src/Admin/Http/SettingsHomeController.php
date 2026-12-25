@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Start page of the tenant administration: what needs attention at a
- * glance (accounts, sign-in, directory, audit log).
+ * glance (accounts, groups, sign-in, directory, audit log).
  */
 #[IsGranted('ROLE_TENANT_ADMIN')]
 final class SettingsHomeController extends TenantAdminHttp
@@ -50,10 +50,12 @@ final class SettingsHomeController extends TenantAdminHttp
         );
         $number = static fn (string $key): int => \is_array($counts) && is_numeric($counts[$key] ?? null) ? (int) $counts[$key] : 0;
         $directory = $this->entra->current() ?? $this->directories->current();
+        $groups = $this->connection->fetchOne('SELECT COUNT(*) FROM user_groups WHERE tenant_id = ?', [$tenant->id()->value]);
 
         return $this->page('settings/home.html.twig', [
             'tenant' => $tenant,
             'users' => ['total' => $number('total'), 'disabled' => $number('disabled'), 'pending' => $number('pending'), 'locked' => $number('locked')],
+            'groups' => is_numeric($groups) ? (int) $groups : 0,
             'directory' => null === $directory ? null : [
                 'last_sync_at' => $directory->lastSyncAt(),
                 'last_sync_status' => $directory->lastSyncStatus(),

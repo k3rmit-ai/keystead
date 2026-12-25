@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.groups.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    <h1>{{ 'settings.groups.title'|trans }}</h1>
+    <p class="hint">{{ 'settings.groups.intro'|trans }}</p>
+    {% if groups is empty %}
+        <p>{{ 'settings.groups.none'|trans }}</p>
+    {% else %}
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">
+            <table class="groups">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'settings.groups.name'|trans }}</th>
+                        <th scope="col">{{ 'settings.groups.source'|trans }}</th>
+                        <th scope="col">{{ 'settings.groups.members'|trans }}</th>
+                        <th scope="col">{{ 'settings.groups.description'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in groups %}
+                        <tr>
+                            <td><a href="{{ path('settings_group', {id: group.id}) }}">{{ group.name }}</a></td>
+                            <td>{{ ('settings.groups.sources.' ~ group.source.value)|trans }}</td>
+                            <td>{{ counts[group.id] ?? 0 }}</td>
+                            <td>{{ group.description }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2 id="new-group">{{ 'settings.groups.new'|trans }}</h2>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    <form method="post" class="item-form" aria-labelledby="new-group">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_new') }}">
+        <p>
+            <label for="group-name">{{ 'settings.groups.name'|trans }}</label>
+            <input id="group-name" name="name" required maxlength="190" value="{{ form.name }}" autocomplete="off" spellcheck="false">
+        </p>
+        <p>
+            <label for="group-description">{{ 'settings.groups.description'|trans }}</label>
+            <textarea id="group-description" name="description" maxlength="500" rows="2" aria-describedby="group-description-hint">{{ form.description }}</textarea>
+            <span class="hint" id="group-description-hint">{{ 'settings.groups.description_hint'|trans }}</span>
+        </p>
+        {% include 'settings/_step_up.html.twig' %}
+        <p><button type="submit">{{ 'settings.groups.create'|trans }}</button></p>
+    </form>
+{% endblock %}

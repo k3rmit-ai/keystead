@@ -8,7 +8,7 @@ import { checkAccessibility, keepSession, statePath } from './support';
 const PAGES = {
   public: ['/', '/login', '/platform/login', '/activate'],
   user: ['/vault', '/vault/generator', '/vault/health', '/vault/shared', '/vault/search?q=mail', '/account/password', '/account/second-factor', '/account/passkeys', '/account/sessions', '/account/export'],
-  admin: ['/settings', '/settings/users', '/settings/users/new', '/settings/sign-in', '/settings/data', '/settings/password-policies', '/settings/secure-send', '/settings/directory', '/settings/health', '/settings/audit'],
+  admin: ['/settings', '/settings/users', '/settings/users/new', '/settings/groups', '/settings/sign-in', '/settings/data', '/settings/password-policies', '/settings/secure-send', '/settings/directory', '/settings/health', '/settings/audit'],
   platform: ['/platform/tenants', '/platform/tenants/new', '/platform/audit', '/platform/updates', '/platform/account/password'],
 } as const;
 
@@ -112,6 +112,18 @@ for (const role of ['user', 'admin', 'platform'] as const) {
     }
   });
 }
+
+// A group's page has an id in its path; reach it from the list.
+test.describe('admin group page', () => {
+  test.use({ storageState: statePath('admin') });
+  keepSession('admin');
+  test('WCAG checks /settings/groups/{id}', async ({ page }, testInfo) => {
+    await page.goto('/settings/groups');
+    const href = await page.locator('table.groups tbody a').first().getAttribute('href');
+    expect(href, 'a group is listed').toMatch(/^\/settings\/groups\/[0-9a-f-]{36}$/);
+    await audit(page, testInfo, href ?? '');
+  });
+});
 
 // Left sidebar layout: skip link (2.4.1) and the menu button that collapses
 // the sidebar on narrow screens (2.1.1, 2.4.3, 4.1.2).

@@ -1,0 +1,97 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ group.name }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}settings{% endblock %}
+
+{% block body %}
+    <h1>{{ group.name }}</h1>
+    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    <dl class="details">
+        <dt>{{ 'settings.groups.source'|trans }}</dt><dd>{{ ('settings.groups.sources.' ~ group.source.value)|trans }}</dd>
+        <dt>{{ 'settings.groups.description'|trans }}</dt><dd>{{ group.description ?: '–' }}</dd>
+        <dt>{{ 'settings.groups.created'|trans }}</dt><dd>{{ group.createdAt|date('Y-m-d H:i', 'UTC') }}</dd>
+    </dl>
+    {% if not local %}<p class="hint">{{ ('settings.groups.read_only_' ~ group.source.value)|trans }}</p>{% endif %}
+
+    <h2 id="members-heading">{{ 'settings.groups.members'|trans }}</h2>
+    {% if members is empty %}
+        <p>{{ 'settings.groups.no_members'|trans }}</p>
+    {% else %}
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="members-heading">
+            <table class="group-members">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'settings.users.username'|trans }}</th>
+                        <th scope="col">{{ 'settings.users.display_name'|trans }}</th>
+                        {% if local %}<th scope="col"><span class="visually-hidden">{{ 'settings.users.actions'|trans }}</span></th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in members %}
+                        <tr>
+                            <td><a href="{{ path('settings_user', {id: user.id}) }}">{{ prefix }}\{{ user.username }}</a></td>
+                            <td>{{ user.displayName }}</td>
+                            {% if local %}
+                                <td>
+                                    <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="inline-form">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
+                                        <input type="hidden" name="action" value="remove">
+                                        <input type="hidden" name="user_id" value="{{ user.id }}">
+                                        {% include 'settings/_step_up.html.twig' with {id: 'code-remove-' ~ loop.index} %}
+                                        <button type="submit" class="secondary" aria-label="{{ 'settings.groups.remove_label'|trans({name: prefix ~ '\\' ~ user.username}) }}">{{ 'settings.groups.remove'|trans }}</button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if local %}
+        <h2 id="add-heading">{{ 'settings.groups.add'|trans }}</h2>
+        <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="item-form" aria-labelledby="add-heading">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
+            <input type="hidden" name="action" value="add">
+            <p>
+                <label for="add-username">{{ 'settings.users.username'|trans }}</label>
+                <input id="add-username" name="username" required maxlength="256" autocomplete="off" spellcheck="false" aria-describedby="add-username-hint">
+                <span class="hint" id="add-username-hint">{{ 'settings.groups.username_hint'|trans({prefix: prefix}) }}</span>
+            </p>
+            {% include 'settings/_step_up.html.twig' with {id: 'code-add'} %}
+            <p><button type="submit">{{ 'settings.groups.add_button'|trans }}</button></p>
+        </form>
+
+        <h2 id="edit-heading">{{ 'settings.groups.edit'|trans }}</h2>
+        <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="item-form" aria-labelledby="edit-heading">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
+            <input type="hidden" name="action" value="update">
+            <p>
+                <label for="edit-name">{{ 'settings.groups.name'|trans }}</label>
+                <input id="edit-name" name="name" required maxlength="190" value="{{ group.name }}" autocomplete="off" spellcheck="false">
+            </p>
+            <p>
+                <label for="edit-description">{{ 'settings.groups.description'|trans }}</label>
+                <textarea id="edit-description" name="description" maxlength="500" rows="2" aria-describedby="edit-description-hint">{{ group.description }}</textarea>
+                <span class="hint" id="edit-description-hint">{{ 'settings.groups.description_hint'|trans }}</span>
+            </p>
+            {% include 'settings/_step_up.html.twig' with {id: 'code-update'} %}
+            <p><button type="submit" class="secondary">{{ 'settings.sign_in.save'|trans }}</button></p>
+        </form>
+
+        <h2 id="delete-heading">{{ 'settings.groups.delete'|trans }}</h2>
+        <form method="post" action="{{ path('settings_group_action', {id: group.id}) }}" class="item-form" aria-labelledby="delete-heading">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('group_' ~ group.id) }}">
+            <input type="hidden" name="action" value="delete">
+            <p class="hint">{{ 'settings.groups.delete_hint'|trans }}</p>
+            <p>
+                <label for="confirm-name">{{ 'settings.groups.delete_confirm'|trans({name: group.name}) }}</label>
+                <input id="confirm-name" name="confirm_name" required maxlength="190" autocomplete="off" spellcheck="false">
+            </p>
+            {% include 'settings/_step_up.html.twig' with {step_up_needed: true, id: 'code-delete'} %}
+            <p><button type="submit" class="danger">{{ 'settings.groups.delete'|trans }}</button></p>
+        </form>
+    {% endif %}
+    <p><a href="{{ path('settings_groups') }}">{{ 'settings.groups.back'|trans }}</a></p>
+{% endblock %}

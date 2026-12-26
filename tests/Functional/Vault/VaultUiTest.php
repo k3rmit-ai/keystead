@@ -203,8 +203,8 @@ final class VaultUiTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSame('true', $crawler->selectButton('Remove from favourites')->attr('aria-pressed'));
         $crawler = $this->client->request('GET', $this->personalFolderUrl());
-        self::assertSame(['Router'], $crawler->filter('.vault-nav .item-list')->first()->filter('a')->each(static fn (Crawler $a): string => $a->text()));
-        self::assertSelectorTextContains('.vault-nav', 'Recently used');
+        self::assertSame(['Router'], $crawler->filter('.vault-sidebar .item-list')->first()->filter('a')->each(static fn (Crawler $a): string => $a->text()));
+        self::assertSelectorTextContains('.vault-sidebar', 'Recently used');
         self::assertContains('item.version_restored', $this->auditActions());
     }
 
@@ -404,7 +404,7 @@ final class VaultUiTest extends WebTestCase
 
         $this->signIn($bob);
         $crawler = $this->client->request('GET', $this->personalFolderUrl());
-        $crawler = $this->client->click($crawler->filter('.vault-nav')->selectLink('Team')->link());
+        $crawler = $this->client->click($crawler->filter('.vault-sidebar')->selectLink('Team')->link());
         $crawler = $this->client->click($crawler->selectLink('Firewall')->link());
         self::assertCount(1, $crawler->selectLink('Edit'));
         self::assertCount(0, $crawler->selectLink('Access'), 'write does not manage');
@@ -445,6 +445,78 @@ final class VaultUiTest extends WebTestCase
         self::assertStringContainsString('Visible in Servers', $crawler->text());
     }
 
+    public function testTheSidebarShowsTheFolderTreesAlsoOnItemPages(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $this->signIn($alice);
+        $personalUrl = $this->personalFolderUrl();
+        $crawler = $this->client->request('GET', $personalUrl);
+        $this->client->submit($this->formOf($crawler, '#new-folder', ['name' => 'Private']));
+        $teamUrl = $this->createSharedFolder('Team');
+        $crawler = $this->client->request('GET', $teamUrl);
+        $this->client->submit($this->formOf($crawler, '#new-folder', ['name' => 'Servers']));
+        $this->client->followRedirect();
+        $serversUrl = $this->client->getRequest()->getPathInfo();
+        $itemUrl = $this->createLogin('Firewall', $serversUrl);
+
+        foreach ([$itemUrl, $itemUrl.'/history', $itemUrl.'/access', $serversUrl.'/items/new/note'] as $url) {
+            $crawler = $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $boxes = $crawler->filter('.vault-sidebar .vault-box h2')->each(static fn (Crawler $h): string => $h->text());
+            self::assertSame(['Recently used', 'My folders', 'Shared folders'], $boxes, $url);
+            $current = $crawler->filter('#sidebar-shared')->closest('section')?->filter('a[aria-current]');
+            self::assertNotNull($current);
+            self::assertSame(['Servers'], $current->each(static fn (Crawler $a): string => $a->text()), $url);
+            self::assertSame('location', $current->attr('aria-current'));
+            // The path to the item's folder is open; the personal tree is closed.
+            $team = $crawler->filter('.vault-sidebar button[aria-controls="tree-'.basename($teamUrl).'"]');
+            self::assertSame('true', $team->attr('aria-expanded'), $url);
+            self::assertNull($crawler->filter('#tree-'.basename($teamUrl))->attr('hidden'));
+            self::assertNotNull($crawler->filter('#tree-'.basename($personalUrl))->attr('hidden'));
+            self::assertStringContainsString('Private', $crawler->filter('#tree-'.basename($personalUrl))->text());
+        }
+
+        // Switch folders straight from the item page.
+        $crawler = $this->client->request('GET', $itemUrl);
+        $crawler = $this->client->click($crawler->filter('.vault-sidebar')->selectLink('Private')->link());
+        self::assertSelectorTextContains('h1', 'Private');
+        self::assertSame('page', $crawler->filter('.vault-sidebar a[aria-current]')->attr('aria-current'));
+
+        // German labels.
+        $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'de');
+        $crawler = $this->client->request('GET', $itemUrl);
+        self::assertSame(['Zuletzt verwendet', 'Meine Ordner', 'Geteilte Ordner'], $crawler->filter('.vault-sidebar .vault-box h2')->each(static fn (Crawler $h): string => $h->text()));
+        self::assertSelectorExists('.vault-sidebar button[aria-controls] .visually-hidden:contains("Unterordner von Team")');
+    }
+
+    public function testTheSidebarNamesOnlyFoldersTheUserMaySee(): void
+    {
+        $alice = $this->fixtures->user($this->tenant, 'alice', TenantRole::Manager);
+        $bob = $this->fixtures->user($this->tenant, 'bob');
+        $this->signIn($alice);
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        $this->client->submit($this->formOf($crawler, '#new-folder', ['name' => 'Alice private']));
+        $teamUrl = $this->createSharedFolder('Team');
+        $crawler = $this->client->request('GET', $teamUrl);
+        $this->client->submit($this->formOf($crawler, '#new-folder', ['name' => 'Servers']));
+        $this->client->followRedirect();
+        $serversUrl = $this->client->getRequest()->getPathInfo();
+        $crawler = $this->client->request('GET', $teamUrl);
+        $this->client->submit($this->formOf($crawler, '#new-folder', ['name' => 'Payroll']));
+        $this->createSharedFolder('Board');
+        $this->setRule($teamUrl.'/access', 'bob', 'deny');
+        $this->setRule($serversUrl.'/access', 'bob', 'read');
+
+        $this->signIn($bob);
+        $crawler = $this->client->request('GET', $this->personalFolderUrl());
+        $sidebar = $crawler->filter('.vault-sidebar')->text();
+        self::assertStringContainsString('Team', $sidebar, 'leads to Servers');
+        self::assertStringContainsString('Servers', $sidebar);
+        self::assertStringNotContainsString('Payroll', $sidebar);
+        self::assertStringNotContainsString('Board', $sidebar);
+        self::assertStringNotContainsString('Alice private', $sidebar);
+    }
+
     public function testAdministratorVisibilityShowsPersonalFoldersOfUsers(): void
     {
         $root = $this->fixtures->user($this->tenant, 'root', TenantRole::TenantAdmin);
@@ -459,7 +531,7 @@ final class VaultUiTest extends WebTestCase
 
         $this->changeAdminVisibility(AdminVisibility::Allow);
         $crawler = $this->client->request('GET', $this->personalFolderUrl());
-        self::assertSelectorTextContains('.vault-nav', 'Personal items of alice');
+        self::assertSelectorTextContains('.vault-sidebar', 'Personal items of alice');
         $crawler = $this->client->click($crawler->selectLink('Personal items of alice')->link());
         $crawler = $this->client->click($crawler->selectLink('Alice private')->link());
         self::assertCount(0, $crawler->selectLink('Edit'), 'administrators only read');

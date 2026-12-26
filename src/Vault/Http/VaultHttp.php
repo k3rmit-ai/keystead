@@ -7,6 +7,8 @@ namespace Keystead\Vault\Http;
 use Doctrine\ORM\EntityManagerInterface;
 use Keystead\Identity\Account\TenantUser;
 use Keystead\Identity\Security\AuthenticatedAccount;
+use Keystead\Vault\Acl\PermissionMap;
+use Keystead\Vault\Browse\Sidebar;
 use Keystead\Vault\Browse\VaultBrowser;
 use Keystead\Vault\Domain\Folder;
 use Keystead\Vault\Domain\Item;
@@ -46,6 +48,15 @@ abstract class VaultHttp extends AbstractController
         }
 
         return $user;
+    }
+
+    /**
+     * The vault sidebar for a page about $current (a folder, or the folder
+     * of the item shown).
+     */
+    protected function sidebar(TenantUser $user, ?Folder $current, ?PermissionMap $map = null): Sidebar
+    {
+        return $this->browser->sidebar($user, $map ?? $this->browser->permissionsFor($user), $current);
     }
 
     protected function folderOr404(string $id): Folder

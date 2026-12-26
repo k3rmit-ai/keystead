@@ -31,6 +31,9 @@ use Keystead\Vault\Vault;
  */
 final readonly class VaultBrowser
 {
+    /** At most this many folders in the sidebar trees together; deeper ones stay reachable through their parents. */
+    public const int TREE_LIMIT = 2000;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private Vault $vault,
@@ -76,6 +79,62 @@ final readonly class VaultBrowser
         }
 
         return new Roots($personal, $shared, $others);
+    }
+
+    /**
+     * The vault sidebar: recently used items and the folder trees, loaded
+     * with one folder query and filtered through the same snapshot as the
+     * page, so it never names a folder the user may not see.
+     */
+    public function sidebar(TenantUser $user, PermissionMap $map, ?Folder $current = null): Sidebar
+    {
+        $roots = $this->roots($user, $map);
+        $marked = $this->marked($user, $map);
+
+        /** @var array<string, list<array{id: string, name: string}>> $children */
+        $children = [];
+        $rows = $this->entityManager->createQuery(\sprintf('SELECT f.id, f.parentId, f.name FROM %s f ORDER BY f.name ASC, f.id ASC', Folder::class))->getArrayResult();
+        foreach ($rows as $row) {
+            if (!\is_array($row) || !\is_string($row['id'] ?? null) || !\is_string($row['name'] ?? null) || !\is_string($row['parentId'] ?? null)) {
+                continue;
+            }
+            if ($map->isVisible($row['id'])) {
+                $children[$row['parentId']][] = ['id' => $row['id'], 'name' => $row['name']];
+            }
+        }
+
+        $budget = self::TREE_LIMIT;
+        $personal = $this->node($roots->personal->id(), $roots->personal->name(), true, $children, $budget, 0);
+        $shared = [];
+        foreach ($roots->shared as $root) {
+            $shared[] = $this->node($root->id(), $root->name(), false, $children, $budget, 0);
+        }
+
+        $open = [];
+        for ($id = $current?->id(), $depth = 0; null !== $id && $depth <= Vault::MAX_DEPTH; $id = $map->parentOf($id), ++$depth) {
+            $open[$id] = true;
+        }
+
+        return new Sidebar($marked['favorites'], $marked['recent'], $personal, $shared, $roots->others, $open, $current?->id(), $this->access->mayCreateTopLevelFolder($user));
+    }
+
+    /**
+     * @param array<string, list<array{id: string, name: string}>> $children
+     */
+    private function node(string $id, string $name, bool $personalRoot, array $children, int &$budget, int $depth): FolderNode
+    {
+        --$budget;
+        $nodes = [];
+        $truncated = false;
+        foreach ($children[$id] ?? [] as $child) {
+            if ($budget <= 0 || $depth >= Vault::MAX_DEPTH) {
+                $truncated = true;
+                break;
+            }
+            $nodes[] = $this->node($child['id'], $child['name'], false, $children, $budget, $depth + 1);
+        }
+
+        return new FolderNode($id, $name, $personalRoot, $nodes, $truncated);
     }
 
     /**

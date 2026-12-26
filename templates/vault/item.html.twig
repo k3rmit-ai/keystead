@@ -3,7 +3,7 @@
 
 {% block title %}{{ item.metadata.title }} – {{ 'app.name'|trans }}{% endblock %}
 
-{% block body %}
+{% block content %}
     {{ ui.breadcrumbs(ancestors, item.metadata.title) }}
     <div class="page-head">
         <h1>{{ item.metadata.title }} <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span></h1>

@@ -7,9 +7,9 @@ import { checkAccessibility, keepSession, statePath } from './support';
 
 const PAGES = {
   public: ['/', '/login', '/platform/login', '/activate'],
-  user: ['/vault', '/vault/generator', '/vault/health', '/vault/shared', '/vault/search?q=mail', '/account/password', '/account/second-factor', '/account/passkeys', '/account/sessions', '/account/export', '/help', '/help/vault', '/help/sharing', '/help/account'],
+  user: ['/vault', '/vault/generator', '/vault/health', '/vault/shared', '/vault/search?q=mail', '/account/password', '/account/second-factor', '/account/passkeys', '/account/sessions', '/account/export', '/account/language', '/help', '/help/vault', '/help/sharing', '/help/account'],
   admin: ['/settings', '/settings/users', '/settings/users/new', '/settings/groups', '/settings/sign-in', '/settings/data', '/settings/password-policies', '/settings/secure-send', '/settings/directory', '/settings/health', '/settings/audit', '/help/admin'],
-  platform: ['/platform/tenants', '/platform/tenants/new', '/platform/audit', '/platform/updates', '/platform/account/password', '/platform/help'],
+  platform: ['/platform/tenants', '/platform/tenants/new', '/platform/audit', '/platform/updates', '/platform/account/password', '/platform/account/language', '/platform/help'],
 } as const;
 
 // The text-spacing check injects a style sheet, which Keystead's CSP forbids.

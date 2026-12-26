@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'language.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'language.title'|trans }}</h1>
+    {% if error %}<p role="alert" class="flash flash-error">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
+    <p class="hint">{{ 'language.intro'|trans }}</p>
+    <section class="panel">
+        <form method="post" class="item-form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_language') }}">
+            <fieldset>
+                <legend>{{ 'language.legend'|trans }}</legend>
+                <p><label><input type="radio" name="locale" value="auto"{% if current == 'auto' %} checked{% endif %}> {{ 'language.automatic'|trans }}</label></p>
+                {% for locale in locales %}
+                    <p><label lang="{{ locale }}"><input type="radio" name="locale" value="{{ locale }}"{% if current == locale %} checked{% endif %}> {{ ('language.name.' ~ locale)|trans({}, 'messages', locale) }}</label></p>
+                {% endfor %}
+            </fieldset>
+            <p><button type="submit">{{ 'language.submit'|trans }}</button></p>
+        </form>
+    </section>
+{% endblock %}

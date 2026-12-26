@@ -15,7 +15,7 @@
     </section>
 
     <section class="panel" aria-labelledby="sign-in-emergency">
-        <h2 id="sign-in-emergency">{{ 'settings.sign_in.emergency'|trans }}</h2>
+        <div class="heading-row"><h2 id="sign-in-emergency">{{ 'settings.sign_in.emergency'|trans }}</h2>{% include '_tip.html.twig' with {id: 'tip-emergency', text: 'help.tip.emergency'} %}</div>
         <p class="hint">{{ 'settings.sign_in.emergency_hint'|trans }}</p>
         {% if emergency_admins is empty %}
             <p>{{ 'settings.sign_in.emergency_none'|trans }}</p>
@@ -35,18 +35,18 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_sign_in') }}">
         <fieldset>
             <legend>{{ 'settings.sign_in.local_accounts'|trans }}</legend>
-            <label><input type="checkbox" name="extra_local_accounts" value="1"{% if policy.extraLocalAccounts %} checked{% endif %} aria-describedby="extra-hint"> {{ 'settings.sign_in.extra_local_accounts'|trans }}</label>
+            <label><input type="checkbox" name="extra_local_accounts" value="1"{% if policy.extraLocalAccounts %} checked{% endif %} aria-describedby="extra-hint"> {{ 'settings.sign_in.extra_local_accounts'|trans }}</label> {% include '_tip.html.twig' with {id: 'tip-extra-local', text: 'help.tip.extra_local'} %}
             <span class="hint" id="extra-hint">{{ (policy.source.value == 'local' ? 'settings.sign_in.extra_local_accounts_hint_local' : 'settings.sign_in.extra_local_accounts_hint')|trans }}</span>
         </fieldset>
         <fieldset>
             <legend>{{ 'settings.sign_in.security'|trans }}</legend>
-            <label><input type="checkbox" name="require_second_factor" value="1"{% if policy.requireSecondFactor %} checked{% endif %} aria-describedby="second-factor-hint"> {{ 'settings.sign_in.require_second_factor'|trans }}</label>
+            <label><input type="checkbox" name="require_second_factor" value="1"{% if policy.requireSecondFactor %} checked{% endif %} aria-describedby="second-factor-hint"> {{ 'settings.sign_in.require_second_factor'|trans }}</label> {% include '_tip.html.twig' with {id: 'tip-require-2fa', text: 'help.tip.require_second_factor'} %}
             <span class="hint" id="second-factor-hint">{{ 'settings.sign_in.require_second_factor_hint'|trans }}</span>
-            <label><input type="checkbox" name="passkey_sign_in" value="1"{% if policy.passkeySignIn %} checked{% endif %} aria-describedby="passkey-sign-in-hint"> {{ 'settings.sign_in.passkey_sign_in'|trans }}</label>
+            <label><input type="checkbox" name="passkey_sign_in" value="1"{% if policy.passkeySignIn %} checked{% endif %} aria-describedby="passkey-sign-in-hint"> {{ 'settings.sign_in.passkey_sign_in'|trans }}</label> {% include '_tip.html.twig' with {id: 'tip-passkey-sign-in', text: 'help.tip.passkey_sign_in'} %}
             <span class="hint" id="passkey-sign-in-hint">{{ 'settings.sign_in.passkey_sign_in_hint'|trans }}</span>
         </fieldset>
         <p>
-            <label for="min_password_length">{{ 'settings.sign_in.min_password_length'|trans }}</label>
+            <span class="label-row"><label for="min_password_length">{{ 'settings.sign_in.min_password_length'|trans }}</label>{% include '_tip.html.twig' with {id: 'tip-min-length', text: 'help.tip.min_password_length'} %}</span>
             <input id="min_password_length" name="min_password_length" type="number" min="12" max="128" required value="{{ policy.minPasswordLength }}" aria-describedby="length-hint">
             <span class="hint" id="length-hint">{{ 'settings.sign_in.min_password_length_hint'|trans }}</span>
         </p>

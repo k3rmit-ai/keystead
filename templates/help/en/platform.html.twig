@@ -1,0 +1,21 @@
+<p>The platform administration is for the operator of the Keystead installation. It manages tenants (organisations) and updates; it does not see into the tenants' vaults.</p>
+
+<h2 id="tenants">Tenants</h2>
+<ul>
+    <li><span class="ui">New tenant</span> creates an organisation with a prefix and a name. The prefix comes before every user name, for example <code>ACME\anna</code>.</li>
+    <li>Create a tenant's first administrator on its page. Keystead shows an activation code once. This works only while the tenant has no active administrator; afterwards the administrators manage their organisation themselves.</li>
+    <li>A disabled tenant can no longer sign in. Only a disabled tenant can be deleted, with the prefix typed again and a fresh code. Deleting is final.</li>
+    <li>The admin visibility (whether tenant administrators may read all items) is changed on the server only.</li>
+</ul>
+
+<h2 id="updates">Updates</h2>
+<ul>
+    <li>The page shows the installed version, the channel and whether a newer version is available.</li>
+    <li><span class="ui">Check the release</span> downloads the new version and checks its signature without installing anything.</li>
+    <li>Install now or in the maintenance window. Keystead backs up the database first, installs the new version and returns to the old one automatically if something fails.</li>
+    <li>Docker installations update with <code>docker compose pull</code> and <code>docker compose up -d</code>.</li>
+    <li>What to do before an update is in the upgrade note of the version.</li>
+</ul>
+
+<h2 id="audit">Audit log</h2>
+<p>The platform audit log records sign-ins of platform administrators, changes to tenants, updates and backups. <span class="ui">Check the chain</span> finds out whether entries were changed afterwards.</p>

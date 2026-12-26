@@ -1,0 +1,26 @@
+<p>Teams keep shared passwords in shared folders. Access rules on folders and items decide who may do what.</p>
+
+<h2 id="shared">Shared with me</h2>
+<p>The page <span class="ui">Shared with me</span> lists all shared folders and items you have access to, with your permission.</p>
+
+<h2 id="levels">Permissions</h2>
+<ul>
+    <li><strong>Read:</strong> see items and their secrets.</li>
+    <li><strong>Read and change:</strong> also edit and add items.</li>
+    <li><strong>Manage:</strong> also delete and decide who has access.</li>
+    <li><strong>Deny:</strong> no access at this point, even if a folder further up allows it.</li>
+</ul>
+<p>Accounts with the role <span class="ui">Read only</span> can at most read, whatever rule applies.</p>
+
+<h2 id="rules">Setting rules</h2>
+<ul>
+    <li>Whoever may manage a folder or item finds <span class="ui">Access</span> there. Rules apply to individual users or to groups.</li>
+    <li>A rule on a folder applies to everything in it, until a deeper folder or the item itself has a rule of its own.</li>
+    <li>For each user and group the closest rule counts. A rule for you personally beats group rules; a group block beats a group grant.</li>
+    <li>The table <span class="ui">Who has access and why</span> shows all rules from here to the top level and which of them applies.</li>
+    <li>A shared top-level folder always keeps at least one rule with <span class="ui">Manage</span>, and Keystead refuses changes after which nobody could read an item any more.</li>
+    <li>Personal folders and their items take no rules; to share something, put it in a shared folder.</li>
+</ul>
+
+<h2 id="removed">When someone loses access</h2>
+<p>When someone who could read a password loses access, Keystead marks the item with the badge <span class="ui">Change password</span>; in password health it appears under <span class="ui">Change recommended</span>. The person may still know the password; change it at the service.</p>

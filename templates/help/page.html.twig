@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ ('help.topics.' ~ topic)|trans }} – {{ 'help.title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+{% block body_class %}help{% endblock %}
+
+{% block body %}
+    <h1>{{ icon('book-open') }}{{ 'help.title'|trans }}: {{ ('help.topics.' ~ topic)|trans }}</h1>
+    <div class="help-layout">
+        <nav class="help-nav panel" aria-label="{{ 'help.nav'|trans }}">
+            <ul>
+                {% for entry in topics %}
+                    <li><a href="{{ path(route, {topic: entry}) }}"{% if entry == topic %} aria-current="page"{% endif %}>{{ ('help.topics.' ~ entry)|trans }}</a></li>
+                {% endfor %}
+            </ul>
+        </nav>
+        <article class="help-content panel">
+            {% include content %}
+        </article>
+    </div>
+{% endblock %}

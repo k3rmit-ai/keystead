@@ -88,7 +88,7 @@
         {% endset %}
 
         <section class="panel" aria-labelledby="access-effective">
-        <h2 id="access-effective">{{ 'vault.access.effective'|trans }}</h2>
+        <div class="heading-row"><h2 id="access-effective">{{ 'vault.access.effective'|trans }}</h2>{% include '_tip.html.twig' with {id: 'tip-access', text: 'help.tip.access'} %}</div>
         <p class="hint">{{ 'vault.access.effective_intro'|trans }}</p>
         {% if effective is empty and not admins_see_all %}
             <p class="muted">{{ 'vault.access.effective_none'|trans }}</p>

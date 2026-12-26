@@ -16,5 +16,8 @@
     {% elseif route starts with 'account' %}
         {% include 'account/_nav.html.twig' %}
     {% endif %}
+    <nav aria-label="{{ 'help.title'|trans }}" class="main-nav help-entry">
+    <a href="{{ path('help') }}"{% if route starts with 'help' %} aria-current="page"{% endif %}>{{ icon('circle-help') }}<span>{{ 'help.title'|trans }}</span></a>
+    </nav>
     {% include 'account/_logout.html.twig' %}
 </header>

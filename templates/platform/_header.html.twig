@@ -11,5 +11,8 @@
     {% if route starts with 'platform_account' %}
         {% include 'account/_platform_nav.html.twig' %}
     {% endif %}
+    <nav aria-label="{{ 'help.title'|trans }}" class="main-nav help-entry">
+    <a href="{{ path('platform_help') }}"{% if route starts with 'platform_help' %} aria-current="page"{% endif %}>{{ icon('circle-help') }}<span>{{ 'help.title'|trans }}</span></a>
+    </nav>
     {% include 'account/_logout.html.twig' %}
 </header>

@@ -11,6 +11,10 @@
     {label: 'password.title'|trans, url: path('account_password')},
     {label: 'passkeys.title'|trans, url: path('account_passkeys')},
     {label: 'sessions.title'|trans, url: path('account_sessions')},
+    {label: 'help.title'|trans ~ ': ' ~ 'help.topics.start'|trans, url: path('help', {topic: 'start'})},
+    {label: 'help.title'|trans ~ ': ' ~ 'help.topics.vault'|trans, url: path('help', {topic: 'vault'})},
+    {label: 'help.title'|trans ~ ': ' ~ 'help.topics.sharing'|trans, url: path('help', {topic: 'sharing'})},
+    {label: 'help.title'|trans ~ ': ' ~ 'help.topics.account'|trans, url: path('help', {topic: 'account'})},
 ] %}
 {% if secure_send_enabled() %}
     {% set actions = actions|merge([{label: 'send.title'|trans, url: path('send_index')}, {label: 'send.new'|trans, url: path('send_new')}]) %}

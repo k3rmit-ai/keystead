@@ -8,7 +8,7 @@
     <p class="hint">{{ 'settings.groups.intro'|trans }}</p>
     <div class="split">
     <section class="panel" aria-labelledby="list-heading">
-    <h2 id="list-heading">{{ 'settings.groups.list'|trans }}</h2>
+    <div class="heading-row"><h2 id="list-heading">{{ 'settings.groups.list'|trans }}</h2>{% include '_tip.html.twig' with {id: 'tip-group-source', text: 'help.tip.group_source'} %}</div>
     {% if groups is empty %}
         <p>{{ 'settings.groups.none'|trans }}</p>
     {% else %}

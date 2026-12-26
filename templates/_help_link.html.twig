@@ -1,0 +1,17 @@
+{# "Help for this page": the help topic and section that belong to the current page. #}
+{% set route = app.request.attributes.get('_route') ?? '' %}
+{% set pages = [
+    ['vault_generator', 'generator', ''], ['vault_health', 'health', ''], ['vault_shared', 'sharing', ''],
+    ['vault_access', 'sharing', 'rules'], ['vault_import', 'vault', 'import'], ['vault_item_history', 'vault', 'history'],
+    ['vault_search', 'vault', 'search'], ['vault', 'vault', ''], ['send_', 'send', ''],
+    ['account_second_factor', 'account', 'second-factor'], ['account_password', 'account', 'password'],
+    ['account_passkeys', 'account', 'passkeys'], ['account_export', 'account', 'export'], ['account_sessions', 'account', 'sessions'],
+    ['settings_user', 'admin', 'users'], ['settings_group', 'admin', 'groups'], ['settings_sign_in', 'admin', 'sign-in'],
+    ['settings_health', 'admin', 'health'], ['settings_password_policies', 'admin', 'policies'],
+    ['settings_secure_send', 'admin', 'secure-send'], ['settings_data', 'admin', 'data'],
+    ['settings_directory', 'admin', 'directory'], ['settings_audit', 'admin', 'audit'], ['settings', 'admin', ''],
+] %}
+{% set match = pages|filter(p => route starts with p[0])|first %}
+{% if match and not (route starts with 'help') %}
+    <a class="button secondary help-link" href="{{ path('help', {topic: match[1]}) }}{{ match[2] ? '#' ~ match[2] : '' }}">{{ icon('circle-help') }}{{ 'help.this_page'|trans }}</a>
+{% endif %}

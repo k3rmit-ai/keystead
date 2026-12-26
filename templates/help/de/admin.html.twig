@@ -1,0 +1,65 @@
+<p>Die <span class="ui">Verwaltung</span> sehen nur Administratoren Ihrer Organisation. Die <span class="ui">Übersicht</span> fasst den Zustand zusammen: Konten, Gruppen, Anmeldeart, Secure Send, Verzeichnis, Sicherung und Audit-Log.</p>
+
+<h2 id="step-up">Bestätigung mit Code</h2>
+<p>Jede Änderung in der Verwaltung braucht einen aktuellen Code aus Ihrer Authenticator-App. Danach gilt die Bestätigung fünf Minuten lang für alle Änderungen. Hat eine Seite mehrere Formulare, steht das Codefeld einmal oben. Löschen, Exporte und andere besonders heikle Aktionen verlangen immer einen frischen Code.</p>
+
+<h2 id="users">Benutzer</h2>
+<ul>
+    <li><span class="ui">Neues lokales Konto</span> legt ein Konto an und zeigt einmalig einen Aktivierungscode, 24 Stunden gültig. Geben Sie ihn der Person auf einem getrennten Weg; sie wählt ihr Passwort unter <span class="ui">Konto aktivieren</span> auf der Anmeldeseite selbst.</li>
+    <li>Rollen: <strong>Administrator</strong> verwaltet die Organisation, <strong>Manager</strong> darf zusätzlich geteilte Ordner der obersten Ebene anlegen, <strong>Benutzer</strong> arbeitet mit eigenen und geteilten Einträgen, <strong>Nur lesen</strong> ändert nichts.</li>
+    <li>Auf der Seite eines Benutzers stehen links seine Angaben und Gruppen, rechts die Aktionen: Rolle oder E-Mail-Adresse ändern, Passwort oder zweistufige Anmeldung zurücksetzen, Sitzungen beenden, entsperren.</li>
+    <li>Deaktivieren und Löschen stehen in der <span class="ui">Gefahrenzone</span>. Löschen geht nur bei deaktivierten Konten und verlangt den Benutzernamen und einen frischen Code. Persönliche Einträge des Kontos werden dabei gelöscht; geteilte bleiben erhalten.</li>
+    <li>Die Organisation braucht immer mindestens einen aktiven Administrator. Ihr eigenes Konto ändern Sie hier nicht.</li>
+</ul>
+
+<h2 id="groups">Gruppen</h2>
+<ul>
+    <li>Rechte an Ordnern und Einträgen können Sie statt einzelnen Benutzern Gruppen geben. Unter <span class="ui">Gruppen</span> legen Sie lokale Gruppen an, benennen sie um und fügen Mitglieder hinzu oder entfernen sie.</li>
+    <li>Auch auf der Seite eines Benutzers fügen Sie ihn lokalen Gruppen hinzu.</li>
+    <li>Gruppen aus dem Verzeichnis und die Gruppe <span class="ui">Keystead administrators</span> werden nur angezeigt; ihre Mitglieder ergeben sich aus dem Verzeichnis beziehungsweise aus den Rollen.</li>
+    <li>Keystead löscht keine Gruppe, wenn danach Einträge niemand mehr lesen oder ein geteilter Ordner niemand mehr verwalten könnte.</li>
+</ul>
+
+<h2 id="sign-in">Anmeldeeinstellungen</h2>
+<ul>
+    <li>Die Anmeldeart (lokale Konten, Active Directory, LDAP oder Entra ID) legt der Betreiber auf dem Server fest.</li>
+    <li>Sie können die zweistufige Anmeldung für alle verlangen, die Anmeldung nur mit Passkey erlauben und die Mindestlänge von Passwörtern festlegen.</li>
+    <li>Notfall-Administratoren melden sich immer mit ihrem Keystead-Passwort an, auch wenn das Verzeichnis ausfällt.</li>
+</ul>
+
+<h2 id="health">Passwort-Gesundheit der Organisation</h2>
+<p>Zeigt schwache, mehrfach verwendete, alte und geleakte Passwörter der ganzen Organisation. Ob Sie die betroffenen Einträge sehen oder nur Zahlen, hängt von der Admin-Sichtbarkeit Ihrer Organisation ab. Hier schalten Sie auch die Online-Prüfung gegen Datenlecks ein, wenn der Server dafür eingerichtet ist.</p>
+
+<h2 id="policies">Passwortrichtlinien</h2>
+<ul>
+    <li>Eine Richtlinie legt Mindestlänge, verlangte Zeichenarten und das Höchstalter von Passwörtern im Tresor fest.</li>
+    <li>Sie gilt für die ganze Organisation oder für einen geteilten Ordner der obersten Ebene; die Ordnerrichtlinie geht vor.</li>
+    <li><strong>Warnen</strong> zeigt Verstöße beim Speichern an, <strong>Blockieren</strong> lässt sie nicht zu. Die Regeln gelten für neue und geänderte Passwörter; bestehende zeigt die Passwort-Gesundheit.</li>
+</ul>
+
+<h2 id="secure-send">Secure Send</h2>
+<p>Schaltet Secure Send für Ihre Organisation ein (standardmäßig aus) und legt fest, wie lange ein Versand höchstens gültig sein darf.</p>
+
+<h2 id="data">Daten und Aufbewahrung</h2>
+<ul>
+    <li>Wie viele ältere Versionen je Eintrag und wie lange sie aufbewahrt werden. Ältere löscht Keystead jede Nacht; danach lassen sie sich nicht wiederherstellen.</li>
+    <li>Ob Benutzer ihre Einträge auch unverschlüsselt exportieren dürfen (standardmäßig nein).</li>
+    <li>Was mit Anhängen geschieht, wenn der Virenscanner nicht erreichbar ist: ablehnen (Standard) oder ungeprüft annehmen und kennzeichnen.</li>
+</ul>
+
+<h2 id="directory">Verzeichnis</h2>
+<ul>
+    <li>Ist ein Verzeichnis angebunden, zeigt die Seite die Verbindung. Sie testen sie und prüfen mit einem Testbenutzer, welche Rolle und Gruppen er bekäme.</li>
+    <li>Zuordnungen verbinden Verzeichnisgruppen mit einer Keystead-Rolle und spiegeln sie als Gruppe in Keystead.</li>
+    <li>Keystead gleicht Konten und Gruppen alle 15 Minuten ab. Fehlen auf einmal viele Konten, hält der Abgleich an, statt sie zu deaktivieren.</li>
+</ul>
+
+<h2 id="audit">Audit-Log</h2>
+<ul>
+    <li>Das Audit-Log verzeichnet alle sicherheitsrelevanten Ereignisse: Anmeldungen, angezeigte Geheimnisse, Änderungen an Einträgen, Rechten, Konten und Einstellungen.</li>
+    <li>Filtern Sie nach Zeitraum, Aktion und Person. <span class="ui">Kette prüfen</span> stellt fest, ob Einträge nachträglich verändert wurden.</li>
+    <li>Der CSV-Export enthält die gefilterten Ereignisse und verlangt einen frischen Code.</li>
+</ul>
+
+<h2 id="backups">Sicherungen</h2>
+<p>Die Übersicht zeigt, wann die letzte verschlüsselte Sicherung Ihrer Organisation erstellt und geprüft wurde. Sicherungen und Wiederherstellungen führt der Betreiber auf dem Server durch.</p>

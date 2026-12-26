@@ -22,7 +22,7 @@
         <dd>{{ ('settings.sign_in.source_' ~ tenant.signInPolicy.source.value)|trans }}</dd>
         <dt>{{ 'platform.tenants.users'|trans }}</dt>
         <dd>{{ users }}</dd>
-        <dt>{{ 'platform.tenants.admin_visibility'|trans }}</dt>
+        <dt>{{ 'platform.tenants.admin_visibility'|trans }} {% include '_tip.html.twig' with {id: 'tip-admin-visibility', text: 'help.tip.admin_visibility'} %}</dt>
         <dd>{{ ('platform.tenants.visibility.' ~ tenant.adminVisibility.value)|trans }}<br><span class="hint">{{ 'platform.tenants.visibility_cli'|trans }}</span></dd>
         <dt>{{ 'backup.title'|trans }}</dt>
         <dd class="backup-status">{% include '_backup_status.html.twig' with {status: tenant_backup_status(tenant.id.value)} only %}<br><span class="hint">{{ 'backup.platform_hint'|trans }}</span></dd>

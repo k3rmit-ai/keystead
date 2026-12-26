@@ -1,0 +1,42 @@
+<p>The vault holds your items: logins, notes and other kinds of secrets, organised in folders.</p>
+
+<h2 id="folders">Folders</h2>
+<ul>
+    <li><span class="ui">My items</span> is your personal folder. Only you see it, unless your organisation lets administrators see all items.</li>
+    <li><span class="ui">Shared folders</span> belong to the organisation. New shared top-level folders are created by administrators and managers; who may do what in them is explained under <a href="{{ path('help', {topic: 'sharing'}) }}">Sharing and access</a>.</li>
+    <li>Create subfolders in the <span class="ui">Folders</span> area of a folder. Only empty folders can be deleted.</li>
+    <li>The left column of the vault also shows your favourites and recently used items.</li>
+</ul>
+
+<h2 id="items">Creating and editing items</h2>
+<ul>
+    <li><span class="ui">New login</span> and <span class="ui">New note</span> create the most common kinds. <span class="ui">More types</span> offers card, bank account, SSH key, API key, server, database, Wi-Fi, licence and identity.</li>
+    <li>Custom fields add any further details; mark them as secret and they are hidden like passwords.</li>
+    <li>In the password field the built-in <a href="{{ path('help', {topic: 'generator'}) }}">password generator</a> creates a new password. If a password policy applies to the folder, the form shows its requirements.</li>
+    <li>For one-time codes (TOTP) store the service's secret key. The item then shows the current code, computed in your browser.</li>
+    <li><span class="ui">Add to favourites</span> keeps important items at hand.</li>
+</ul>
+
+<h2 id="secrets">Showing and copying secrets</h2>
+<ul>
+    <li>Passwords and other secret fields are hidden. <span class="ui">Show secrets</span> fetches them from the server; this is recorded in the audit log. After 60 seconds they are hidden again.</li>
+    <li><span class="ui">Copy</span> puts the value on the clipboard. Keystead removes passwords from it again after 30 seconds. In lists you copy user names right next to the name.</li>
+    <li>The badge <span class="ui">Change password</span> appears when someone who could read the password has lost access. Change the password at the service and in Keystead.</li>
+</ul>
+
+<h2 id="attachments">Attachments</h2>
+<p>Attach files such as key files or certificates in the <span class="ui">Attachments</span> area of an item. They are stored encrypted and, where set up, scanned for malware first. The limits per file and for your organisation are shown below the upload field.</p>
+
+<h2 id="history">Versions</h2>
+<p>Every change creates a new version. Under <span class="ui">History</span> you see earlier versions and restore one of them; restoring creates a new version, nothing is lost. How long older versions are kept is decided by your organisation.</p>
+
+<h2 id="search">Searching</h2>
+<p>The search field at the top searches titles, user names, addresses and tags of all items you may read. Passwords and other secret fields are not searched.</p>
+
+<h2 id="import">Importing</h2>
+<ul>
+    <li><span class="ui">Import</span> reads exports from KeePass (XML or CSV) and Bitwarden (JSON or CSV, including password-protected JSON files).</li>
+    <li>You first see a preview of all entries and any errors. Only after you confirm does Keystead create the items, all at once or none.</li>
+    <li>A file may be at most 5 MiB and contain at most 1000 entries.</li>
+    <li>Delete the export file after the import: it usually holds your passwords unencrypted.</li>
+</ul>

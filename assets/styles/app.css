@@ -202,7 +202,7 @@ code, .mono, .secret input, .secret textarea { font-family: var(--font-mono); }
 .icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; stroke-width: 2; }
 button .icon, .button .icon { margin-right: 0.45em; }
 .flash > .icon:first-child, .error > .icon:first-child { margin-right: 0.5em; }
-h2 > .icon { margin-right: 0.4em; vertical-align: -0.15em; }
+h1 > .icon, h2 > .icon { margin-right: 0.4em; vertical-align: -0.15em; }
 .visually-hidden {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap;
@@ -239,6 +239,7 @@ h2 > .icon { margin-right: 0.4em; vertical-align: -0.15em; }
 .site-header .subnav a { font-size: var(--font-size-sm); padding: var(--space-1) var(--space-3); font-weight: 400; color: var(--sidebar-muted); border-left: 3px solid transparent; border-radius: 0 var(--radius) var(--radius) 0; }
 .site-header .subnav a:hover { color: var(--sidebar-text); }
 .site-header .subnav a[aria-current="page"] { background: var(--sidebar-hover); color: var(--sidebar-text); font-weight: 650; border-left-color: var(--sidebar-current); }
+.site-header .help-entry { border-top: var(--line-width) solid var(--sidebar-line); padding-top: var(--space-3); }
 .logout {
     margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
     padding: var(--space-3); border-top: var(--line-width) solid var(--sidebar-line);
@@ -439,6 +440,46 @@ button.small, .button.small { min-height: 2rem; padding: 0.3rem 0.6rem; font-siz
 .toolbar form { margin: 0; }
 .toolbar input[type="search"] { width: min(24rem, 100%); }
 
+/* Built-in help (/help): topics on the left, the text on the right. */
+.help-layout { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 60rem) { .help-layout { grid-template-columns: 15rem minmax(0, 1fr); } }
+.help-nav ul { list-style: none; margin: 0; padding: 0; }
+.help-nav a { display: block; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); text-decoration: none; }
+.help-nav a:hover { background: var(--hover); }
+.help-nav a[aria-current="page"] { background: var(--current-bg); color: var(--current-text); font-weight: 650; }
+.help-content { max-width: calc(var(--measure) + 2 * var(--space-5)); }
+.help-content > :first-child { margin-top: 0; }
+.help-content h2 { scroll-margin-top: 5rem; }
+.help-content h3 { font-size: var(--font-size-md); margin: var(--space-4) 0 var(--space-1); }
+.help-content li + li { margin-top: var(--space-1); }
+.help-content kbd, .help-content .ui { font-weight: 600; }
+.topbar .help-link { margin-left: auto; }
+
+/* Help icon with an explanation on hover, focus or tap (_tip.html.twig, tip controller; WCAG 1.4.13). */
+.tip { position: relative; display: inline-block; vertical-align: middle; line-height: 1; }
+button.tip-button {
+    min-height: 24px; min-width: 24px; padding: 2px; border: 0; border-radius: var(--radius-pill);
+    background: transparent; color: var(--accent); cursor: help;
+}
+button.tip-button:hover:not(:disabled), button.tip-button:active:not(:disabled) { background: var(--hover); color: var(--accent-strong); border: 0; }
+button.tip-button .icon { margin: 0; width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.tip-text {
+    display: none; position: absolute; z-index: 40; left: 0; top: calc(100% + 6px);
+    transform: translateX(var(--tip-shift, 0));
+    width: max-content; max-width: min(20rem, calc(100vw - 2rem));
+    padding: var(--space-2) var(--space-3); border-radius: var(--radius);
+    background: var(--heading); color: var(--surface);
+    font-size: var(--font-size-sm); font-weight: 400; line-height: 1.45; text-align: left; white-space: normal;
+}
+.tip:hover .tip-text, .tip:focus-within .tip-text { display: block; }
+.tip.tip-hidden .tip-text { display: none; }
+.label-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-1); }
+.label-row > label { margin-bottom: 0; }
+.heading-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 1.75rem 0 var(--space-2); }
+.heading-row > h2 { margin: 0; }
+.panel > .heading-row:first-child { margin-top: 0; }
+fieldset > .label-row { margin: 0; }
+
 /* Settings and account pages. */
 .subnav { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); }
 .subnav a[aria-current="page"] { font-weight: 600; text-decoration: none; }
@@ -526,7 +567,7 @@ details.menu li a:hover { background: var(--hover); }
     :root { --border: var(--border-strong); --muted: var(--text); --line-width: 2px; }
 }
 @media (forced-colors: active) {
-    .site-header, .topbar, .palette-dialog, details.menu ul, .tile, table, .vault-nav, .panel, .action-grid > form { border: 1px solid CanvasText; }
+    .site-header, .topbar, .palette-dialog, details.menu ul, .tile, table, .vault-nav, .panel, .action-grid > form, .tip-text { border: 1px solid CanvasText; }
     .site-header nav a[aria-current="page"], .folder-list a[aria-current="page"], .palette-option[aria-selected="true"] {
         outline: 2px solid Highlight; outline-offset: -2px;
     }

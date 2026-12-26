@@ -3,7 +3,7 @@
 
 {% block title %}{{ 'vault.history.title'|trans }} – {{ item.metadata.title }} – {{ 'app.name'|trans }}{% endblock %}
 
-{% block body %}
+{% block content %}
     {{ ui.breadcrumbs(ancestors) }}
     <h1>{{ 'vault.history.heading'|trans({title: item.metadata.title}) }}</h1>
     <p><a href="{{ path('vault_item', {id: item.id}) }}">{{ 'vault.item.back'|trans({title: item.metadata.title}) }}</a></p>

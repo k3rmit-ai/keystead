@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Keystead\Vault\Http;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Keystead\Access\AccessControlService;
 use Keystead\Access\Permission;
 use Keystead\Vault\Browse\Onboarding;
 use Keystead\Vault\Browse\VaultBrowser;
@@ -27,7 +26,6 @@ final class FolderController extends VaultHttp
         EntityManagerInterface $entityManager,
         VaultBrowser $browser,
         private readonly Vault $vault,
-        private readonly AccessControlService $access,
         private readonly Onboarding $onboarding,
     ) {
         parent::__construct($entityManager, $browser);
@@ -66,8 +64,7 @@ final class FolderController extends VaultHttp
         $permission = $this->browser->folderPermission($folder, $user, $map);
 
         return $this->page('vault/folder.html.twig', [
-            'roots' => $this->browser->roots($user, $map),
-            'marked' => $this->browser->marked($user, $map),
+            'sidebar' => $this->sidebar($user, $folder, $map),
             'folder' => $folder,
             'ancestors' => $this->browser->ancestors($folder),
             'subfolders' => $this->browser->subfolders($folder, $user, $map),
@@ -76,7 +73,6 @@ final class FolderController extends VaultHttp
             'may_write' => $permission->atLeast(Permission::Write),
             'may_manage' => $permission->atLeast(Permission::Manage),
             'shared' => null === $folder->owner(),
-            'may_create_top' => $this->access->mayCreateTopLevelFolder($user),
             'onboarding' => $folder->isPersonalRoot() && $folder->owner()?->id() === $user->id() ? $this->onboarding->steps($user, $folder) : null,
         ]);
     }

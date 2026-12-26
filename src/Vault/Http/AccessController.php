@@ -95,6 +95,7 @@ final class AccessController extends VaultHttp
         return $this->page('vault/access.html.twig', [
             'kind' => $kind,
             'target' => $target,
+            'sidebar' => $this->sidebar($user, $target instanceof Item ? $target->folder() : $target),
             'title' => $target instanceof Item ? $target->metadata()->title : $target->name(),
             'rules' => array_map(fn (FolderAclEntry|ItemAclEntry $rule): array => $this->describe($rule), $rules),
             'values' => $values,

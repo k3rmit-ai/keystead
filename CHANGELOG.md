@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0](https://github.com/k3rmit-ai/keystead/compare/v1.1.0...v1.2.0) (2026-12-26)
+
+
+### Features
+
+* **help:** built-in user help and help icons ([#106](https://github.com/k3rmit-ai/keystead/issues/106)) ([ceb8893](https://github.com/k3rmit-ai/keystead/commit/ceb88939568f8767482dfad8e37e59dd424d334f))
+* **ui:** icons ([#105](https://github.com/k3rmit-ai/keystead/issues/105)) ([8b4d478](https://github.com/k3rmit-ai/keystead/commit/8b4d4784a00d03cac59111b8062dbd1224f9ed5a))
+* **ui:** one code field per page, suggestions and copy buttons ([#104](https://github.com/k3rmit-ai/keystead/issues/104)) ([806ce3c](https://github.com/k3rmit-ai/keystead/commit/806ce3c4b12e066d2ba863f7a9f57f349d29e437))
+* **ui:** wider pages, panels and a danger zone ([#103](https://github.com/k3rmit-ai/keystead/issues/103)) ([5cc7c7b](https://github.com/k3rmit-ai/keystead/commit/5cc7c7b99d019106d5159286d86b51ca8f0404a8))
+
+
+### Documentation
+
+* upgrade note for 1.2 ([#108](https://github.com/k3rmit-ai/keystead/issues/108)) ([d079d4c](https://github.com/k3rmit-ai/keystead/commit/d079d4c9a1ca1193606456520dec5378549d4132))
+
 ## [1.1.0](https://github.com/k3rmit-ai/keystead/compare/v1.0.0...v1.1.0) (2026-12-25)
 
 

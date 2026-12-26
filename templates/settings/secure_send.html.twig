@@ -5,7 +5,7 @@
 {% block body %}
     <h1>{{ 'settings.secure_send.title'|trans }}</h1>
     <p class="hint">{{ 'settings.secure_send.intro'|trans }}</p>
-    {% if error %}<p role="alert" class="error">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p role="alert" class="error">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
     <section class="panel">
     <form method="post" class="item-form">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_secure_send') }}">

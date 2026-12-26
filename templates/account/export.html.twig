@@ -5,7 +5,7 @@
 {% block body %}
     <h1>{{ 'export.title'|trans }}</h1>
     <p class="hint">{{ 'export.intro'|trans }}</p>
-    {% if error %}<p role="alert" class="flash flash-error">{{ error|trans({min: 12}) }}</p>{% endif %}
+    {% if error %}<p role="alert" class="flash flash-error">{{ icon('circle-alert') }}{{ error|trans({min: 12}) }}</p>{% endif %}
     {% if not has_second_factor %}
         <p>{{ 'export.needs_second_factor'|trans }} <a href="{{ path('account_second_factor') }}">{{ 'second_factor.title'|trans }}</a></p>
     {% else %}

@@ -13,20 +13,20 @@
                 <input type="hidden" name="favorite" value="{{ favorite ? '0' : '1' }}">
                 <button type="submit" class="secondary" aria-pressed="{{ favorite ? 'true' : 'false' }}">{{ (favorite ? 'vault.favorite.remove' : 'vault.favorite.add')|trans }}</button>
             </form>
-            {% if may_write %}<a class="button" href="{{ path('vault_item_edit', {id: item.id}) }}" data-turbo-prefetch="false">{{ 'vault.item.edit'|trans }}</a>{% endif %}
-            <a class="button secondary" href="{{ path('vault_item_history', {id: item.id}) }}">{{ 'vault.history.title'|trans }}</a>
-            {% if may_manage and shared %}<a class="button secondary" href="{{ path('vault_access', {kind: 'items', id: item.id}) }}">{{ 'vault.access.title'|trans }}</a>{% endif %}
+            {% if may_write %}<a class="button" href="{{ path('vault_item_edit', {id: item.id}) }}" data-turbo-prefetch="false">{{ icon('pencil') }}{{ 'vault.item.edit'|trans }}</a>{% endif %}
+            <a class="button secondary" href="{{ path('vault_item_history', {id: item.id}) }}">{{ icon('history') }}{{ 'vault.history.title'|trans }}</a>
+            {% if may_manage and shared %}<a class="button secondary" href="{{ path('vault_access', {kind: 'items', id: item.id}) }}">{{ icon('share-2') }}{{ 'vault.access.title'|trans }}</a>{% endif %}
             {% if may_manage %}
                 <form method="post" action="{{ path('vault_item_delete', {id: item.id}) }}" data-turbo-confirm="{{ 'vault.item.delete_confirm'|trans }}">
                     {{ ui.csrf('vault_item') }}
-                    <button type="submit" class="danger">{{ 'vault.item.delete'|trans }}</button>
+                    <button type="submit" class="danger">{{ icon('trash-2') }}{{ 'vault.item.delete'|trans }}</button>
                 </form>
             {% endif %}
         </div>
     </div>
 
     {% if item.rotationRecommended %}
-        <p class="flash flash-error" role="alert">{{ 'vault.item.rotate_hint'|trans }}</p>
+        <p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ 'vault.item.rotate_hint'|trans }}</p>
     {% endif %}
 
     <div class="split">
@@ -40,7 +40,7 @@
                 {% if item.metadata.username %}
                     <span data-controller="clipboard" class="copy-inline">
                         <input type="text" readonly value="{{ item.metadata.username }}" data-clipboard-target="source" aria-label="{{ 'vault.item.username'|trans }}">
-                        <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+                        <button type="button" class="secondary" data-action="clipboard#copy">{{ icon('copy') }}{{ 'vault.secret.copy'|trans }}</button>
                         <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
                     </span>
                 {% else %}<span class="muted">—</span>{% endif %}
@@ -94,7 +94,7 @@
             {{ ui.csrf('vault_attachment') }}
             <label for="attachment-file">{{ 'vault.attachment.file'|trans }}</label>
             <input id="attachment-file" name="file" type="file" required aria-describedby="attachment-hint">
-            <button type="submit" class="secondary">{{ 'vault.attachment.add'|trans }}</button>
+            <button type="submit" class="secondary">{{ icon('upload') }}{{ 'vault.attachment.add'|trans }}</button>
             <span class="hint" id="attachment-hint">{{ 'vault.attachment.hint'|trans({max: ui.bytes(attachment_usage.max_file), used: ui.bytes(attachment_usage.used), quota: ui.bytes(attachment_usage.quota)}) }}</span>
         </form>
     {% endif %}

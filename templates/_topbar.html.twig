@@ -2,7 +2,7 @@
 <div class="topbar{{ app.user.platformAdmin ? ' menu-only' : '' }}">
     <button type="button" class="secondary menu-toggle" hidden
             aria-controls="sidebar" aria-expanded="false"
-            data-sidebar-target="toggle" data-action="sidebar#toggle">{{ 'nav.menu'|trans }}</button>
+            data-sidebar-target="toggle" data-action="sidebar#toggle">{{ icon('menu') }}{{ 'nav.menu'|trans }}</button>
     {% if not app.user.platformAdmin %}
         <form method="get" action="{{ path('vault_search') }}" role="search" class="header-search">
             <label for="header-search-q" class="visually-hidden">{{ 'vault.search.label'|trans }}</label>

@@ -2,6 +2,6 @@
     <form method="post" action="{{ path(app.user.platformAdmin ? 'platform_logout' : 'logout') }}" class="logout">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
         <span>{{ 'account.signed_in_as'|trans({name: app.user.label}) }}</span>
-        <button type="submit">{{ 'account.logout'|trans }}</button>
+        <button type="submit">{{ icon('log-out') }}{{ 'account.logout'|trans }}</button>
     </form>
 {% endif %}

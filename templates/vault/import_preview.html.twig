@@ -12,7 +12,7 @@
     {% if not keep_folders %}<p class="muted">{{ 'import.flat'|trans }}</p>{% endif %}
 
     {% if plan.skipped is not empty %}
-        <div class="flash flash-warn" role="status">
+        <div class="flash flash-warn" role="status">{{ icon('triangle-alert') }}
             <p>{{ 'import.skipped.title'|trans }}</p>
             <ul>
                 {% for kind, count in plan.skipped %}
@@ -23,10 +23,10 @@
     {% endif %}
 
     {% if policy_breaking > 0 %}
-        <p class="flash flash-warn" role="status">{{ 'import.policy_breaking'|trans({count: policy_breaking}) }}</p>
+        <p class="flash flash-warn" role="status">{{ icon('triangle-alert') }}{{ 'import.policy_breaking'|trans({count: policy_breaking}) }}</p>
     {% endif %}
     {% if plan.hasErrors %}
-        <div class="flash flash-error" role="alert">
+        <div class="flash flash-error" role="alert">{{ icon('circle-alert') }}
             <p>{{ 'import.blocked'|trans({count: plan.errors|length}) }}</p>
             <ul class="import-errors">
                 {% for entry in plan.errors %}
@@ -35,7 +35,7 @@
             </ul>
         </div>
     {% elseif plan.warningCount > 0 %}
-        <p class="flash flash-warn" role="status">{{ 'import.warnings'|trans({count: plan.warningCount}) }}</p>
+        <p class="flash flash-warn" role="status">{{ icon('triangle-alert') }}{{ 'import.warnings'|trans({count: plan.warningCount}) }}</p>
     {% endif %}
 
     <div class="table-scroll" tabindex="0" role="region" aria-label="{{ 'ui.table_scroll'|trans }}">

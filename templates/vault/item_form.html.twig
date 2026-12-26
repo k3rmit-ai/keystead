@@ -18,8 +18,8 @@
 
 {% block body %}
     <h1>{{ heading }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
-    {% if form.errors is not empty %}<p class="flash flash-error" role="alert">{{ 'vault.item.error.form'|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
+    {% if form.errors is not empty %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ 'vault.item.error.form'|trans }}</p>{% endif %}
 
     <form method="post" class="item-form" autocomplete="off">
         {{ ui.csrf('vault_item') }}

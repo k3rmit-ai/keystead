@@ -11,7 +11,7 @@
             <input id="generated" type="text" readonly spellcheck="false" autocomplete="off" class="mono"
                    data-generator-target="output" data-clipboard-target="source">
             <button type="button" data-action="generator#generate">{{ 'vault.generator.again'|trans }}</button>
-            <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+            <button type="button" class="secondary" data-action="clipboard#copy">{{ icon('copy') }}{{ 'vault.secret.copy'|trans }}</button>
             <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
         </div>
         {% include 'vault/_generator_options.html.twig' with {prefix: 'generated'} %}

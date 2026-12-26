@@ -3,10 +3,10 @@
 <header class="site-header" id="sidebar" data-sidebar-target="panel">
     <a class="brand" href="{{ path('platform_home') }}">{{ 'app.name'|trans }}</a>
     <nav aria-label="{{ 'nav.label'|trans }}" class="main-nav">
-        <a href="{{ path('platform_tenants') }}"{% if route starts with 'platform_tenant' %} aria-current="page"{% endif %}>{{ 'platform.nav.tenants'|trans }}</a>
-        <a href="{{ path('platform_updates') }}"{% if route starts with 'platform_updates' %} aria-current="page"{% endif %}>{{ 'platform.nav.updates'|trans }}</a>
-        <a href="{{ path('platform_audit') }}"{% if route starts with 'platform_audit' %} aria-current="page"{% endif %}>{{ 'platform.nav.audit'|trans }}</a>
-        <a href="{{ path('platform_account_second_factor') }}"{% if route starts with 'platform_account' %} aria-current="page"{% endif %}>{{ 'nav.account'|trans }}</a>
+        <a href="{{ path('platform_tenants') }}"{% if route starts with 'platform_tenant' %} aria-current="page"{% endif %}>{{ icon('building-2') }}<span>{{ 'platform.nav.tenants'|trans }}</span></a>
+        <a href="{{ path('platform_updates') }}"{% if route starts with 'platform_updates' %} aria-current="page"{% endif %}>{{ icon('refresh-cw') }}<span>{{ 'platform.nav.updates'|trans }}</span></a>
+        <a href="{{ path('platform_audit') }}"{% if route starts with 'platform_audit' %} aria-current="page"{% endif %}>{{ icon('scroll-text') }}<span>{{ 'platform.nav.audit'|trans }}</span></a>
+        <a href="{{ path('platform_account_second_factor') }}"{% if route starts with 'platform_account' %} aria-current="page"{% endif %}>{{ icon('circle-user') }}<span>{{ 'nav.account'|trans }}</span></a>
     </nav>
     {% if route starts with 'platform_account' %}
         {% include 'account/_platform_nav.html.twig' %}

@@ -7,7 +7,7 @@
     {% set folder_name = folder.personalRoot ? 'vault.folder.personal'|trans : folder.name %}
     <p><a href="{{ path('vault_folder', {id: folder.id}) }}">{{ 'import.back'|trans({folder: folder_name}) }}</a></p>
     <h1>{{ 'import.title'|trans }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans({megabytes: max_megabytes, entries: max_entries}) }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans({megabytes: max_megabytes, entries: max_entries}) }}</p>{% endif %}
 
     <p>{{ 'import.intro'|trans({folder: folder_name}) }}</p>
     <ul class="muted">

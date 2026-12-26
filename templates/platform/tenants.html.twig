@@ -6,7 +6,7 @@
 {% block body %}
     <h1>{{ 'platform.tenants.title'|trans }}</h1>
     <div class="toolbar">
-        <a class="button" href="{{ path('platform_tenant_new') }}">{{ 'platform.tenants.new'|trans }}</a>
+        <a class="button" href="{{ path('platform_tenant_new') }}">{{ icon('plus') }}{{ 'platform.tenants.new'|trans }}</a>
     </div>
     {% if tenants is empty %}
         <p>{{ 'platform.tenants.none'|trans }}</p>

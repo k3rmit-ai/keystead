@@ -5,7 +5,7 @@
 {% block body %}
     <h1>{{ 'login.code_title'|trans }}</h1>
     {% if error %}
-        <p role="alert" class="error">{{ error|trans }}</p>
+        <p role="alert" class="error">{{ icon('circle-alert') }}{{ error|trans }}</p>
     {% endif %}
     <form method="post" action="{{ path(area == 'platform' ? 'platform_login_second_factor' : 'login_second_factor') }}"{% if passkey_options %}
           data-controller="passkey" data-passkey-options-value="{{ passkey_options }}"

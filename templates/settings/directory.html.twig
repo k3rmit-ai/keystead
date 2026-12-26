@@ -6,7 +6,7 @@
 {% block body %}
     <h1>{{ 'settings.directory.title'|trans }}</h1>
     {% if error %}
-        <p class="flash flash-error" role="alert">{{ error|trans }}{% if detail is defined %} <span class="hint">{{ detail }}</span>{% endif %}</p>
+        <p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}{% if detail is defined %} <span class="hint">{{ detail }}</span>{% endif %}</p>
     {% endif %}
 
     {% if connection is null %}
@@ -16,10 +16,10 @@
         <div class="panels">
         <section class="panel" aria-labelledby="directory-connection">
             <h2 id="directory-connection">{{ 'settings.directory.connection'|trans }}</h2>
-            {% if not in_use %}<p class="flash flash-warn">{{ 'settings.directory.not_in_use'|trans }}</p>{% endif %}
-            {% if kind == 'entra' or connection.type.value == 'active_directory' %}<p class="flash flash-warn">{{ ('settings.directory.beta_' ~ (kind == 'entra' ? 'entra' : 'ad'))|trans }}</p>{% endif %}
+            {% if not in_use %}<p class="flash flash-warn">{{ icon('triangle-alert') }}{{ 'settings.directory.not_in_use'|trans }}</p>{% endif %}
+            {% if kind == 'entra' or connection.type.value == 'active_directory' %}<p class="flash flash-warn">{{ icon('triangle-alert') }}{{ ('settings.directory.beta_' ~ (kind == 'entra' ? 'entra' : 'ad'))|trans }}</p>{% endif %}
             {% if kind == 'entra' %}
-                {% if expires_soon %}<p class="flash flash-warn" role="alert">{{ 'settings.directory.entra_expires_soon'|trans({date: connection.credentialExpiresAt|date('Y-m-d')}) }}</p>{% endif %}
+                {% if expires_soon %}<p class="flash flash-warn" role="alert">{{ icon('triangle-alert') }}{{ 'settings.directory.entra_expires_soon'|trans({date: connection.credentialExpiresAt|date('Y-m-d')}) }}</p>{% endif %}
                 <dl class="details">
                     <dt>{{ 'settings.directory.type'|trans }}</dt><dd>{{ 'settings.sign_in.source_entra'|trans }}</dd>
                     <dt>{{ 'settings.directory.entra_tenant'|trans }}</dt><dd><code>{{ connection.entraTenantId }}</code></dd>
@@ -44,7 +44,7 @@
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_directory') }}">
                 <button type="submit" name="action" value="test">{{ 'settings.directory.test'|trans }}</button>
             </form>
-            {% if tested is defined %}<p class="flash flash-success" role="status">{{ (kind == 'entra' ? 'settings.directory.tested_entra' : 'settings.directory.tested')|trans({server: tested}) }}</p>{% endif %}
+            {% if tested is defined %}<p class="flash flash-success" role="status">{{ icon('circle-check') }}{{ (kind == 'entra' ? 'settings.directory.tested_entra' : 'settings.directory.tested')|trans({server: tested}) }}</p>{% endif %}
         </section>
 
         <section class="panel" aria-labelledby="directory-test-user">

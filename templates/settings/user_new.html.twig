@@ -5,7 +5,7 @@
 
 {% block body %}
     <h1>{{ 'settings.users.new'|trans }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
     <p class="hint">{{ 'settings.users.new_hint'|trans }}</p>
     {# Turbo would drop the 200 response with the activation code. #}
     <section class="panel">
@@ -33,7 +33,7 @@
             </select>
         </p>
         {% include 'settings/_step_up.html.twig' %}
-        <p><button type="submit">{{ 'settings.users.create'|trans }}</button></p>
+        <p><button type="submit">{{ icon('plus') }}{{ 'settings.users.create'|trans }}</button></p>
     </form>
     </section>
 {% endblock %}

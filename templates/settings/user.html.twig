@@ -10,13 +10,19 @@
         <input type="hidden" name="action" value="{{ name }}">
         {{ extra }}
         {% include 'settings/_step_up.html.twig' with {step_up_needed: step_up_needed, id: 'code-' ~ name, fresh: name == 'delete'} %}
-        <button type="submit" class="{{ class }}">{{ label|trans }}</button>
+        {% set icons = {
+            'settings.users.unlock': 'lock', 'settings.users.change_role': 'user', 'settings.users.change_email': 'pencil',
+            'settings.users.reset_password': 'key-round', 'settings.users.reset_second_factor': 'smartphone',
+            'settings.users.end_sessions': 'log-out', 'settings.users.enable': 'circle-check',
+            'settings.users.disable': 'lock', 'settings.users.delete': 'trash-2',
+        } %}
+        <button type="submit" class="{{ class }}">{% if icons[label] is defined %}{{ icon(icons[label]) }}{% endif %}{{ label|trans }}</button>
     </form>
 {% endmacro %}
 
 {% block body %}
     <h1>{{ prefix }}\{{ user.username }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
 
     <div class="split">
         <div>
@@ -57,7 +63,7 @@
                                                     <input type="hidden" name="action" value="group_remove">
                                                     <input type="hidden" name="group_id" value="{{ group.id }}">
                                                     {% include 'settings/_step_up.html.twig' with {id: 'code-group-remove-' ~ loop.index} %}
-                                                    <button type="submit" class="secondary" aria-label="{{ 'settings.users.group_remove_label'|trans({name: group.name}) }}">{{ 'settings.groups.remove'|trans }}</button>
+                                                    <button type="submit" class="secondary" aria-label="{{ 'settings.users.group_remove_label'|trans({name: group.name}) }}">{{ icon('x') }}{{ 'settings.groups.remove'|trans }}</button>
                                                 </form>
                                             {% endif %}
                                         </td>
@@ -83,7 +89,7 @@
                             </select>
                         </p>
                         {% include 'settings/_step_up.html.twig' with {id: 'code-group-add'} %}
-                        <button type="submit" class="secondary">{{ 'settings.users.group_add'|trans }}</button>
+                        <button type="submit" class="secondary">{{ icon('plus') }}{{ 'settings.users.group_add'|trans }}</button>
                     </form>
                 {% elseif groups|filter(g => g.source.value == 'local') is empty %}
                     <p class="hint">{{ 'settings.users.groups_no_local'|trans }} <a href="{{ path('settings_groups') }}">{{ 'settings.groups.title'|trans }}</a></p>
@@ -131,7 +137,7 @@
                 </section>
 
                 <section class="panel danger-zone" aria-labelledby="danger-heading">
-                    <h2 id="danger-heading">{{ 'ui.danger_zone'|trans }}</h2>
+                    <h2 id="danger-heading">{{ icon('triangle-alert') }}{{ 'ui.danger_zone'|trans }}</h2>
                     <div class="action-grid">
                         {% if user.isActive() %}
                             {{ _self.action(user, 'disable', 'settings.users.disable', step_up_needed, '', 'danger') }}

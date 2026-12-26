@@ -5,7 +5,7 @@
 {% block body %}
     <div class="page-head">
         <h1>{{ 'send.title'|trans }}</h1>
-        {% if enabled %}<div class="actions"><a class="button" href="{{ path('send_new') }}">{{ 'send.new'|trans }}</a></div>{% endif %}
+        {% if enabled %}<div class="actions"><a class="button" href="{{ path('send_new') }}">{{ icon('plus') }}{{ 'send.new'|trans }}</a></div>{% endif %}
     </div>
     <p class="hint">{{ 'send.intro'|trans }}</p>
     {% if not enabled %}

@@ -1,8 +1,8 @@
 <nav class="subnav" aria-label="{{ 'account.nav'|trans }}">
     {% set route = app.request.attributes.get('_route') %}
-    <a href="{{ path('account_second_factor') }}"{% if route == 'account_second_factor' %} aria-current="page"{% endif %}>{{ 'second_factor.title'|trans }}</a>
-    <a href="{{ path('account_password') }}"{% if route == 'account_password' %} aria-current="page"{% endif %}>{{ 'password.title'|trans }}</a>
-    {% if not is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('account_passkeys') }}"{% if route starts with 'account_passkeys' %} aria-current="page"{% endif %}>{{ 'passkeys.title'|trans }}</a>{% endif %}
-    {% if not is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('account_export') }}"{% if route == 'account_export' %} aria-current="page"{% endif %}>{{ 'export.title'|trans }}</a>{% endif %}
-    {% if not is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('account_sessions') }}"{% if route == 'account_sessions' %} aria-current="page"{% endif %}>{{ 'sessions.title'|trans }}</a>{% endif %}
+    <a href="{{ path('account_second_factor') }}"{% if route == 'account_second_factor' %} aria-current="page"{% endif %}>{{ icon('smartphone') }}<span>{{ 'second_factor.title'|trans }}</span></a>
+    <a href="{{ path('account_password') }}"{% if route == 'account_password' %} aria-current="page"{% endif %}>{{ icon('key-round') }}<span>{{ 'password.title'|trans }}</span></a>
+    {% if not is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('account_passkeys') }}"{% if route starts with 'account_passkeys' %} aria-current="page"{% endif %}>{{ icon('fingerprint') }}<span>{{ 'passkeys.title'|trans }}</span></a>{% endif %}
+    {% if not is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('account_export') }}"{% if route == 'account_export' %} aria-current="page"{% endif %}>{{ icon('download') }}<span>{{ 'export.title'|trans }}</span></a>{% endif %}
+    {% if not is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('account_sessions') }}"{% if route == 'account_sessions' %} aria-current="page"{% endif %}>{{ icon('monitor-smartphone') }}<span>{{ 'sessions.title'|trans }}</span></a>{% endif %}
 </nav>

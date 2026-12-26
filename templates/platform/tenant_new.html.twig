@@ -6,7 +6,7 @@
 {% block body %}
     <p><a href="{{ path('platform_tenants') }}">{{ 'platform.tenants.back'|trans }}</a></p>
     <h1>{{ 'platform.tenants.new'|trans }}</h1>
-    {% if error %}<p class="flash flash-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
     <section class="panel">
     <form method="post" class="item-form" autocomplete="off" data-turbo="false">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('platform_tenant_new') }}">

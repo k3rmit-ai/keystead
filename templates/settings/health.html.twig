@@ -11,7 +11,7 @@
     <section class="panel" aria-labelledby="breach-title">
         <h2 id="breach-title">{{ 'health.breach.title'|trans }}</h2>
         {% if online %}
-            {% if error %}<p role="alert" class="error">{{ error|trans }}</p>{% endif %}
+            {% if error %}<p role="alert" class="error">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
             <form method="post" class="item-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_health') }}">
                 <p>

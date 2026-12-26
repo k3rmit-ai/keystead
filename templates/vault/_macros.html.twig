@@ -35,7 +35,7 @@
                 <summary>{{ 'vault.secret.show'|trans }}</summary>
                 <div class="secret-row">
                     <textarea id="{{ id }}" readonly rows="6" spellcheck="false" data-clipboard-target="source">{{ value }}</textarea>
-                    <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+                    <button type="button" class="secondary" data-action="clipboard#copy">{{ icon('copy') }}{{ 'vault.secret.copy'|trans }}</button>
                     <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
                 </div>
             </details>
@@ -51,7 +51,7 @@
                 {% else %}
                     <input id="{{ id }}" type="text" readonly value="{{ value }}" spellcheck="false" autocomplete="off" data-clipboard-target="source">
                 {% endif %}
-                <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+                <button type="button" class="secondary" data-action="clipboard#copy">{{ icon('copy') }}{{ 'vault.secret.copy'|trans }}</button>
                 <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
             </div>
         {% endif %}
@@ -67,7 +67,7 @@
         <div class="secret-row">
             <input id="{{ id }}" type="text" readonly value="" class="totp-code" inputmode="numeric" autocomplete="off"
                    data-totp-target="code" data-clipboard-target="source" aria-describedby="{{ id }}-remaining">
-            <button type="button" class="secondary" data-action="clipboard#copy">{{ 'vault.secret.copy'|trans }}</button>
+            <button type="button" class="secondary" data-action="clipboard#copy">{{ icon('copy') }}{{ 'vault.secret.copy'|trans }}</button>
             <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
         </div>
         <p class="hint" id="{{ id }}-remaining" data-totp-target="remaining">{{ 'vault.totp.needs_script'|trans }}</p>
@@ -93,7 +93,7 @@
         <span data-controller="clipboard" data-clipboard-clear-after-value="0" class="copy-cell">
             <span>{{ item.metadata.username }}</span>
             <input type="hidden" value="{{ item.metadata.username }}" data-clipboard-target="source">
-            <button type="button" class="secondary small" data-action="clipboard#copy" aria-label="{{ 'vault.item.copy_username'|trans({title: item.metadata.title}) }}">{{ 'vault.secret.copy'|trans }}</button>
+            <button type="button" class="secondary small" data-action="clipboard#copy" aria-label="{{ 'vault.item.copy_username'|trans({title: item.metadata.title}) }}">{{ icon('copy') }}{{ 'vault.secret.copy'|trans }}</button>
             <span class="copied" data-clipboard-target="status" role="status" hidden>{{ 'vault.secret.copied'|trans }}</span>
         </span>
     {%- endif -%}

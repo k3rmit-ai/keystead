@@ -35,7 +35,7 @@
      data-palette-empty-value="{{ 'palette.empty'|trans }}"
      data-palette-throttled-value="{{ 'palette.throttled'|trans }}"
      data-palette-count-value="{{ 'palette.count'|trans }}">
-    <button type="button" class="secondary palette-open" data-action="palette#open" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog">{{ 'palette.button'|trans }} <kbd>Ctrl K</kbd></button>
+    <button type="button" class="secondary palette-open" data-action="palette#open" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog">{{ icon('search') }}{{ 'palette.button'|trans }} <kbd>Ctrl K</kbd></button>
     <dialog class="palette-dialog" data-palette-target="dialog" aria-labelledby="palette-title" data-action="close->palette#closed">
         <h2 id="palette-title" class="visually-hidden">{{ 'palette.title'|trans }}</h2>
         <label for="palette-input" class="visually-hidden">{{ 'palette.label'|trans }}</label>

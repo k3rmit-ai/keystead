@@ -1,5 +1,5 @@
 <nav class="subnav" aria-label="{{ 'account.nav'|trans }}">
     {% set route = app.request.attributes.get('_route') %}
-    <a href="{{ path('platform_account_second_factor') }}"{% if route == 'platform_account_second_factor' %} aria-current="page"{% endif %}>{{ 'second_factor.title'|trans }}</a>
-    <a href="{{ path('platform_account_password') }}"{% if route == 'platform_account_password' %} aria-current="page"{% endif %}>{{ 'password.title'|trans }}</a>
+    <a href="{{ path('platform_account_second_factor') }}"{% if route == 'platform_account_second_factor' %} aria-current="page"{% endif %}>{{ icon('smartphone') }}<span>{{ 'second_factor.title'|trans }}</span></a>
+    <a href="{{ path('platform_account_password') }}"{% if route == 'platform_account_password' %} aria-current="page"{% endif %}>{{ icon('key-round') }}<span>{{ 'password.title'|trans }}</span></a>
 </nav>

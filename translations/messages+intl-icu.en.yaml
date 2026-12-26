@@ -170,6 +170,19 @@ passkeys:
     exists: This passkey is already added.
     totp_first: Set up the authenticator app first.
     gone: That passkey no longer exists.
+language:
+  title: Language
+  intro: The language Keystead shows its pages in. The sign-in page and security emails are not affected.
+  legend: Display language
+  automatic: Automatic (your browser's language)
+  submit: Save
+  saved: The display language has been saved.
+  name:
+    de: Deutsch
+    en: English
+  error:
+    expired: The form has expired. Please try again.
+    choice: Please choose one of the languages offered.
 sessions:
   title: Sessions
   intro: "Where you are signed in. Sessions end after 30 minutes without activity or 12 hours in total; end the ones you do not recognise and change your password."

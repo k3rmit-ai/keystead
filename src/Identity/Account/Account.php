@@ -29,6 +29,8 @@ abstract class Account
     public const int MAX_LOCK_MINUTES = 24 * 60;
     /** Failures older than this no longer count towards a lock. */
     public const int FAILURE_WINDOW_MINUTES = 60;
+    /** Display languages a user can choose. */
+    public const array LOCALES = ['de', 'en'];
 
     #[ORM\Id]
     #[ORM\Column(type: Types::GUID)]
@@ -93,6 +95,10 @@ abstract class Account
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     protected \DateTimeImmutable $passwordChangedAt;
 
+    /** Chosen display language; null follows the browser. */
+    #[ORM\Column(length: 8, nullable: true)]
+    protected ?string $locale = null;
+
     protected function __construct(string $username, string $displayName, string $passwordHash, \DateTimeImmutable $now)
     {
         $this->id = Uuid::v7()->toRfc4122();
@@ -142,6 +148,25 @@ abstract class Account
     public function passwordHash(): string
     {
         return $this->passwordHash;
+    }
+
+    /**
+     * The chosen display language, or null to follow the browser.
+     */
+    public function locale(): ?string
+    {
+        return $this->locale;
+    }
+
+    /**
+     * @param ?string $locale one of LOCALES, or null to follow the browser
+     */
+    public function chooseLocale(?string $locale): void
+    {
+        if (null !== $locale && !\in_array($locale, self::LOCALES, true)) {
+            throw new \InvalidArgumentException('Unsupported display language.');
+        }
+        $this->locale = $locale;
     }
 
     public function securityStamp(): string

@@ -170,6 +170,19 @@ passkeys:
     exists: Dieser Passkey ist bereits hinzugefügt.
     totp_first: Richten Sie zuerst die Authenticator-App ein.
     gone: Diesen Passkey gibt es nicht mehr.
+language:
+  title: Sprache
+  intro: In welcher Sprache Keystead Ihnen Seiten anzeigt. Die Anmeldeseite und Sicherheits-E-Mails sind davon nicht betroffen.
+  legend: Anzeigesprache
+  automatic: Automatisch (Sprache Ihres Browsers)
+  submit: Speichern
+  saved: Die Anzeigesprache wurde gespeichert.
+  name:
+    de: Deutsch
+    en: English
+  error:
+    expired: Das Formular ist abgelaufen. Bitte versuchen Sie es erneut.
+    choice: Bitte wählen Sie eine der angebotenen Sprachen.
 sessions:
   title: Sitzungen
   intro: "Wo Sie angemeldet sind. Sitzungen enden nach 30 Minuten ohne Aktivität oder nach insgesamt 12 Stunden; beenden Sie die, die Sie nicht kennen, und ändern Sie Ihr Passwort."

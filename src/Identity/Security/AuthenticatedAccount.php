@@ -14,6 +14,8 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * The signed-in account as the security layer and the session see it: ids,
  * label and roles, never the password hash or secrets.
  *
+ * The chosen display language comes along (AccountLocale applies it).
+ *
  * The fingerprint changes with the account's security stamp (new password,
  * second factor removed, role or status changed); a session whose
  * fingerprint no longer matches the stored account is ended
@@ -32,6 +34,7 @@ final readonly class AuthenticatedAccount implements UserInterface, EquatableInt
         private string $fingerprint,
         public bool $secondFactorRequired,
         public bool $secondFactorEnabled,
+        public ?string $locale = null,
     ) {
     }
 
@@ -48,12 +51,13 @@ final readonly class AuthenticatedAccount implements UserInterface, EquatableInt
             self::fingerprintOf($user, $user->role()->value),
             $tenantRequiresSecondFactor || $user->role()->requiresSecondFactor(),
             $user->hasSecondFactor(),
+            $user->locale(),
         );
     }
 
     public static function forPlatformAdmin(PlatformAdmin $admin): self
     {
-        return new self($admin->id(), null, $admin->username(), ['ROLE_PLATFORM_ADMIN'], self::fingerprintOf($admin, 'platform_admin'), true, $admin->hasSecondFactor());
+        return new self($admin->id(), null, $admin->username(), ['ROLE_PLATFORM_ADMIN'], self::fingerprintOf($admin, 'platform_admin'), true, $admin->hasSecondFactor(), $admin->locale());
     }
 
     public function isPlatformAdmin(): bool

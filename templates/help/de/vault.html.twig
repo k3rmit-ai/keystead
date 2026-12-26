@@ -1,0 +1,42 @@
+<p>Im Tresor liegen Ihre Einträge: Logins, Notizen und weitere Arten von Geheimnissen, geordnet in Ordnern.</p>
+
+<h2 id="folders">Ordner</h2>
+<ul>
+    <li><span class="ui">Meine Einträge</span> ist Ihr persönlicher Ordner. Nur Sie sehen ihn, es sei denn, Ihre Organisation erlaubt Administratoren die Einsicht in alle Einträge.</li>
+    <li><span class="ui">Geteilte Ordner</span> gehören der Organisation. Neue geteilte Ordner der obersten Ebene legen Administratoren und Manager an; wer darin was darf, steht unter <a href="{{ path('help', {topic: 'sharing'}) }}">Teilen und Zugriff</a>.</li>
+    <li>Unterordner legen Sie im Bereich <span class="ui">Ordner</span> eines Ordners an. Löschen lassen sich nur leere Ordner.</li>
+    <li>In der linken Spalte des Tresors finden Sie außerdem Ihre Favoriten und die zuletzt geöffneten Einträge.</li>
+</ul>
+
+<h2 id="items">Einträge anlegen und bearbeiten</h2>
+<ul>
+    <li>Mit <span class="ui">Neuer Login</span> und <span class="ui">Neue Notiz</span> legen Sie die häufigsten Arten an. <span class="ui">Weitere Typen</span> bietet Kreditkarte, Bankkonto, SSH-Schlüssel, API-Schlüssel, Server, Datenbank, WLAN, Lizenz und Identität.</li>
+    <li>Eigene Felder ergänzen beliebige weitere Angaben; markieren Sie sie als geheim, werden sie wie Passwörter verdeckt.</li>
+    <li>Im Passwortfeld erzeugt der eingebaute <a href="{{ path('help', {topic: 'generator'}) }}">Passwortgenerator</a> ein neues Passwort. Gilt für den Ordner eine Passwortrichtlinie, zeigt das Formular ihre Anforderungen.</li>
+    <li>Für Einmalcodes (TOTP) hinterlegen Sie den Geheimschlüssel des Dienstes. Keystead zeigt dann im Eintrag den aktuellen Code an, berechnet in Ihrem Browser.</li>
+    <li>Mit <span class="ui">Zu Favoriten hinzufügen</span> merken Sie sich wichtige Einträge.</li>
+</ul>
+
+<h2 id="secrets">Geheimnisse anzeigen und kopieren</h2>
+<ul>
+    <li>Passwörter und andere geheime Felder sind verdeckt. <span class="ui">Geheime Felder anzeigen</span> holt sie vom Server; das steht im Audit-Log. Nach 60 Sekunden werden sie wieder verdeckt.</li>
+    <li><span class="ui">Kopieren</span> legt den Wert in die Zwischenablage. Passwörter löscht Keystead dort nach 30 Sekunden wieder. In den Listen kopieren Sie Benutzernamen direkt neben dem Namen.</li>
+    <li>Das Abzeichen <span class="ui">Passwort ändern</span> erscheint, wenn jemand, der das Passwort lesen konnte, den Zugriff verloren hat. Ändern Sie das Passwort dann beim Dienst und in Keystead.</li>
+</ul>
+
+<h2 id="attachments">Anhänge</h2>
+<p>Dateien wie Schlüsseldateien oder Zertifikate hängen Sie im Bereich <span class="ui">Anhänge</span> eines Eintrags an. Sie werden verschlüsselt gespeichert und, wenn eingerichtet, vorher auf Schadsoftware geprüft. Die Grenzen pro Datei und für Ihre Organisation stehen unter dem Feld zum Hochladen.</p>
+
+<h2 id="history">Versionen</h2>
+<p>Jede Änderung legt eine neue Version an. Unter <span class="ui">Verlauf</span> sehen Sie frühere Versionen und stellen eine davon wieder her; dabei entsteht eine neue Version, nichts geht verloren. Wie lange ältere Versionen aufbewahrt werden, legt Ihre Organisation fest.</p>
+
+<h2 id="search">Suchen</h2>
+<p>Das Suchfeld oben durchsucht Titel, Benutzernamen, Adressen und Schlagwörter aller Einträge, die Sie lesen dürfen. Passwörter und andere geheime Felder werden nicht durchsucht.</p>
+
+<h2 id="import">Importieren</h2>
+<ul>
+    <li><span class="ui">Importieren</span> liest Exporte aus KeePass (XML oder CSV) und Bitwarden (JSON oder CSV, auch passwortgeschützte JSON-Dateien).</li>
+    <li>Sie sehen zuerst eine Vorschau mit allen Einträgen und eventuellen Fehlern. Erst nach Ihrer Bestätigung legt Keystead die Einträge an, alle auf einmal oder keinen.</li>
+    <li>Eine Datei darf höchstens 5 MiB groß sein und höchstens 1000 Einträge enthalten.</li>
+    <li>Löschen Sie die Exportdatei nach dem Import: Sie enthält Ihre Passwörter meist unverschlüsselt.</li>
+</ul>

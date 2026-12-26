@@ -34,11 +34,11 @@
             </select>
         </p>
         <p>
-            <label for="send-views">{{ 'send.max_views'|trans }}</label>
+            <span class="label-row"><label for="send-views">{{ 'send.max_views'|trans }}</label>{% include '_tip.html.twig' with {id: 'tip-send-views', text: 'help.tip.send_views'} %}</span>
             <input id="send-views" name="max_views" type="number" min="1" max="{{ max_views }}" value="1" required>
         </p>
         <p>
-            <label for="send-password">{{ 'send.password'|trans }}</label>
+            <span class="label-row"><label for="send-password">{{ 'send.password'|trans }}</label>{% include '_tip.html.twig' with {id: 'tip-send-password', text: 'help.tip.send_password'} %}</span>
             <input id="send-password" type="password" data-send-create-target="password" autocomplete="new-password" maxlength="256" aria-describedby="send-password-hint">
             <span class="hint" id="send-password-hint">{{ 'send.password_hint'|trans }}</span>
         </p>

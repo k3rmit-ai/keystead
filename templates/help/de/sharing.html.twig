@@ -1,0 +1,26 @@
+<p>Gemeinsame Passwörter legen Teams in geteilten Ordnern ab. Wer was darf, bestimmen Zugriffsregeln an Ordnern und Einträgen.</p>
+
+<h2 id="shared">Mit mir geteilt</h2>
+<p>Die Seite <span class="ui">Mit mir geteilt</span> zeigt alle geteilten Ordner und Einträge, auf die Sie Zugriff haben, mit Ihrer Berechtigung.</p>
+
+<h2 id="levels">Berechtigungen</h2>
+<ul>
+    <li><strong>Lesen:</strong> Einträge und ihre Geheimnisse sehen.</li>
+    <li><strong>Lesen und ändern:</strong> zusätzlich Einträge bearbeiten und hinzufügen.</li>
+    <li><strong>Verwalten:</strong> zusätzlich löschen und bestimmen, wer Zugriff hat.</li>
+    <li><strong>Sperren:</strong> an dieser Stelle kein Zugriff, auch wenn ein Ordner weiter oben ihn erlaubt.</li>
+</ul>
+<p>Konten mit der Rolle <span class="ui">Nur lesen</span> können höchstens lesen, egal welche Regel gilt.</p>
+
+<h2 id="rules">Regeln festlegen</h2>
+<ul>
+    <li>Wer einen Ordner oder Eintrag verwalten darf, findet dort <span class="ui">Zugriff</span>. Regeln gelten für einzelne Benutzer oder für Gruppen.</li>
+    <li>Eine Regel an einem Ordner gilt für alles darin, bis ein tieferer Ordner oder der Eintrag selbst eine eigene Regel hat.</li>
+    <li>Für jeden Benutzer und jede Gruppe zählt die nächstgelegene Regel. Eine Regel für Sie persönlich geht Gruppenregeln vor; eine Gruppensperre geht einer Gruppenfreigabe vor.</li>
+    <li>Die Tabelle <span class="ui">Wer Zugriff hat und warum</span> zeigt alle Regeln von hier bis zur obersten Ebene und welche davon gilt.</li>
+    <li>Ein geteilter Ordner der obersten Ebene behält immer mindestens eine Regel mit <span class="ui">Verwalten</span>, und Keystead verhindert Änderungen, nach denen niemand mehr einen Eintrag lesen könnte.</li>
+    <li>Persönliche Ordner und ihre Einträge haben keine Regeln; um etwas zu teilen, legen Sie es in einen geteilten Ordner.</li>
+</ul>
+
+<h2 id="removed">Wenn jemand den Zugriff verliert</h2>
+<p>Verliert jemand den Zugriff, der ein Passwort lesen konnte, markiert Keystead den Eintrag mit dem Abzeichen <span class="ui">Passwort ändern</span>; in der Passwort-Gesundheit erscheint er unter <span class="ui">Änderung empfohlen</span>. Die Person kennt das Passwort vielleicht noch; ändern Sie es beim Dienst.</p>

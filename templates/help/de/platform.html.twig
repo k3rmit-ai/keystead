@@ -1,0 +1,21 @@
+<p>Die Plattformverwaltung ist für den Betreiber der Keystead-Installation. Sie verwaltet Mandanten (Organisationen) und Updates; in die Tresore der Mandanten sieht sie nicht.</p>
+
+<h2 id="tenants">Mandanten</h2>
+<ul>
+    <li><span class="ui">Neuer Mandant</span> legt eine Organisation mit Kürzel und Namen an. Das Kürzel steht vor jedem Benutzernamen, zum Beispiel <code>ACME\anna</code>.</li>
+    <li>Den ersten Administrator eines Mandanten legen Sie auf seiner Seite an. Keystead zeigt dazu einmalig einen Aktivierungscode. Das geht nur, solange der Mandant keinen aktiven Administrator hat; danach verwalten die Administratoren ihre Organisation selbst.</li>
+    <li>Ein deaktivierter Mandant kann sich nicht mehr anmelden. Löschen lässt sich nur ein deaktivierter Mandant, mit dem Kürzel zur Bestätigung und einem frischen Code. Das Löschen ist endgültig.</li>
+    <li>Die Admin-Sichtbarkeit (ob Mandantenadministratoren alle Einträge lesen dürfen) ändern Sie nur auf dem Server.</li>
+</ul>
+
+<h2 id="updates">Updates</h2>
+<ul>
+    <li>Die Seite zeigt die installierte Version, den Kanal und ob eine neuere Version verfügbar ist.</li>
+    <li><span class="ui">Release prüfen</span> lädt die neue Version und prüft ihre Signatur, ohne etwas zu installieren.</li>
+    <li>Installieren Sie sofort oder im Wartungsfenster. Keystead sichert vorher die Datenbank, installiert die neue Version und kehrt bei einem Fehler automatisch zur alten zurück.</li>
+    <li>Docker-Installationen aktualisieren Sie mit <code>docker compose pull</code> und <code>docker compose up -d</code>.</li>
+    <li>Was vor einem Update zu tun ist, steht in der Upgrade-Notiz der jeweiligen Version.</li>
+</ul>
+
+<h2 id="audit">Audit-Log</h2>
+<p>Das Audit-Log der Plattform verzeichnet Anmeldungen der Plattformadministratoren, Änderungen an Mandanten, Updates und Sicherungen. <span class="ui">Kette prüfen</span> stellt fest, ob Einträge nachträglich verändert wurden.</p>

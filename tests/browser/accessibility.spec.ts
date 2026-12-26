@@ -7,9 +7,9 @@ import { checkAccessibility, keepSession, statePath } from './support';
 
 const PAGES = {
   public: ['/', '/login', '/platform/login', '/activate'],
-  user: ['/vault', '/vault/generator', '/vault/health', '/vault/shared', '/vault/search?q=mail', '/account/password', '/account/second-factor', '/account/passkeys', '/account/sessions', '/account/export'],
-  admin: ['/settings', '/settings/users', '/settings/users/new', '/settings/groups', '/settings/sign-in', '/settings/data', '/settings/password-policies', '/settings/secure-send', '/settings/directory', '/settings/health', '/settings/audit'],
-  platform: ['/platform/tenants', '/platform/tenants/new', '/platform/audit', '/platform/updates', '/platform/account/password'],
+  user: ['/vault', '/vault/generator', '/vault/health', '/vault/shared', '/vault/search?q=mail', '/account/password', '/account/second-factor', '/account/passkeys', '/account/sessions', '/account/export', '/help', '/help/vault', '/help/sharing', '/help/account'],
+  admin: ['/settings', '/settings/users', '/settings/users/new', '/settings/groups', '/settings/sign-in', '/settings/data', '/settings/password-policies', '/settings/secure-send', '/settings/directory', '/settings/health', '/settings/audit', '/help/admin'],
+  platform: ['/platform/tenants', '/platform/tenants/new', '/platform/audit', '/platform/updates', '/platform/account/password', '/platform/help'],
 } as const;
 
 // The text-spacing check injects a style sheet, which Keystead's CSP forbids.
@@ -132,6 +132,45 @@ test.describe('admin group page', () => {
     expect(href, 'a member is listed').toMatch(/^\/settings\/users\/[0-9a-f-]{36}$/);
     await audit(page, testInfo, href ?? '');
     await expect(page.locator('table.user-groups tbody tr')).not.toHaveCount(0);
+  });
+});
+
+// Help icons (WCAG 1.4.13): the explanation appears on hover and on keyboard focus,
+// stays while the pointer is on it, and Escape hides it without moving focus.
+test.describe('help icons', () => {
+  test.use({ storageState: statePath('admin') });
+  keepSession('admin');
+  test('explanations on hover and focus, dismissed with Escape', async ({ page }) => {
+    await page.goto('/settings/sign-in');
+    const tip = page.locator('.tip').first();
+    const text = tip.locator('[role="tooltip"]');
+    const button = tip.locator('button.tip-button');
+    await expect(text).toBeHidden();
+    await expect(button).toHaveAttribute('aria-describedby', (await text.getAttribute('id')) ?? '');
+
+    await button.hover();
+    await expect(text).toBeVisible();
+    await text.hover();
+    await expect(text).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(text).toBeHidden();
+
+    await button.focus();
+    await expect(text).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(text).toBeHidden();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(text).toBeVisible();
+
+    // The text stays inside the window on a narrow screen.
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.locator('.tip').last().locator('button.tip-button').focus();
+    const box = await page.locator('.tip').last().locator('[role="tooltip"]').boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.x ?? -1)).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
   });
 });
 

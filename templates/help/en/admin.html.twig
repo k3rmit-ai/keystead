@@ -1,0 +1,65 @@
+<p>Only administrators of your organisation see <span class="ui">Administration</span>. The <span class="ui">Overview</span> sums up the state: accounts, groups, sign-in method, Secure Send, directory, backups and audit log.</p>
+
+<h2 id="step-up">Confirming with a code</h2>
+<p>Every change in the administration needs a current code from your authenticator app. The confirmation then covers all changes for five minutes. If a page has several forms, the code field is shown once at the top. Deleting, exports and other especially sensitive actions always ask for a fresh code.</p>
+
+<h2 id="users">Users</h2>
+<ul>
+    <li><span class="ui">New local account</span> creates an account and shows an activation code once, valid for 24 hours. Give it to the person through a separate channel; they choose their password under <span class="ui">Activate account</span> on the sign-in page.</li>
+    <li>Roles: <strong>Administrator</strong> manages the organisation, <strong>Manager</strong> may also create shared top-level folders, <strong>User</strong> works with their own and shared items, <strong>Read only</strong> changes nothing.</li>
+    <li>A user's page shows their details and groups on the left and the actions on the right: change role or e-mail address, reset password or two-step verification, end sessions, unlock.</li>
+    <li>Disabling and deleting are in the <span class="ui">Danger zone</span>. Only disabled accounts can be deleted, with the user name typed again and a fresh code. The account's personal items are deleted; shared items stay.</li>
+    <li>The organisation always needs at least one active administrator. You do not change your own account here.</li>
+</ul>
+
+<h2 id="groups">Groups</h2>
+<ul>
+    <li>Rights on folders and items can be granted to groups instead of individual users. Under <span class="ui">Groups</span> you create local groups, rename them and add or remove members.</li>
+    <li>On a user's page you can add the user to local groups as well.</li>
+    <li>Directory groups and the group <span class="ui">Keystead administrators</span> are shown read-only; their members follow the directory and the roles.</li>
+    <li>Keystead does not delete a group if items would then be readable by nobody or a shared folder manageable by nobody.</li>
+</ul>
+
+<h2 id="sign-in">Sign-in settings</h2>
+<ul>
+    <li>The sign-in method (local accounts, Active Directory, LDAP or Entra ID) is set by the operator on the server.</li>
+    <li>You can require two-step verification for everyone, allow signing in with a passkey alone and set the minimum password length.</li>
+    <li>Emergency administrators can always sign in with their Keystead password, even when the directory is down.</li>
+</ul>
+
+<h2 id="health">Password health of the organisation</h2>
+<p>Shows weak, reused, old and breached passwords of the whole organisation. Whether you see the items or only numbers depends on your organisation's admin visibility. Here you also switch on the online breach check, if the server is set up for it.</p>
+
+<h2 id="policies">Password policies</h2>
+<ul>
+    <li>A policy sets the minimum length, required kinds of characters and the maximum age of passwords in the vault.</li>
+    <li>It applies to the whole organisation or to a shared top-level folder; the folder policy wins.</li>
+    <li><strong>Warn</strong> shows violations when saving, <strong>Block</strong> refuses them. The rules apply to new and changed passwords; existing ones show up in password health.</li>
+</ul>
+
+<h2 id="secure-send">Secure Send</h2>
+<p>Switches Secure Send on for your organisation (off by default) and sets how long a send may be valid at most.</p>
+
+<h2 id="data">Data and retention</h2>
+<ul>
+    <li>How many older versions per item are kept, and for how long. Keystead deletes older ones every night; after that they cannot be restored.</li>
+    <li>Whether users may also export their items unencrypted (no by default).</li>
+    <li>What happens to attachments when the virus scanner cannot be reached: reject (default) or accept them unscanned and mark them.</li>
+</ul>
+
+<h2 id="directory">Directory</h2>
+<ul>
+    <li>If a directory is connected, the page shows the connection. You test it and check with a test user which role and groups they would get.</li>
+    <li>Mappings link directory groups to a Keystead role and mirror them as groups in Keystead.</li>
+    <li>Keystead synchronises accounts and groups every 15 minutes. If many accounts suddenly disappear, the synchronisation stops instead of disabling them.</li>
+</ul>
+
+<h2 id="audit">Audit log</h2>
+<ul>
+    <li>The audit log records all security-relevant events: sign-ins, shown secrets, changes to items, rights, accounts and settings.</li>
+    <li>Filter by period, action and person. <span class="ui">Check the chain</span> finds out whether entries were changed afterwards.</li>
+    <li>The CSV export contains the filtered events and asks for a fresh code.</li>
+</ul>
+
+<h2 id="backups">Backups</h2>
+<p>The overview shows when the last encrypted backup of your organisation was made and checked. Backups and restores are done by the operator on the server.</p>

@@ -1,0 +1,7 @@
+{# A small help icon that explains the function next to it on hover, keyboard focus or tap (tip controller).
+   The text is in the page, linked with aria-describedby, so screen readers read it with the button;
+   Escape hides it again (WCAG 1.4.13). Usage: include '_tip.html.twig' with {id: 'tip-role', text: 'help.tip.role'} #}
+<span class="tip" data-controller="tip" data-action="keydown->tip#escape mouseenter->tip#show focusin->tip#show mouseleave->tip#reset focusout->tip#reset">
+    <button type="button" class="tip-button" aria-label="{{ 'help.tip_label'|trans }}" aria-describedby="{{ id }}">{{ icon('circle-help') }}</button>
+    <span role="tooltip" id="{{ id }}" class="tip-text" data-tip-target="text">{{ text|trans }}</span>
+</span>

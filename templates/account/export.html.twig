@@ -15,6 +15,7 @@
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_export') }}">
             <fieldset>
                 <legend>{{ 'export.format'|trans }}</legend>
+                <p class="label-row">{% include '_tip.html.twig' with {id: 'tip-export-format', text: 'help.tip.export_format'} %}</p>
                 <p><label><input type="radio" name="format" value="encrypted" checked> {{ 'export.encrypted'|trans }}</label><br><span class="hint">{{ 'export.encrypted_hint'|trans }}</span></p>
                 {% if plaintext_allowed %}
                     <p><label><input type="radio" name="format" value="plaintext"> {{ 'export.plaintext'|trans }}</label><br><span class="hint">{{ 'export.plaintext_hint'|trans }}</span></p>

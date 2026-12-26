@@ -25,7 +25,7 @@
             <span class="hint" id="email-hint">{{ 'settings.users.email_hint'|trans }}</span>
         </p>
         <p>
-            <label for="role">{{ 'settings.users.role'|trans }}</label>
+            <span class="label-row"><label for="role">{{ 'settings.users.role'|trans }}</label>{% include '_tip.html.twig' with {id: 'tip-role', text: 'help.tip.role'} %}</span>
             <select id="role" name="role">
                 {% for role in roles %}
                     <option value="{{ role.value }}"{% if role.value == form.role %} selected{% endif %}>{{ ('settings.users.roles.' ~ role.value)|trans }}</option>

@@ -1239,3 +1239,37 @@ export:
 ui:
   danger_zone: Gefahrenzone
   table_scroll: Tabelle, seitlich scrollbar
+help:
+  title: "Hilfe"
+  nav: "Hilfethemen"
+  this_page: "Hilfe zu dieser Seite"
+  tip_label: "Erklärung"
+  topics:
+    start: "Erste Schritte"
+    vault: "Tresor und Einträge"
+    sharing: "Teilen und Zugriff"
+    send: "Secure Send"
+    generator: "Passwortgenerator"
+    health: "Passwort-Gesundheit"
+    account: "Mein Konto"
+    admin: "Verwaltung"
+    platform: "Plattformverwaltung"
+    platform-account: "Mein Konto"
+  tip:
+    role: "Administrator: verwaltet Benutzer, Gruppen und Einstellungen. Manager: darf zusätzlich gemeinsame Ordner der obersten Ebene anlegen. Benutzer: arbeitet mit eigenen und mit ihm geteilten Einträgen. Nur lesen: sieht geteilte Einträge, ändert aber nichts."
+    group_source: "Lokal: in Keystead angelegt und hier verwaltet. Verzeichnis: aus Active Directory, LDAP oder Entra ID gespiegelt und dort geändert. Keystead: die Administratorengruppe, die Keystead selbst pflegt."
+    emergency: "Notfall-Administratoren melden sich immer mit ihrem Keystead-Passwort an, auch wenn das Verzeichnis ausfällt. Wer dazugehört, legt der Betreiber auf dem Server fest."
+    extra_local: "Wirkt nur, wenn sich Ihre Organisation über ein Verzeichnis anmeldet: Dann dürfen Sie zusätzlich lokale Konten anlegen, etwa für externe Personen."
+    require_second_factor: "Jeder Benutzer muss bei der nächsten Anmeldung eine Authenticator-App einrichten, bevor er weiterarbeiten kann."
+    passkey_sign_in: "Benutzer mit einem Passkey melden sich mit Benutzername und Passkey an, ohne Passwort. Der Passkey prüft dabei eine PIN oder Biometrie."
+    min_password_length: "Gilt für Keystead-Anmeldepasswörter, wenn sie neu gesetzt oder geändert werden. Für Passwörter im Tresor gibt es die Passwortrichtlinien."
+    keep_versions: "Jede Änderung eines Eintrags legt eine Version an. Ältere Versionen lassen sich ansehen und wiederherstellen, bis sie nach diesen Regeln gelöscht werden."
+    plaintext_export: "Eine unverschlüsselte Exportdatei kann jeder lesen, der sie findet. Schalten Sie dies nur ein, wenn Benutzer darauf angewiesen sind."
+    scan: "Anhänge werden vor dem Speichern auf Schadsoftware geprüft. Hier legen Sie fest, was geschieht, wenn der Virenscanner nicht erreichbar ist."
+    send_enabled: "Benutzer können verschlüsselte Texte an Personen ohne Keystead-Konto schicken. Keystead sieht den Inhalt nie."
+    send_max_days: "Die längste Gültigkeit, die Benutzer für einen Versand wählen dürfen."
+    admin_visibility: "Legt fest, ob Mandantenadministratoren alle Einträge des Mandanten lesen können. Ändern lässt sich das nur auf dem Server."
+    export_format: "Verschlüsselt: eine passwortgeschützte JSON-Datei im Bitwarden-Format, die sich wieder importieren lässt. Unverschlüsselt nur, wenn Ihre Organisation es erlaubt."
+    access: "Für jeden Benutzer und jede Gruppe zählt die Regel, die dem Eintrag am nächsten ist. Eine eigene Regel geht Gruppenregeln vor, eine Gruppensperre einer Gruppenfreigabe."
+    send_views: "Nach so vielen Abrufen funktioniert der Link nicht mehr. Bei 1 lässt sich der Text genau einmal öffnen."
+    send_password: "Zusätzlicher Schutz: Der Empfänger braucht den Link und das Passwort. Schicken Sie beides auf verschiedenen Wegen."

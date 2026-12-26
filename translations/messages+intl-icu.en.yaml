@@ -1239,3 +1239,37 @@ export:
 ui:
   danger_zone: Danger zone
   table_scroll: Table, scrolls sideways
+help:
+  title: "Help"
+  nav: "Help topics"
+  this_page: "Help for this page"
+  tip_label: "Explanation"
+  topics:
+    start: "Getting started"
+    vault: "Vault and items"
+    sharing: "Sharing and access"
+    send: "Secure Send"
+    generator: "Password generator"
+    health: "Password health"
+    account: "My account"
+    admin: "Administration"
+    platform: "Platform administration"
+    platform-account: "My account"
+  tip:
+    role: "Administrator: manages users, groups and settings. Manager: may also create shared top-level folders. User: works with their own items and items shared with them. Read only: sees shared items but changes nothing."
+    group_source: "Local: created in Keystead and managed here. Directory: mirrored from Active Directory, LDAP or Entra ID and changed there. Keystead: the administrator group, which Keystead maintains itself."
+    emergency: "Emergency administrators can always sign in with their Keystead password, even when the directory is down. The operator decides on the server who they are."
+    extra_local: "Only matters when your organisation signs in through a directory: you may then create local accounts as well, for example for external people."
+    require_second_factor: "Every user has to set up an authenticator app at their next sign-in before they can continue."
+    passkey_sign_in: "Users with a passkey sign in with their user name and passkey, without a password. The passkey checks a PIN or biometrics."
+    min_password_length: "Applies to Keystead sign-in passwords when they are set or changed. Passwords in the vault have password policies."
+    keep_versions: "Every change to an item creates a version. Older versions can be viewed and restored until they are deleted under these rules."
+    plaintext_export: "An unencrypted export file can be read by anyone who finds it. Switch this on only if users depend on it."
+    scan: "Attachments are scanned for malware before they are stored. Here you decide what happens when the virus scanner cannot be reached."
+    send_enabled: "Users can send encrypted texts to people without a Keystead account. Keystead never sees the content."
+    send_max_days: "The longest validity users may choose for a send."
+    admin_visibility: "Decides whether tenant administrators can read all items of the tenant. It can only be changed on the server."
+    export_format: "Encrypted: a password-protected JSON file in Bitwarden format that can be imported again. Unencrypted only if your organisation allows it."
+    access: "For each user and group, the rule closest to the item counts. A personal rule beats group rules; a group block beats a group grant."
+    send_views: "After this many views the link stops working. With 1 the text can be opened exactly once."
+    send_password: "Extra protection: the recipient needs the link and the password. Send them through different channels."

@@ -12,7 +12,7 @@
         <section class="panel" aria-labelledby="versions-title">
         <h2 id="versions-title">{{ 'settings.data.versions_title'|trans }}</h2>
         <p>
-            <label for="keep_versions">{{ 'settings.data.keep_versions'|trans }}</label>
+            <span class="label-row"><label for="keep_versions">{{ 'settings.data.keep_versions'|trans }}</label>{% include '_tip.html.twig' with {id: 'tip-keep-versions', text: 'help.tip.keep_versions'} %}</span>
             <input id="keep_versions" name="keep_versions" type="number" min="1" max="1000" value="{{ tenant.versionKeepCount }}" aria-describedby="keep-versions-hint">
             <span class="hint" id="keep-versions-hint">{{ 'settings.data.keep_versions_hint'|trans }}</span>
         </p>
@@ -25,13 +25,13 @@
         <section class="panel" aria-labelledby="export-title">
         <h2 id="export-title">{{ 'settings.data.export_title'|trans }}</h2>
         <p>
-            <label><input type="checkbox" name="plaintext_export" value="1"{% if tenant.plaintextExport %} checked{% endif %} aria-describedby="plaintext-export-hint"> {{ 'settings.data.plaintext_export'|trans }}</label>
+            <label><input type="checkbox" name="plaintext_export" value="1"{% if tenant.plaintextExport %} checked{% endif %} aria-describedby="plaintext-export-hint"> {{ 'settings.data.plaintext_export'|trans }}</label> {% include '_tip.html.twig' with {id: 'tip-plaintext-export', text: 'help.tip.plaintext_export'} %}
             <span class="hint" id="plaintext-export-hint">{{ 'settings.data.plaintext_export_hint'|trans }}</span>
         </p>
         </section>
         {% if scanner %}
             <section class="panel" aria-labelledby="scan-title">
-            <h2 id="scan-title">{{ 'settings.data.scan_title'|trans }}</h2>
+            <div class="heading-row"><h2 id="scan-title">{{ 'settings.data.scan_title'|trans }}</h2>{% include '_tip.html.twig' with {id: 'tip-scan', text: 'help.tip.scan'} %}</div>
             <fieldset>
                 <legend class="visually-hidden">{{ 'settings.data.scan_title'|trans }}</legend>
                 <p class="hint">{{ 'settings.data.scan_intro'|trans }}</p>

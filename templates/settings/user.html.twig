@@ -38,7 +38,7 @@
             </section>
 
             <section class="panel" aria-labelledby="groups-heading">
-                <h2 id="groups-heading">{{ 'settings.users.groups'|trans }}</h2>
+                <div class="heading-row"><h2 id="groups-heading">{{ 'settings.users.groups'|trans }}</h2>{% include '_tip.html.twig' with {id: 'tip-group-source', text: 'help.tip.group_source'} %}</div>
                 {% if groups is empty %}
                     <p>{{ 'settings.users.groups_none'|trans }}</p>
                 {% else %}
@@ -110,7 +110,7 @@
                         {% if user.isLocked(now) %}{{ _self.action(user, 'unlock', 'settings.users.unlock', step_up_needed) }}{% endif %}
                         {% set role_select %}
                             <p>
-                                <label for="new-role">{{ 'settings.users.role'|trans }}</label>
+                                <span class="label-row"><label for="new-role">{{ 'settings.users.role'|trans }}</label>{% include '_tip.html.twig' with {id: 'tip-role', text: 'help.tip.role'} %}</span>
                                 <select id="new-role" name="role">
                                     {% for role in roles %}
                                         <option value="{{ role.value }}"{% if role == user.role %} selected{% endif %}>{{ ('settings.users.roles.' ~ role.value)|trans }}</option>

@@ -10,11 +10,11 @@
     <form method="post" class="item-form">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('settings_secure_send') }}">
         <p>
-            <label><input type="checkbox" name="enabled" value="1"{% if tenant.secureSendEnabled %} checked{% endif %} aria-describedby="send-enabled-hint"> {{ 'settings.secure_send.enabled'|trans }}</label>
+            <label><input type="checkbox" name="enabled" value="1"{% if tenant.secureSendEnabled %} checked{% endif %} aria-describedby="send-enabled-hint"> {{ 'settings.secure_send.enabled'|trans }}</label> {% include '_tip.html.twig' with {id: 'tip-send-enabled', text: 'help.tip.send_enabled'} %}
             <span class="hint" id="send-enabled-hint">{{ 'settings.secure_send.enabled_hint'|trans }}</span>
         </p>
         <p>
-            <label for="max_days">{{ 'settings.secure_send.max_days'|trans }}</label>
+            <span class="label-row"><label for="max_days">{{ 'settings.secure_send.max_days'|trans }}</label>{% include '_tip.html.twig' with {id: 'tip-send-max-days', text: 'help.tip.send_max_days'} %}</span>
             <input id="max_days" name="max_days" type="number" min="1" max="7" required value="{{ tenant.secureSendMaxDays }}">
         </p>
         {% include 'settings/_step_up.html.twig' %}

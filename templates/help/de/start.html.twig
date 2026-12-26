@@ -1,0 +1,34 @@
+<p>Keystead verwahrt die Passwörter und anderen Geheimnisse Ihrer Organisation verschlüsselt auf einem Server Ihrer Organisation. Diese Seite erklärt, wie Sie sich zurechtfinden.</p>
+
+<h2 id="sign-in">Anmelden</h2>
+<ul>
+    <li>Ihr Benutzername beginnt mit dem Kürzel Ihrer Organisation, gefolgt von einem Backslash, zum Beispiel <code>ACME\anna</code>.</li>
+    <li>Nach dem Passwort fragt Keystead nach dem zweiten Schritt: einem Code aus Ihrer Authenticator-App oder Ihrem Passkey.</li>
+    <li>Ein neues Konto aktivieren Sie mit dem Aktivierungscode, den Sie von Ihrem Administrator bekommen haben: auf der Anmeldeseite unter <span class="ui">Konto aktivieren</span>. Dort wählen Sie Ihr Passwort selbst.</li>
+    <li>Meldet sich Ihre Organisation über ein Verzeichnis an (Active Directory, LDAP oder Microsoft Entra ID), gilt Ihr gewohntes Firmenpasswort.</li>
+    <li>Eine Sitzung endet nach 30 Minuten ohne Aktivität und spätestens nach 12 Stunden.</li>
+</ul>
+
+<h2 id="layout">Aufbau der Seiten</h2>
+<ul>
+    <li>Links steht das Hauptmenü. Unter dem gewählten Bereich erscheinen seine Unterseiten. Auf schmalen Bildschirmen öffnen Sie das Menü mit <span class="ui">Menü</span> oben.</li>
+    <li>Oben suchen Sie in allen Einträgen, die Sie lesen dürfen. <span class="ui">Hilfe zu dieser Seite</span> führt direkt zum passenden Abschnitt dieser Hilfe.</li>
+    <li>Die Befehlspalette öffnen Sie mit <kbd>Strg</kbd>+<kbd>K</kbd> (auf dem Mac <kbd>⌘</kbd>+<kbd>K</kbd>). Tippen Sie einen Teil eines Namens und springen Sie mit <kbd>Enter</kbd> zu Einträgen, Ordnern und Funktionen.</li>
+    <li>Kleine Fragezeichen neben Feldern erklären die Funktion daneben, wenn Sie mit der Maus darauf zeigen, sie mit der Tabulatortaste erreichen oder antippen. <kbd>Esc</kbd> schließt die Erklärung.</li>
+    <li>Die Sprache folgt der Einstellung Ihres Browsers (Deutsch oder Englisch), hell oder dunkel der Einstellung Ihres Systems.</li>
+</ul>
+
+<h2 id="first-steps">Die ersten Schritte</h2>
+<ol>
+    <li>Richten Sie die zweistufige Anmeldung ein, falls Keystead nicht schon danach gefragt hat: <a href="{{ path('help', {topic: 'account'}) }}#second-factor">Mein Konto</a>.</li>
+    <li>Fügen Sie einen Passkey hinzu, damit Sie sich mit Fingerabdruck, Gesicht oder Sicherheitsschlüssel anmelden können.</li>
+    <li>Legen Sie Ihren ersten Eintrag an oder importieren Sie Ihre Passwörter aus KeePass oder Bitwarden: <a href="{{ path('help', {topic: 'vault'}) }}">Tresor und Einträge</a>.</li>
+</ol>
+<p>Der Tresor zeigt diese Schritte als Liste <span class="ui">Erste Schritte</span>, bis Sie sie erledigt oder ausgeblendet haben.</p>
+
+<h2 id="security">Was Keystead für Ihre Sicherheit tut</h2>
+<ul>
+    <li>Alle Geheimnisse werden auf dem Server verschlüsselt gespeichert. Passwörter sehen Sie erst, wenn Sie sie ausdrücklich anzeigen; das wird im Audit-Log festgehalten.</li>
+    <li>Kopierte Passwörter löscht Keystead nach 30 Sekunden wieder aus der Zwischenablage, wenn sie noch darin stehen.</li>
+    <li>Bei sicherheitsrelevanten Änderungen an Ihrem Konto bekommen Sie eine E-Mail, wenn für Ihr Konto eine Adresse hinterlegt ist.</li>
+</ul>

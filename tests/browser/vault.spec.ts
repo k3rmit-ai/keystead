@@ -122,7 +122,7 @@ test.describe('as tenant administrator', () => {
     await expect(page.locator('h1')).toContainText(title);
 
     await page.goto('/vault');
-    await page.locator('.vault-nav a', { hasText: folder }).click();
+    await page.locator('.vault-sidebar a', { hasText: folder }).click();
     await page.locator('a[href$="/access"]').first().click();
     await checkAccessibility(page, testInfo, 'access rules');
     await page.locator('#principal').fill('alice');
@@ -135,7 +135,7 @@ test.describe('as tenant administrator', () => {
     const alice = await browser.newContext({ storageState: statePath('user'), locale: testInfo.project.use.locale ?? 'en-US', baseURL: BASE_URL });
     const alicePage = await alice.newPage();
     await alicePage.goto('/vault');
-    await alicePage.locator('.vault-nav a', { hasText: folder }).click();
+    await alicePage.locator('.vault-sidebar a', { hasText: folder }).click();
     await alicePage.locator('a', { hasText: title }).click();
     await expect(alicePage.locator('a[href$="/edit"]')).toHaveCount(0);
     await alicePage.locator('form[action$="/reveal"] button[type="submit"]').click();
@@ -145,6 +145,46 @@ test.describe('as tenant administrator', () => {
     await expect(alicePage.locator('table.shared')).toContainText(folder);
     await checkAccessibility(alicePage, testInfo, 'shared with me');
     await alice.close();
+  });
+
+  test('folder tree in the sidebar with the keyboard', async ({ page }, testInfo) => {
+    const folder = unique(testInfo, 'Tree');
+    const child = unique(testInfo, 'Branch');
+    await page.goto('/vault');
+    await page.locator('#new-top-folder').fill(folder);
+    await page.locator('#new-top-folder').press('Enter');
+    await expect(page.locator('h1')).toHaveText(folder);
+    await page.locator('#new-folder').fill(child);
+    await page.locator('#new-folder').press('Enter');
+    await expect(page.locator('.vault-main')).toContainText(child);
+
+    // Elsewhere the branch is closed; the toggle opens it.
+    await page.goto('/vault');
+    const row = page.locator('.vault-sidebar .tree-row', { has: page.locator('a', { hasText: folder }) });
+    const toggle = row.locator('button.tree-toggle');
+    const branch = page.locator('.vault-sidebar a', { hasText: child });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(branch).toBeHidden();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(branch).toBeVisible();
+    await checkAccessibility(page, testInfo, 'folder tree open');
+
+    // Remembered on the next page; Space closes it again.
+    await page.goto('/vault/generator');
+    await page.goto('/vault');
+    await expect(branch).toBeVisible();
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    await expect(branch).toBeHidden();
+    await page.reload();
+    await expect(branch).toBeHidden();
+
+    await toggle.click();
+    await branch.click();
+    await expect(page.locator('h1')).toHaveText(child);
+    await expect(page.locator('.vault-sidebar a[aria-current="page"]')).toHaveText(child);
   });
 
   test('import a Bitwarden export with preview', async ({ page }, testInfo) => {

@@ -1,0 +1,96 @@
+{% import 'vault/_macros.html.twig' as ui %}
+{# On a folder page the folder is the page; on item pages it is where the item lives. #}
+{% set current_kind = app.request.attributes.get('_route') == 'vault_folder' ? 'page' : 'location' %}
+
+{% macro tree(nodes, sidebar, current_kind) %}
+    {% for node in nodes %}
+        {% set name = node.personalRoot ? 'vault.folder.personal'|trans : node.name %}
+        {% set open = sidebar.isOpen(node.id) %}
+        <li>
+            <div class="tree-row">
+                {% if node.children is not empty %}
+                    <button type="button" class="tree-toggle" aria-expanded="{{ open ? 'true' : 'false' }}" aria-controls="tree-{{ node.id }}"
+                            data-action="folder-tree#toggle" data-folder-id="{{ node.id }}">
+                        {{ icon('chevron-right') }}<span class="visually-hidden">{{ 'vault.nav.toggle'|trans({name: name}) }}</span>
+                    </button>
+                {% else %}
+                    <span class="tree-spacer"></span>
+                {% endif %}
+                <a href="{{ path('vault_folder', {id: node.id}) }}"{% if node.id == sidebar.currentId %} aria-current="{{ current_kind }}"{% endif %}>{{ icon(node.personalRoot ? 'lock' : 'folder') }}<span>{{ name }}</span></a>
+            </div>
+            {% if node.children is not empty %}
+                <ul id="tree-{{ node.id }}" class="folder-tree"{% if not open %} hidden{% endif %}>
+                    {{ _self.tree(node.children, sidebar, current_kind) }}
+                    {% if node.truncated %}<li class="muted tree-more">{{ 'vault.nav.truncated'|trans }}</li>{% endif %}
+                </ul>
+            {% elseif node.truncated %}
+                <p class="muted tree-more">{{ 'vault.nav.truncated'|trans }}</p>
+            {% endif %}
+        </li>
+    {% endfor %}
+{% endmacro %}
+
+<aside class="vault-sidebar">
+    <nav aria-label="{{ 'vault.nav.label'|trans }}" data-controller="folder-tree">
+        <section class="panel vault-box" aria-labelledby="sidebar-recent">
+            <h2 id="sidebar-recent">{{ icon('history') }}{{ 'vault.recent.title'|trans }}</h2>
+            {% if sidebar.favorites is not empty %}
+                <h3>{{ 'vault.favorite.title'|trans }}</h3>
+                <ul class="item-list">
+                    {% for marked_item in sidebar.favorites %}
+                        <li><a href="{{ path('vault_item', {id: marked_item.id}) }}">{{ marked_item.metadata.title }}</a></li>
+                    {% endfor %}
+                </ul>
+                {% if sidebar.recent is not empty %}<h3>{{ 'vault.recent.title'|trans }}</h3>{% endif %}
+            {% endif %}
+            {% if sidebar.recent is not empty %}
+                <ul class="item-list">
+                    {% for marked_item in sidebar.recent %}
+                        <li><a href="{{ path('vault_item', {id: marked_item.id}) }}">{{ marked_item.metadata.title }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% elseif sidebar.favorites is empty %}
+                <p class="muted">{{ 'vault.recent.none'|trans }}</p>
+            {% endif %}
+        </section>
+
+        <section class="panel vault-box" aria-labelledby="sidebar-mine">
+            <h2 id="sidebar-mine">{{ icon('lock') }}{{ 'vault.nav.mine'|trans }}</h2>
+            <ul class="folder-tree">
+                {{ _self.tree([sidebar.personal], sidebar, current_kind) }}
+            </ul>
+        </section>
+
+        <section class="panel vault-box" aria-labelledby="sidebar-shared">
+            <h2 id="sidebar-shared">{{ icon('users') }}{{ 'vault.nav.shared'|trans }}</h2>
+            {% if sidebar.shared is empty %}
+                <p class="muted">{{ 'vault.nav.no_shared'|trans }}</p>
+            {% else %}
+                <ul class="folder-tree">
+                    {{ _self.tree(sidebar.shared, sidebar, current_kind) }}
+                </ul>
+            {% endif %}
+            {% if sidebar.mayCreateTop %}
+                <form method="post" action="{{ path('vault_folder_create') }}" class="inline-form">
+                    {{ ui.csrf('vault_folder') }}
+                    <input type="hidden" name="parent" value="">
+                    <label for="new-top-folder" class="visually-hidden">{{ 'vault.folder.new_shared'|trans }}</label>
+                    <input id="new-top-folder" name="name" required maxlength="190" placeholder="{{ 'vault.folder.new_shared'|trans }}">
+                    <button type="submit" class="secondary">{{ icon('folder-plus') }}{{ 'vault.folder.create'|trans }}</button>
+                </form>
+            {% endif %}
+        </section>
+
+        {% if sidebar.others is not empty %}
+            <section class="panel vault-box" aria-labelledby="sidebar-others">
+                <h2 id="sidebar-others">{{ icon('eye') }}{{ 'vault.nav.others'|trans }}</h2>
+                <p class="muted">{{ 'vault.nav.others_hint'|trans }}</p>
+                <ul class="folder-list">
+                    {% for root in sidebar.others %}
+                        <li><a href="{{ path('vault_folder', {id: root.id}) }}"{% if root.id == sidebar.currentId %} aria-current="{{ current_kind }}"{% endif %}>{{ ui.folder_name(root) }}</a></li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </nav>
+</aside>

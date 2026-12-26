@@ -477,6 +477,9 @@ vault:
     no_shared: No shared folders yet.
     others: Personal folders of users
     others_hint: Visible because administrator visibility is on. Every access is audited.
+    mine: My folders
+    toggle: 'Subfolders of {name}'
+    truncated: More subfolders are listed in the folder itself.
   type:
     login: Login
     note: Note
@@ -604,6 +607,7 @@ vault:
     remove: Remove from favourites
   recent:
     title: Recently used
+    none: Items whose secrets you showed recently appear here.
   totp:
     hint: The secret from the site's two-factor setup (Base32) or the otpauth:// link of its QR code.
     expires: "Valid for another %s seconds."

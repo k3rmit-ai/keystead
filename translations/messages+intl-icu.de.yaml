@@ -477,6 +477,9 @@ vault:
     no_shared: Noch keine geteilten Ordner.
     others: Persönliche Ordner der Benutzer
     others_hint: Sichtbar, weil die Admin-Sicht eingeschaltet ist. Jeder Zugriff wird protokolliert.
+    mine: Meine Ordner
+    toggle: 'Unterordner von {name}'
+    truncated: Weitere Unterordner finden Sie im Ordner selbst.
   type:
     login: Login
     note: Notiz
@@ -604,6 +607,7 @@ vault:
     remove: Aus Favoriten entfernen
   recent:
     title: Zuletzt verwendet
+    none: Hier erscheinen Einträge, deren Geheimnisse Sie zuletzt angezeigt haben.
   totp:
     hint: Das Geheimnis aus der Zwei-Faktor-Einrichtung der Website (Base32) oder der otpauth://-Link aus deren QR-Code.
     expires: "Noch %s Sekunden gültig."

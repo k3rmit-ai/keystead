@@ -326,13 +326,41 @@ input.step-up-code, input[type="number"] { max-width: 12rem; }
 .login-alternative h2 { font-size: var(--font-size-md); }
 
 /* Vault layout */
-.vault-layout { display: grid; grid-template-columns: 16rem 1fr; gap: var(--space-6); }
-@media (max-width: 48rem) { .vault-layout { grid-template-columns: 1fr; } }
-.vault-nav {
-    background: var(--surface); border: var(--line-width) solid var(--border); border-radius: var(--radius);
-    padding: var(--space-2) var(--space-3) var(--space-3); align-self: start;
+.vault-layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+@media (max-width: 48rem) { .vault-layout { grid-template-columns: minmax(0, 1fr); } }
+/* The main column decides its own layout: next to the sidebar it is narrower than the screen. */
+.vault-main { container-type: inline-size; min-width: 0; }
+@container (max-width: 52rem) { .vault-main .split { grid-template-columns: minmax(0, 1fr); } }
+.vault-sidebar { min-width: 0; }
+.vault-box { padding: var(--space-3); margin-bottom: var(--space-4); }
+.vault-box h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 var(--space-2); }
+.vault-box h3 { font-size: var(--font-size-xs); color: var(--muted); margin: var(--space-3) 0 var(--space-1); font-weight: 600; }
+.vault-box > p { font-size: var(--font-size-sm); margin: 0; }
+.vault-box .inline-form { margin-top: var(--space-3); }
+/* Folder trees: a toggle in front of every folder with subfolders. */
+.folder-tree { list-style: none; margin: 0; padding: 0; }
+.folder-tree .folder-tree { padding-left: var(--space-4); }
+.tree-row { display: flex; align-items: center; gap: 0.15rem; }
+.tree-row a {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2);
+    padding: 0.35rem var(--space-2); border-radius: var(--radius-sm);
+    text-decoration: none; overflow-wrap: anywhere; transition: background-color var(--transition);
 }
-.vault-nav h2 { font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: var(--space-4); }
+.tree-row a .icon { flex: none; color: var(--muted); }
+.tree-row a:hover { background: var(--hover); }
+.tree-row a[aria-current] { background: var(--current-bg); color: var(--current-text); font-weight: 650; }
+.tree-row a[aria-current] .icon { color: inherit; }
+button.tree-toggle {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 1.75rem; height: 1.75rem; min-height: 0; padding: 0; margin: 0;
+    background: transparent; color: var(--muted); border: 0; border-radius: var(--radius-sm); box-shadow: none;
+}
+button.tree-toggle:hover { background: var(--hover); color: var(--text); }
+button.tree-toggle .icon { transition: transform var(--transition); }
+button.tree-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.tree-spacer { flex: none; width: 1.75rem; }
+.tree-more { font-size: var(--font-size-sm); padding: 0.25rem var(--space-2) 0.25rem 2rem; margin: 0; }
+@media (prefers-reduced-motion: reduce) { button.tree-toggle .icon { transition: none; } }
 .folder-list, .item-list { list-style: none; margin: 0; padding: 0; }
 .folder-list a, .item-list a {
     display: block; padding: 0.35rem var(--space-2); border-radius: var(--radius-sm);
@@ -567,7 +595,7 @@ details.menu li a:hover { background: var(--hover); }
     :root { --border: var(--border-strong); --muted: var(--text); --line-width: 2px; }
 }
 @media (forced-colors: active) {
-    .site-header, .topbar, .palette-dialog, details.menu ul, .tile, table, .vault-nav, .panel, .action-grid > form, .tip-text { border: 1px solid CanvasText; }
+    .site-header, .topbar, .palette-dialog, details.menu ul, .tile, table, .panel, .action-grid > form, .tip-text { border: 1px solid CanvasText; }
     .site-header nav a[aria-current="page"], .folder-list a[aria-current="page"], .palette-option[aria-selected="true"] {
         outline: 2px solid Highlight; outline-offset: -2px;
     }

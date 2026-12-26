@@ -16,7 +16,7 @@
     {% if form.errors[field] is defined %}<p class="field-error" id="{{ field }}-error">{{ form.errors[field]|trans }}</p>{% endif %}
 {% endmacro %}
 
-{% block body %}
+{% block content %}
     <h1>{{ heading }}</h1>
     {% if error %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ error|trans }}</p>{% endif %}
     {% if form.errors is not empty %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}{{ 'vault.item.error.form'|trans }}</p>{% endif %}

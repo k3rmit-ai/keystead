@@ -3,3 +3,20 @@
 {# Vault pages may show secrets: Turbo keeps no snapshot of them. #}
 {% block head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
 {% block body_class %}vault{% endblock %}
+
+{#
+    Pages that pass a sidebar get the folder trees on the left and put
+    their own content into the "content" block.
+#}
+{% block body %}
+    {% if sidebar is defined %}
+        <div class="vault-layout">
+            {% include 'vault/_sidebar.html.twig' %}
+            <section class="vault-main">
+                {% block content %}{% endblock %}
+            </section>
+        </div>
+    {% else %}
+        {{ block('content') }}
+    {% endif %}
+{% endblock %}

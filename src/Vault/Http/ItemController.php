@@ -91,6 +91,7 @@ final class ItemController extends VaultHttp
             'form' => $form,
             'folder' => $folder,
             'item' => null,
+            'sidebar' => $this->sidebar($user, $folder),
             'error' => $error,
             'policy' => $this->policies->effective($folder),
             'violation' => $violation,
@@ -104,6 +105,7 @@ final class ItemController extends VaultHttp
         [$item, $permission] = $this->readable($id, $user);
 
         return $this->page('vault/item.html.twig', $this->itemParameters($item, $permission) + [
+            'sidebar' => $this->sidebar($user, $item->folder()),
             'favorite' => $this->marks->isFavorite($user, $item),
             'attachments' => $this->vault->attachments($item, $user),
             'attachment_usage' => $this->vault->attachmentUsage(),
@@ -204,6 +206,7 @@ final class ItemController extends VaultHttp
             'form' => $form,
             'folder' => $item->folder(),
             'item' => $item,
+            'sidebar' => $this->sidebar($user, $item->folder()),
             'error' => $error,
             'policy' => $this->policies->effective($item->folder()),
             'violation' => $violation,
@@ -255,6 +258,7 @@ final class ItemController extends VaultHttp
             'item' => $item,
             'versions' => $versions,
             'authors' => $authors,
+            'sidebar' => $this->sidebar($user, $item->folder()),
             'ancestors' => [...$this->browser->ancestors($item->folder()), $item->folder()],
             'may_write' => $permission->atLeast(Permission::Write),
         ]);

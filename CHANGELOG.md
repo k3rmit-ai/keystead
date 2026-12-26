@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0](https://github.com/k3rmit-ai/keystead/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+
+### Features
+
+* **account:** choose the display language ([#110](https://github.com/k3rmit-ai/keystead/issues/110)) ([98b4410](https://github.com/k3rmit-ai/keystead/commit/98b4410cf657dff636c962daef6660de0236fc23))
+* **vault:** folder trees in the sidebar, also on item pages ([#109](https://github.com/k3rmit-ai/keystead/issues/109)) ([c06b644](https://github.com/k3rmit-ai/keystead/commit/c06b64456f5245cfac0e554f504b9d90f3111adb))
+
+
+### Documentation
+
+* upgrade note for 1.3 ([#112](https://github.com/k3rmit-ai/keystead/issues/112)) ([9c05916](https://github.com/k3rmit-ai/keystead/commit/9c05916961927eed98aa0980fba3100aa5b6565d))
+
 ## [1.2.0](https://github.com/k3rmit-ai/keystead/compare/v1.1.0...v1.2.0) (2026-12-26)
 
 

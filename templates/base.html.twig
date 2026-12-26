@@ -22,7 +22,7 @@
             {% if app.user %}
                 {% include '_topbar.html.twig' %}
             {% endif %}
-            <main id="main" tabindex="-1">
+            <main id="main" tabindex="-1"{% if app.user %} data-controller="step-up" data-step-up-label-value="{{ 'settings.sign_in.code'|trans }}" data-step-up-hint-value="{{ 'settings.step_up_shared_hint'|trans }}"{% endif %}>
                 {% for type, messages in app.flashes(['success', 'error']) %}
                     {% for message in messages %}
                         <p class="flash flash-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</p>

@@ -137,7 +137,7 @@
                                     <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span>
                                     {% if item.rotationRecommended %}<span class="badge badge-warn">{{ 'vault.item.rotate_badge'|trans }}</span>{% endif %}
                                 </td>
-                                <td>{{ item.metadata.username }}</td>
+                                <td>{{ ui.username_cell(item) }}</td>
                                 <td>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
                             </tr>
                         {% endfor %}

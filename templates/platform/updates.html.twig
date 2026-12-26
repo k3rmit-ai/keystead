@@ -91,7 +91,7 @@ docker compose up -d</code></pre>
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('platform_updates') }}">
                     <input type="hidden" name="version" value="{{ available.version.toString }}">
                     <p class="hint">{{ 'platform.updates.install_hint'|trans }}</p>
-                    {% include 'settings/_step_up.html.twig' with {id: 'install-code', step_up_needed: true} %}
+                    {% include 'settings/_step_up.html.twig' with {id: 'install-code', step_up_needed: true, fresh: true} %}
                     <p class="actions">
                         <button type="submit" name="action" value="install_now">{{ 'platform.updates.install_now'|trans({version: available.version.toString}) }}</button>
                         {% if window %}<button type="submit" name="action" value="install_window" class="secondary">{{ 'platform.updates.install_window'|trans({window: window}) }}</button>{% endif %}

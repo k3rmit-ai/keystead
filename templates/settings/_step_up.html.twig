@@ -1,6 +1,8 @@
-{# A code field when the session has no recent second-factor confirmation (StepUp); optional: not required by the browser. #}
+{# A code field when the session has no recent second-factor confirmation (StepUp); optional: not required by the browser.
+   With JavaScript, the step-up controller replaces several such fields on one page by one shared field;
+   fields that need a fresh code (fresh: true) stay where they are. #}
 {% if step_up_needed %}
-    <p>
+    <p{% if not fresh|default(false) %} data-step-up-target="field"{% endif %}>
         <label for="{{ id|default('code') }}">{{ 'settings.sign_in.code'|trans }}</label>
         <input id="{{ id|default('code') }}" class="step-up-code" name="code"{% if not optional|default(false) %} required{% endif %} inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*" aria-describedby="{{ id|default('code') }}-hint">
         <span class="hint" id="{{ id|default('code') }}-hint">{{ 'settings.step_up_hint'|trans }}</span>

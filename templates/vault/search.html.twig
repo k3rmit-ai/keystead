@@ -38,7 +38,7 @@
                                     <a href="{{ path('vault_item', {id: item.id}) }}">{{ item.metadata.title }}</a>
                                     <span class="badge">{{ ('vault.type.' ~ item.type.value)|trans }}</span>
                                 </td>
-                                <td>{{ item.metadata.username }}</td>
+                                <td>{{ ui.username_cell(item) }}</td>
                                 <td>{{ ui.folder_name(item.folder) }}</td>
                                 <td>{% for tag in item.metadata.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
                             </tr>

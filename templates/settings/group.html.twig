@@ -66,7 +66,12 @@
             <input type="hidden" name="action" value="add">
             <p>
                 <label for="add-username">{{ 'settings.users.username'|trans }}</label>
-                <input id="add-username" name="username" required maxlength="256" autocomplete="off" spellcheck="false" aria-describedby="add-username-hint">
+                <input id="add-username" name="username" required maxlength="256" autocomplete="off" spellcheck="false" aria-describedby="add-username-hint"{% if candidates is not empty %} list="add-username-options"{% endif %}>
+                {% if candidates is not empty %}
+                    <datalist id="add-username-options">
+                        {% for candidate in candidates %}<option value="{{ candidate.username }}">{{ candidate.displayName }}</option>{% endfor %}
+                    </datalist>
+                {% endif %}
                 <span class="hint" id="add-username-hint">{{ 'settings.groups.username_hint'|trans({prefix: prefix}) }}</span>
             </p>
             {% include 'settings/_step_up.html.twig' with {id: 'code-add'} %}
@@ -103,7 +108,7 @@
                 <label for="confirm-name">{{ 'settings.groups.delete_confirm'|trans({name: group.name}) }}</label>
                 <input id="confirm-name" name="confirm_name" required maxlength="190" autocomplete="off" spellcheck="false">
             </p>
-            {% include 'settings/_step_up.html.twig' with {step_up_needed: true, id: 'code-delete'} %}
+            {% include 'settings/_step_up.html.twig' with {step_up_needed: true, id: 'code-delete', fresh: true} %}
             <p><button type="submit" class="danger">{{ 'settings.groups.delete'|trans }}</button></p>
         </form>
         </section>

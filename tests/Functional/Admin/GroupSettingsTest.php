@@ -74,12 +74,15 @@ final class GroupSettingsTest extends WebTestCase
         self::assertSelectorTextContains('main', 'The group has no members');
         // Within the confirmation window only deleting asks for a code.
         self::assertCount(1, $crawler->filter('main form input[name=code]'));
+        // Suggestions when adding a member: the accounts that are not members yet.
+        self::assertSame(['alice', 'bob', 'boss'], $crawler->filter('#add-username-options option')->each(static fn (Crawler $c): string => (string) $c->attr('value')));
 
         $crawler = $this->submit($crawler, 'Add', ['username' => $prefix.'\\Alice']);
         self::assertSelectorTextContains('main', 'The user was added');
         $crawler = $this->submit($crawler, 'Add', ['username' => 'bob']);
         $crawler = $this->submit($crawler, 'Add', ['username' => 'BOB']);
         self::assertSelectorTextContains('main', 'already is a member');
+        self::assertSame(['boss'], $crawler->filter('#add-username-options option')->each(static fn (Crawler $c): string => (string) $c->attr('value')));
         self::assertSame([$prefix.'\\alice', $prefix.'\\bob'], $this->memberNames($crawler));
 
         $this->client->submit($crawler->filter('table.group-members tbody tr')->eq(1)->selectButton('Remove')->form());

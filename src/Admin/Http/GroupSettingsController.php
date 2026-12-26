@@ -39,6 +39,7 @@ final class GroupSettingsController extends TenantAdminHttp
 {
     private const string PURPOSE = 'group_administration';
     private const array ACTIONS = ['update', 'add', 'remove', 'delete'];
+    private const int SUGGESTIONS = 500;
 
     public function __construct(
         EntityManagerInterface $entityManager,
@@ -159,14 +160,37 @@ final class GroupSettingsController extends TenantAdminHttp
 
     private function detail(Request $request, AuthenticatedAccount $account, Group $group, ?string $error): Response
     {
+        $members = $this->groups->members($group);
+
         return $this->page('settings/group.html.twig', [
             'group' => $group,
-            'members' => $this->groups->members($group),
+            'members' => $members,
+            'candidates' => GroupSource::Local === $group->source() ? $this->candidates($members) : [],
             'local' => GroupSource::Local === $group->source(),
             'prefix' => $this->tenant()->prefix()->value,
             'error' => $error,
             'step_up_needed' => $this->stepUpNeeded($request, $account),
         ], null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    /**
+     * Accounts that are not yet members, offered as suggestions when adding one.
+     *
+     * @param list<TenantUser> $members
+     *
+     * @return list<TenantUser>
+     */
+    private function candidates(array $members): array
+    {
+        $memberIds = array_map(static fn (TenantUser $u): string => $u->id(), $members);
+        /** @var list<TenantUser> $users */
+        $users = $this->entityManager->createQueryBuilder()
+            ->select('u')->from(TenantUser::class, 'u')
+            ->orderBy('u.usernameCanonical', 'ASC')
+            ->setMaxResults(self::SUGGESTIONS + \count($memberIds))
+            ->getQuery()->getResult();
+
+        return \array_slice(array_values(array_filter($users, static fn (TenantUser $u): bool => !\in_array($u->id(), $memberIds, true))), 0, self::SUGGESTIONS);
     }
 
     /**

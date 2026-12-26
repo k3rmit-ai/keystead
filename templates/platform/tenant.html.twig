@@ -82,7 +82,7 @@
                 <label for="admin-display-name">{{ 'settings.users.display_name'|trans }}</label>
                 <input id="admin-display-name" name="display_name" maxlength="190">
             </p>
-            {% include 'settings/_step_up.html.twig' with {id: 'admin-code', step_up_needed: true} %}
+            {% include 'settings/_step_up.html.twig' with {id: 'admin-code', step_up_needed: true, fresh: true} %}
             <p><button type="submit">{{ 'platform.tenants.add_admin_submit'|trans }}</button></p>
         </form>
         </section>
@@ -118,7 +118,7 @@
                 <label for="confirm-prefix">{{ 'platform.tenants.confirm_prefix'|trans({prefix: tenant.prefix.value}) }}</label>
                 <input id="confirm-prefix" name="confirm_prefix" required maxlength="15" autocapitalize="characters" spellcheck="false">
             </p>
-            {% include 'settings/_step_up.html.twig' with {id: 'delete-code', step_up_needed: true} %}
+            {% include 'settings/_step_up.html.twig' with {id: 'delete-code', step_up_needed: true, fresh: true} %}
             <p><button type="submit" class="danger">{{ 'platform.tenants.delete_submit'|trans }}</button></p>
         </form>
         </section>

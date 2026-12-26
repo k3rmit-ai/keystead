@@ -491,6 +491,7 @@ vault:
     no_items: Keine Einträge in diesem Ordner.
     empty: Dieser Ordner ist leer.
   item:
+    copy_username: "Benutzername von {title} kopieren"
     details: Angaben
     title: Titel
     username: Benutzername
@@ -822,6 +823,7 @@ settings:
     export_button: CSV herunterladen
   nav: Verwaltung
   step_up_hint: Die Verwaltung braucht alle fünf Minuten einen aktuellen Code aus Ihrer Authenticator-App, damit eine übernommene Sitzung allein nichts ändern kann.
+  step_up_shared_hint: Ein Code gilt für alle Änderungen auf dieser Seite und danach fünf Minuten lang. Damit kann eine übernommene Sitzung allein nichts ändern.
   users:
     title: Benutzer
     account: Konto

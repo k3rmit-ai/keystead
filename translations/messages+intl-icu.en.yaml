@@ -491,6 +491,7 @@ vault:
     no_items: No items in this folder.
     empty: This folder is empty.
   item:
+    copy_username: "Copy the user name of {title}"
     details: Details
     title: Title
     username: User name
@@ -822,6 +823,7 @@ settings:
     export_button: Download CSV
   nav: Administration
   step_up_hint: Administration needs a current code from your authenticator app, once every five minutes, so a taken-over session alone cannot change anything.
+  step_up_shared_hint: One code covers every change on this page and for five minutes afterwards, so a taken-over session alone cannot change anything.
   users:
     title: Users
     account: Account

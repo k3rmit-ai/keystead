@@ -7,6 +7,9 @@
     {% if error %}<p role="alert" class="flash flash-error">{{ error|trans }}</p>{% endif %}
     <p class="hint">{{ 'passkeys.intro'|trans }}</p>
 
+    <div class="split">
+    <section class="panel" aria-labelledby="passkeys-list">
+    <h2 id="passkeys-list">{{ 'passkeys.list'|trans }}</h2>
     {% if passkeys is empty %}
         <p class="muted">{{ 'passkeys.none'|trans }}</p>
     {% else %}
@@ -41,11 +44,13 @@
             </table>
         </div>
     {% endif %}
+    </section>
 
+    <section class="panel" aria-labelledby="passkeys-add">
+    <h2 id="passkeys-add">{{ 'passkeys.add_title'|trans }}</h2>
     {% if not has_totp %}
         <p>{{ 'passkeys.totp_first'|trans }} <a href="{{ path('account_second_factor') }}">{{ 'second_factor.title'|trans }}</a></p>
     {% elseif options %}
-        <h2>{{ 'passkeys.add_title'|trans }}</h2>
         <form method="post" action="{{ path('account_passkeys_add') }}" class="item-form" data-turbo="false"
               data-controller="passkey" data-passkey-options-value="{{ options }}" data-action="submit->passkey#register"
               data-passkey-failed-label-value="{{ 'passkeys.failed'|trans }}" data-passkey-unsupported-label-value="{{ 'passkeys.unsupported'|trans }}">
@@ -65,4 +70,6 @@
     {% else %}
         <p class="muted">{{ 'passkeys.limit'|trans({max: max}) }}</p>
     {% endif %}
+    </section>
+    </div>
 {% endblock %}

@@ -10,6 +10,7 @@
         <p>{{ 'export.needs_second_factor'|trans }} <a href="{{ path('account_second_factor') }}">{{ 'second_factor.title'|trans }}</a></p>
     {% else %}
         {# A download, not a page: Turbo must not handle the response. #}
+        <section class="panel">
         <form method="post" class="item-form" autocomplete="off" data-turbo="false">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_export') }}">
             <fieldset>
@@ -31,5 +32,6 @@
             {% include 'settings/_step_up.html.twig' %}
             <p><button type="submit">{{ 'export.submit'|trans }}</button></p>
         </form>
+        </section>
     {% endif %}
 {% endblock %}

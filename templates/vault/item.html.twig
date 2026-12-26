@@ -29,6 +29,10 @@
         <p class="flash flash-error" role="alert">{{ 'vault.item.rotate_hint'|trans }}</p>
     {% endif %}
 
+    <div class="split">
+    <div>
+    <section class="panel" aria-labelledby="item-details">
+    <h2 id="item-details">{{ 'vault.item.details'|trans }}</h2>
     <dl class="details">
         {% if item.type.value == 'login' %}
             <dt>{{ 'vault.item.username'|trans }}</dt>
@@ -53,10 +57,15 @@
         <dt>{{ 'vault.item.updated'|trans }}</dt>
         <dd>{{ item.updatedAt|date('Y-m-d H:i') }} · {{ 'vault.history.version'|trans({version: item.currentVersion}) }}</dd>
     </dl>
+    </section>
 
-    <h2>{{ 'vault.secret.title'|trans }}</h2>
+    <section class="panel" aria-labelledby="item-secret">
+    <h2 id="item-secret">{{ 'vault.secret.title'|trans }}</h2>
     {% include 'vault/_reveal_form.html.twig' with {frame_id: 'secrets', version: item.currentVersion} %}
+    </section>
+    </div>
 
+    <section class="panel" aria-labelledby="attachments">
     <h2 id="attachments">{{ 'vault.attachment.title'|trans }}</h2>
     {% if attachments is empty %}
         <p class="muted">{{ 'vault.attachment.none'|trans }}</p>
@@ -89,4 +98,6 @@
             <span class="hint" id="attachment-hint">{{ 'vault.attachment.hint'|trans({max: ui.bytes(attachment_usage.max_file), used: ui.bytes(attachment_usage.used), quota: ui.bytes(attachment_usage.quota)}) }}</span>
         </form>
     {% endif %}
+    </section>
+    </div>
 {% endblock %}

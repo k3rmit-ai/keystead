@@ -86,6 +86,9 @@
     --shadow: none;
 
     --sidebar-width: 16rem;
+    --content-width: 92rem;     /* signed-in pages use the screen, up to this width */
+    --measure: 75ch;            /* running text stays readable on wide screens */
+    --form-width: 40rem;        /* single-column forms */
     --transition: 150ms ease;
 }
 
@@ -148,8 +151,10 @@ body.has-sidebar {
 .content { min-width: 0; }
 
 main { max-width: 40rem; margin: 0 auto; padding: var(--space-6) var(--space-4); }
-body.vault main { max-width: 72rem; }
-body.platform main { max-width: 72rem; }
+/* Signed-in pages: the whole width next to the sidebar, up to --content-width. */
+body.has-sidebar main { max-width: var(--content-width); padding: var(--space-6) clamp(var(--space-4), 3vw, 2.5rem); }
+/* Running text keeps a readable line length however wide the page is. */
+main > p, main > .hint, .panel > p, .panel > .hint, .tile p { max-width: var(--measure); }
 main:focus { outline: none; }
 
 /* Pages without sign-in (login, activation, Secure Send): one card in the middle. */
@@ -245,7 +250,7 @@ code, .mono, .secret input, .secret textarea { font-family: var(--font-mono); }
 .topbar.menu-only { display: none; }
 .header-search { flex: 1 1 14rem; }
 .header-search input { width: 100%; max-width: 28rem; }
-.search-form { max-width: 40rem; }
+.search-form { max-width: var(--form-width); }
 
 /* Forms and buttons */
 label { display: block; font-weight: 550; margin-bottom: var(--space-1); }
@@ -287,10 +292,14 @@ fieldset { border: var(--line-width) solid var(--border); border-radius: var(--r
 fieldset label { display: inline-flex; gap: 0.3rem; align-items: center; margin-right: var(--space-4); font-weight: 400; }
 .hint { display: block; color: var(--muted); font-size: var(--font-size-sm); }
 .field-error { color: var(--danger); margin: var(--space-1) 0 0; }
-.item-form, .access-form { max-width: 40rem; }
+.item-form, .access-form { max-width: var(--form-width); }
+/* Short values (codes, numbers) get short fields instead of the full width. */
+input.step-up-code, input[type="number"] { max-width: 12rem; }
+.item-form.wide > p { max-width: var(--form-width); }
 .field { margin: var(--space-4) 0; }
 .inline-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0; }
 .inline-form input { flex: 1; }
+.panel .inline-form input:not([type="file"]) { max-width: var(--form-width); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .actions form { margin: 0; }
 
@@ -335,12 +344,14 @@ table {
 }
 thead tr:first-child > :first-child, tr:first-child > th:first-child { border-top-left-radius: var(--radius); }
 thead tr:first-child > :last-child, tr:first-child > th:last-child { border-top-right-radius: var(--radius); }
-th, td { text-align: left; padding: 0.6rem var(--space-3); border-bottom: var(--line-width) solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+/* break-word, not anywhere: columns never shrink below their longest word (headers stay whole); long values still wrap. */
+th, td { text-align: left; padding: 0.6rem var(--space-3); border-bottom: var(--line-width) solid var(--border); vertical-align: top; overflow-wrap: break-word; }
 tr:last-child > td { border-bottom: 0; }
 th { font-size: var(--font-size-sm); color: var(--muted); font-weight: 650; background: var(--surface-2); }
 tbody tr:hover > td { background: var(--hover); }
 /* Import preview: wide tables scroll instead of squeezing. */
-.table-scroll { overflow-x: auto; border-radius: var(--radius); }
+/* position: relative keeps visually hidden labels in off-screen columns inside the scroll box. */
+.table-scroll { overflow-x: auto; border-radius: var(--radius); position: relative; }
 .import-preview caption { text-align: left; color: var(--muted); padding: var(--space-2) 0; }
 .import-preview th, .import-preview td { overflow-wrap: break-word; }
 .import-preview .row-error td { background: var(--error-bg); }
@@ -377,6 +388,46 @@ tbody tr:hover > td { background: var(--hover); }
 .history { padding-left: 1.25rem; }
 .history h2 { margin-top: 1.25rem; }
 .qr svg { background: var(--qr-bg); padding: var(--space-2); border-radius: var(--radius-sm); }
+
+/* Panels: each functional area of a page is one card with its own heading. */
+.panel {
+    background: var(--surface); border: var(--line-width) solid var(--border); border-radius: var(--radius);
+    padding: var(--space-4) var(--space-5) var(--space-5); margin: 0 0 var(--space-5); min-width: 0;
+}
+.panel > h2:first-child, .panel > .panel-head:first-child h2 { margin-top: 0; }
+.panel > :last-child { margin-bottom: 0; }
+.panel h2 { font-size: var(--font-size-lg); }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); align-items: baseline; }
+.panel .item-form, .panel .access-form, .item-form.wide { max-width: none; }
+.panel .item-form > p:first-child { margin-top: 0; }
+/* Panels side by side where there is room. */
+.panels {
+    display: grid; gap: var(--space-5); align-items: start; margin: 0 0 var(--space-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+}
+.panels > .panel { margin: 0; }
+/* Main area plus a side column (forms that act on the list next to it). */
+.split { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
+.split > * { min-width: 0; }
+.split > :only-child { grid-column: 1 / -1; }
+.split > .panel, .split > div > .panel:last-child { margin-bottom: 0; }
+@media (min-width: 70rem) {
+    .split { grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr); }
+}
+/* Destructive actions are collected at the end, set apart in red. */
+.danger-zone { border-color: var(--danger); border-left: 4px solid var(--danger); }
+.danger-zone > h2 { color: var(--danger); }
+/* Small action cards inside a panel (one form each). */
+.action-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+.action-grid > form {
+    display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: var(--space-3);
+    border: var(--line-width) solid var(--border); border-radius: var(--radius); background: var(--bg);
+}
+.action-grid > form > p { margin: 0; }
+.action-grid > form > button { align-self: flex-start; margin-top: auto; }
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; margin: 0 0 var(--space-4); }
+.toolbar form { margin: 0; }
+.toolbar input[type="search"] { width: min(24rem, 100%); }
 
 /* Settings and account pages. */
 .subnav { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); }
@@ -465,7 +516,7 @@ details.menu li a:hover { background: var(--hover); }
     :root { --border: var(--border-strong); --muted: var(--text); --line-width: 2px; }
 }
 @media (forced-colors: active) {
-    .site-header, .topbar, .palette-dialog, details.menu ul, .tile, table, .vault-nav { border: 1px solid CanvasText; }
+    .site-header, .topbar, .palette-dialog, details.menu ul, .tile, table, .vault-nav, .panel, .action-grid > form { border: 1px solid CanvasText; }
     .site-header nav a[aria-current="page"], .folder-list a[aria-current="page"], .palette-option[aria-selected="true"] {
         outline: 2px solid Highlight; outline-offset: -2px;
     }

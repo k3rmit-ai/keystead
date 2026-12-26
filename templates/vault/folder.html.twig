@@ -93,7 +93,8 @@
         {% endif %}
 
         {% if subfolders is not empty or may_manage %}
-            <h2>{{ 'vault.folder.subfolders'|trans }}</h2>
+            <section class="panel" aria-labelledby="subfolders-heading">
+            <h2 id="subfolders-heading">{{ 'vault.folder.subfolders'|trans }}</h2>
             {% if subfolders is not empty %}
                 <ul class="folder-list">
                     {% for child in subfolders %}
@@ -110,9 +111,11 @@
                     <button type="submit" class="secondary">{{ 'vault.folder.create'|trans }}</button>
                 </form>
             {% endif %}
+            </section>
         {% endif %}
 
-        <h2>{{ 'vault.folder.items'|trans }}</h2>
+        <section class="panel" aria-labelledby="items-heading">
+        <h2 id="items-heading">{{ 'vault.folder.items'|trans }}</h2>
         {% if items is empty %}
             <p class="muted">{{ 'vault.folder.no_items'|trans }}</p>
         {% else %}
@@ -142,6 +145,7 @@
                 </table>
             </div>
         {% endif %}
+        </section>
     </section>
 </div>
 {% endblock %}

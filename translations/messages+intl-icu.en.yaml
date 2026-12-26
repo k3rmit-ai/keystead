@@ -137,6 +137,7 @@ palette:
   health_admin: Password health of the organisation
 passkeys:
   title: Passkeys
+  list: Your passkeys
   intro: "Sign in with a passkey instead of typing a code: your device or security key confirms it is you, for example with a fingerprint. Passkeys work only on this Keystead and cannot be phished. The code from your authenticator app keeps working, also for administration."
   none: No passkeys yet.
   name: Name
@@ -257,6 +258,7 @@ platform:
     expired: The form has expired. Please try again.
   tenants:
     title: Tenants
+    details: Details
     new: New tenant
     back: Back to the tenants
     none: No tenants yet.
@@ -323,6 +325,7 @@ platform:
     broken: The audit chain is broken. See docs/ops/audit.md and run keystead:audit:verify on the server.
   updates:
     title: Updates
+    installed_title: Installed version
     installed: Installed version
     unknown: unknown
     channel: Channel
@@ -488,6 +491,7 @@ vault:
     no_items: No items in this folder.
     empty: This folder is empty.
   item:
+    details: Details
     title: Title
     username: User name
     url: URL
@@ -613,6 +617,7 @@ vault:
     version: "Version {version}"
     current: current
   access:
+    rules: Rules
     title: Access
     heading: "Access to {title}"
     back: Back
@@ -748,6 +753,8 @@ settings:
       days: Choose between 1 and 7 days.
   groups:
     title: Groups
+    details: Details
+    list: All groups
     intro: Rights on folders and items can be given to groups instead of single users. Here you manage the local groups of your organisation; groups from the directory and the administrator group are shown but changed elsewhere.
     none: There are no groups yet.
     name: Name
@@ -817,6 +824,7 @@ settings:
   step_up_hint: Administration needs a current code from your authenticator app, once every five minutes, so a taken-over session alone cannot change anything.
   users:
     title: Users
+    account: Account
     new: New local account
     new_hint: The new account receives a one-time activation code. Hand it to the person through a separate channel; they choose their own password at "Activate account" on the sign-in page.
     create: Create account
@@ -1027,6 +1035,7 @@ settings:
       entra_password: Passwords of Entra ID accounts are checked by Microsoft only.
   sign_in:
     title: Sign-in settings
+    options: Settings
     source: How users sign in
     source_local: Local accounts only
     source_active_directory: Active Directory (beta)
@@ -1226,4 +1235,5 @@ export:
     format: Choose a format.
     throttled: Too many exports. Try again in an hour.
 ui:
+  danger_zone: Danger zone
   table_scroll: Table, scrolls sideways
